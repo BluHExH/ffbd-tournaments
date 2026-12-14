@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import {ActivityIndicator} from "react-native";
-import {Card,Heading,Muted} from "@/components/UI";
+import {Button,Card,Heading,Muted} from "@/components/UI";
 import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Screen} from "@/components/Screen";
 import {supabase} from "@/lib/supabase";
@@ -29,8 +29,7 @@ export default function Wallet(){
   <Card>
    <Muted>{language==="bn"?"সর্বমোট ব্যালেন্স":"TOTAL BALANCE"}</Muted>
    {loading?<ActivityIndicator/>:<Heading>{money(balance)}</Heading>}
-   <Muted>{language==="bn"?"আপনার জমা, রেফারেল এবং জেতা সব অর্থ একসাথে দেখানো হচ্ছে। উত্তোলনযোগ্য অর্থ শুধু টুর্নামেন্ট জেতার টাকা।":"Your deposited, referral and tournament winnings are included in one total. Only verified tournament winnings can be withdrawn."}</Muted>
-   <Text onPress={load} style={{color:"#FF5C00",fontWeight:"900",paddingTop:8}}>{language==="bn"?"ব্যালেন্স রিফ্রেশ করুন":"REFRESH BALANCE"}</Text>
+   <Button onPress={()=>void load()} disabled={loading}>{language==="bn"?"রিফ্রেশ":"REFRESH"}</Button>
   </Card>
   {error?<Text style={{color:"#FCA5A5"}}>{error}</Text>:null}
  </Screen>;

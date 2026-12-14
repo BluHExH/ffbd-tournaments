@@ -131,7 +131,7 @@ jobs:
 
           path = Path("android/settings.gradle")
           text = path.read_text()
-          match = re.search(r"pluginManagement\\s*\\{", text)
+          match = re.search(r"pluginManagement\s*\{, text)
           if not match:
               raise SystemExit("Generated settings.gradle has no pluginManagement block")
 
@@ -153,7 +153,7 @@ jobs:
               raise SystemExit("Could not find the end of pluginManagement block")
 
           block = text[match.end():block_end]
-          repositories = re.search(r"repositories\\s*\\{", block)
+          repositories = re.search(r"repositories\s*\{, block)
           if not repositories:
               raise SystemExit("pluginManagement has no repositories block")
 
@@ -164,7 +164,7 @@ jobs:
               "maven-central-eu.storage-download.googleapis.com",
               "maven.aliyun.com/repository/central",
           ))]
-          block = "\\n".join(lines)
+          block = "\n".join(lines)
           repositories = re.search(r"repositories\\s*\\{", block)
           insert_at = repositories.end()
           mirrors = """
@@ -172,7 +172,7 @@ jobs:
                   maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
                   maven { url "https://maven.aliyun.com/repository/central" }
           """
-          block = block[:insert_at] + "\\n" + mirrors + block[insert_at:]
+          block = block[:insert_at] + "\n" + mirrors + block[insert_at:]
           text = text[:match.end()] + block + text[block_end:]
           path.write_text(text)
 
@@ -192,9 +192,9 @@ jobs:
           set -euo pipefail
           artifact="com/google/code/gson/gson/2.9.1/gson-2.9.1.pom"
           reachable=0
-          for base in \\
-            "https://maven-central-eu.storage-download.googleapis.com/maven2" \\
-            "https://maven-central.storage-download.googleapis.com/maven2" \\
+          for base in
+            "https://maven-central-eu.storage-download.googleapis.com/maven2"
+            "https://maven-central.storage-download.googleapis.com/maven2"
             "https://maven.aliyun.com/repository/central"; do
             if curl --fail --silent --show-error --location --retry 2 --retry-all-errors "$base/$artifact" -o /dev/null; then
               echo "Gson dependency reachable: $base"

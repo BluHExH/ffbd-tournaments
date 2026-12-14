@@ -116,12 +116,12 @@ CREATE POLICY referral_rewards_inviter_read ON public.referral_rewards
   FOR SELECT TO authenticated
   USING (inviter_user_id = (SELECT auth.uid()) OR public.is_admin_aal2());
 
-REVOKE ALL ON public.referral_rewards FROM anon, authenticated;
+REVOKE ALL ON public.referral_rewards FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.referral_rewards TO authenticated;
 
 -- Prevent clients from changing referral attribution or inserting their own
 -- referral codes. Profile rows are created by the trusted auth trigger.
-REVOKE INSERT, UPDATE ON public.player_profiles FROM authenticated;
+REVOKE INSERT, UPDATE ON public.player_profiles FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (username, avatar_url, game_uid, updated_at)
   ON public.player_profiles TO authenticated;
 

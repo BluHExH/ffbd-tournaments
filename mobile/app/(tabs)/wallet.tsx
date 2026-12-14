@@ -21,6 +21,9 @@ export default function Wallet(){
  const {t}=useLanguage();
  const [userId,setUserId]=useState<string|null>(null);
  const [balance,setBalance]=useState(0);
+ const [depositBalance,setDepositBalance]=useState(0);
+ const [winningBalance,setWinningBalance]=useState(0);
+ const [referralBalance,setReferralBalance]=useState(0);
  const [transactions,setTransactions]=useState<Tx[]>([]);
  const [deposits,setDeposits]=useState<RequestRow[]>([]);
  const [withdrawals,setWithdrawals]=useState<RequestRow[]>([]);
@@ -99,7 +102,7 @@ export default function Wallet(){
   const amount=Number(withdrawAmount);
   if(!supabase||!userId){setError("Please sign in to use your wallet.");return}
   if(!Number.isFinite(amount)||amount<100||!recipient.trim()){setError("Minimum withdrawal is ৳100. Enter a valid recipient number.");return}
-  if(Math.round(amount*100)>winningBalance){setError("Only tournament winning balance can be withdrawn. Deposit and referral balances are not withdrawable.");return}
+  if(Math.round(amount*100)>winningBalance){setError(t("wallet.withdrawOnlyWinnings"));return}
   setBusy(true);
   const {error:rpcError}=await supabase.rpc("request_wallet_withdrawal",{p_amount_paisa:Math.round(amount*100),p_payment_method:withdrawMethod,p_recipient_number:recipient.trim()});
   setBusy(false);
@@ -108,12 +111,12 @@ export default function Wallet(){
   setWithdrawAmount("");setRecipient("");await load();
  };
  if(!userId&&!loading)return <Screen onRefresh={load}><Muted>{t("wallet.finance")}</Muted><Heading>{t("wallet.title")}</Heading><Card><Subheading>{t("wallet.signIn")}</Subheading><Muted>{t("wallet.signInHint")}</Muted></Card></Screen>;
- return <Screen>
-  <Muted>PLAYER FINANCE</Muted><Heading>My Wallet</Heading>
+ return <Screen onRefresh={load}>
+  <Muted>{t("wallet.finance")}</Muted><Heading>{t("wallet.title")}</Heading>
   <Card><Muted>{t("wallet.balance")}</Muted><Heading>{loading?"…":money(balance)}</Heading><Muted>{t("wallet.server")}</Muted><Button onPress={()=>void load()} disabled={loading}>{t("wallet.refresh")}</Button></Card>
-  <Card><Subheading>Deposit Balance</Subheading><Heading>{loading?"…":money(depositBalance)}</Heading><Muted>Non-withdrawable. Use this balance for tournament entry fees.</Muted></Card>
-  <Card><Subheading>Winning Balance</Subheading><Heading>{loading?"…":money(winningBalance)}</Heading><Muted>Only eligible tournament winnings can be withdrawn. Available: {money(winningBalance)}</Muted></Card>
-  <Card><Subheading>Referral Rewards</Subheading><Heading>{loading?"…":money(referralBalance)}</Heading><Muted>Referral rewards cannot be withdrawn.</Muted></Card>
+  <Card><Subheading>{t("wallet.depositBalance")}</Subheading><Heading>{loading?"…":money(depositBalance)}</Heading><Muted>{t("wallet.depositHint")}</Muted></Card>
+  <Card><Subheading>{t("wallet.winningBalance")}</Subheading><Heading>{loading?"…":money(winningBalance)}</Heading><Muted>{t("wallet.winningHint")} {money(winningBalance)}</Muted></Card>
+  <Card><Subheading>{t("wallet.referralBalance")}</Subheading><Heading>{loading?"…":money(referralBalance)}</Heading><Muted>{t("wallet.referralHint")}</Muted></Card>
   {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
   {message?<Text accessibilityRole="alert" style={s.success}>{message}</Text>:null}
   <Card><Subheading>{t("wallet.add")}</Subheading><Muted>{t("wallet.addHint")}</Muted><MethodPicker value={depositMethod} onChange={setDepositMethod}/><View style={s.paymentAccount}><Text style={s.paymentAccountLabel}>{t("wallet.sendTo")} {depositMethod.toUpperCase()}</Text><View style={s.copyRow}><Text selectable style={s.paymentAccountNumber}>{paymentAccounts[depositMethod]||t("wallet.notConfigured")}</Text>{paymentAccounts[depositMethod]?<Pressable accessibilityRole="button" onPress={()=>void copyPaymentNumber(depositMethod)} style={s.copyButton}><Text style={s.copyButtonText}>{copiedMethod===depositMethod?"COPIED":"COPY"}</Text></Pressable>:null}</View><Text style={s.date}>{paymentAccounts[depositMethod]?"Send money to this number, then enter your sender number and transaction ID below.":"Do not send money until the admin adds the official receiving number in Admin → Website Settings."}</Text></View><TextInput value={depositAmount} onChangeText={setDepositAmount} keyboardType="decimal-pad" placeholder={t("wallet.amount")} placeholderTextColor={theme.muted} style={s.input}/><TextInput value={sender} onChangeText={setSender} keyboardType="phone-pad" placeholder={t("wallet.sender")} placeholderTextColor={theme.muted} style={s.input}/><TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder={t("wallet.reference")} placeholderTextColor={theme.muted} style={s.input}/><Button loading={busy} disabled={!paymentAccounts[depositMethod].trim()} onPress={submitDeposit}>{t("wallet.submitDeposit")}</Button></Card>

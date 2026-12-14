@@ -23,6 +23,7 @@ export interface Tournament {
   slotsFilled: number;
   status: TournamentStatus;
   startAt: string;
+  endAt?: string | null;
   cover: string;
   region: string;
   map: MapName;
@@ -47,6 +48,7 @@ export interface TournamentRow {
   slots_filled: number;
   status: TournamentStatus;
   start_at: string;
+  end_at: string | null;
   cover: string | null;
   region: string;
   map: MapName;
@@ -80,8 +82,13 @@ export function mapRowToTournament(
     prizePool: row.prize_pool,
     slots: row.slots,
     slotsFilled: row.slots_filled,
-    status: row.status === "upcoming" && new Date(row.start_at).getTime() <= Date.now() ? "live" : row.status,
+    status: row.end_at && new Date(row.end_at).getTime() <= Date.now()
+      ? "ended"
+      : row.status === "upcoming" && new Date(row.start_at).getTime() <= Date.now()
+        ? "live"
+        : row.status,
     startAt: row.start_at,
+    endAt: row.end_at,
     cover: row.cover || "",
     region: row.region,
     map: row.map,

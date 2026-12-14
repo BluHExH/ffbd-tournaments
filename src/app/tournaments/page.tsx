@@ -30,7 +30,7 @@ export default function TournamentsPage() {
   useEffect(() => {
     let active = true;
     const supabase = createClient();
-    supabase.from("tournaments").select("*").order("start_at", { ascending: true }).then(({ data, error }) => {
+    supabase.from("tournaments").select("*").eq("is_hidden", false).is("deleted_at", null).order("start_at", { ascending: true }).then(({ data, error }) => {
       if (!active) return;
       if (error) setLoadError(true);
       else setTournaments((data ?? []).map((row) => mapRowToTournament(row as TournamentRow)));

@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useState} from "react";
 import * as Clipboard from "expo-clipboard";
-import {ActivityIndicator,Pressable,StyleSheet,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Pressable,StyleSheet,TextInput,View} from "react-native";
 import {Card,Heading,Muted,Subheading,Button} from "@/components/UI";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Screen} from "@/components/Screen";
 import {supabase} from "@/lib/supabase";
 import {theme} from "@/lib/theme";
@@ -21,6 +22,9 @@ export default function Wallet(){
  const {t}=useLanguage();
  const [userId,setUserId]=useState<string|null>(null);
  const [balance,setBalance]=useState(0);
+ const [depositBalance,setDepositBalance]=useState(0);
+ const [winningBalance,setWinningBalance]=useState(0);
+ const [referralBalance,setReferralBalance]=useState(0);
  const [transactions,setTransactions]=useState<Tx[]>([]);
  const [deposits,setDeposits]=useState<RequestRow[]>([]);
  const [withdrawals,setWithdrawals]=useState<RequestRow[]>([]);
@@ -45,7 +49,7 @@ export default function Wallet(){
   if(userError||!userData.user){setUserId(null);setLoading(false);return}
   const id=userData.user.id;setUserId(id);
   const [account,tx,dep,wd,settings]=await Promise.all([
-   supabase.from("wallet_accounts").select("balance_paisa").eq("user_id",id).maybeSingle(),
+   supabase.from("wallet_accounts").select("balance_paisa,deposit_balance_paisa,winning_balance_paisa,referral_balance_paisa").eq("user_id",id).maybeSingle(),
    supabase.from("wallet_transactions").select("id,transaction_type,direction,amount_paisa,status,description,created_at").eq("user_id",id).order("created_at",{ascending:false}).limit(30),
    supabase.from("wallet_deposit_requests").select("id,amount_paisa,payment_method,status,created_at").eq("user_id",id).order("created_at",{ascending:false}).limit(10),
    supabase.from("wallet_withdrawal_requests").select("id,amount_paisa,payment_method,status,created_at").eq("user_id",id).order("created_at",{ascending:false}).limit(10),
@@ -54,6 +58,9 @@ export default function Wallet(){
   const failure=account.error||tx.error||dep.error||wd.error||settings.error;
   if(failure)setError(failure.message);
   setBalance(Number(account.data?.balance_paisa??0));
+  setDepositBalance(Number(account.data?.deposit_balance_paisa??0));
+  setWinningBalance(Number(account.data?.winning_balance_paisa??0));
+  setReferralBalance(Number(account.data?.referral_balance_paisa??0));
   setTransactions((tx.data??[]) as Tx[]);
   setDeposits((dep.data??[]) as RequestRow[]);
   setWithdrawals((wd.data??[]) as RequestRow[]);
@@ -96,6 +103,7 @@ export default function Wallet(){
   const amount=Number(withdrawAmount);
   if(!supabase||!userId){setError("Please sign in to use your wallet.");return}
   if(!Number.isFinite(amount)||amount<100||!recipient.trim()){setError("Minimum withdrawal is ৳100. Enter a valid recipient number.");return}
+  if(Math.round(amount*100)>winningBalance){setError(t("wallet.withdrawOnlyWinnings"));return}
   setBusy(true);
   const {error:rpcError}=await supabase.rpc("request_wallet_withdrawal",{p_amount_paisa:Math.round(amount*100),p_payment_method:withdrawMethod,p_recipient_number:recipient.trim()});
   setBusy(false);
@@ -104,13 +112,16 @@ export default function Wallet(){
   setWithdrawAmount("");setRecipient("");await load();
  };
  if(!userId&&!loading)return <Screen onRefresh={load}><Muted>{t("wallet.finance")}</Muted><Heading>{t("wallet.title")}</Heading><Card><Subheading>{t("wallet.signIn")}</Subheading><Muted>{t("wallet.signInHint")}</Muted></Card></Screen>;
- return <Screen>
-  <Muted>PLAYER FINANCE</Muted><Heading>My Wallet</Heading>
+ return <Screen onRefresh={load}>
+  <Muted>{t("wallet.finance")}</Muted><Heading>{t("wallet.title")}</Heading>
   <Card><Muted>{t("wallet.balance")}</Muted><Heading>{loading?"…":money(balance)}</Heading><Muted>{t("wallet.server")}</Muted><Button onPress={()=>void load()} disabled={loading}>{t("wallet.refresh")}</Button></Card>
+  <Card><Subheading>{t("wallet.depositBalance")}</Subheading><Heading>{loading?"…":money(depositBalance)}</Heading><Muted>{t("wallet.depositHint")}</Muted></Card>
+  <Card><Subheading>{t("wallet.winningBalance")}</Subheading><Heading>{loading?"…":money(winningBalance)}</Heading><Muted>{t("wallet.winningHint")} {money(winningBalance)}</Muted></Card>
+  <Card><Subheading>{t("wallet.referralBalance")}</Subheading><Heading>{loading?"…":money(referralBalance)}</Heading><Muted>{t("wallet.referralHint")}</Muted></Card>
   {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
   {message?<Text accessibilityRole="alert" style={s.success}>{message}</Text>:null}
   <Card><Subheading>{t("wallet.add")}</Subheading><Muted>{t("wallet.addHint")}</Muted><MethodPicker value={depositMethod} onChange={setDepositMethod}/><View style={s.paymentAccount}><Text style={s.paymentAccountLabel}>{t("wallet.sendTo")} {depositMethod.toUpperCase()}</Text><View style={s.copyRow}><Text selectable style={s.paymentAccountNumber}>{paymentAccounts[depositMethod]||t("wallet.notConfigured")}</Text>{paymentAccounts[depositMethod]?<Pressable accessibilityRole="button" onPress={()=>void copyPaymentNumber(depositMethod)} style={s.copyButton}><Text style={s.copyButtonText}>{copiedMethod===depositMethod?"COPIED":"COPY"}</Text></Pressable>:null}</View><Text style={s.date}>{paymentAccounts[depositMethod]?"Send money to this number, then enter your sender number and transaction ID below.":"Do not send money until the admin adds the official receiving number in Admin → Website Settings."}</Text></View><TextInput value={depositAmount} onChangeText={setDepositAmount} keyboardType="decimal-pad" placeholder={t("wallet.amount")} placeholderTextColor={theme.muted} style={s.input}/><TextInput value={sender} onChangeText={setSender} keyboardType="phone-pad" placeholder={t("wallet.sender")} placeholderTextColor={theme.muted} style={s.input}/><TextInput value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder={t("wallet.reference")} placeholderTextColor={theme.muted} style={s.input}/><Button loading={busy} disabled={!paymentAccounts[depositMethod].trim()} onPress={submitDeposit}>{t("wallet.submitDeposit")}</Button></Card>
-  <Card><Subheading>{t("wallet.withdraw")}</Subheading><Muted>{t("wallet.withdrawHint")}</Muted><MethodPicker value={withdrawMethod} onChange={setWithdrawMethod}/><TextInput value={withdrawAmount} onChangeText={setWithdrawAmount} keyboardType="decimal-pad" placeholder={t("wallet.amountMinimum")} placeholderTextColor={theme.muted} style={s.input}/><TextInput value={recipient} onChangeText={setRecipient} keyboardType="phone-pad" placeholder={t("wallet.recipient")} placeholderTextColor={theme.muted} style={s.input}/><Button loading={busy} onPress={submitWithdrawal}>{t("wallet.requestWithdraw")}</Button></Card>
+  <Card><Subheading>{t("wallet.withdraw")}</Subheading><Muted>{t("wallet.withdrawHint")}</Muted><MethodPicker value={withdrawMethod} onChange={setWithdrawMethod}/><TextInput value={withdrawAmount} onChangeText={setWithdrawAmount} keyboardType="decimal-pad" placeholder={t("wallet.amountMinimum")} placeholderTextColor={theme.muted} style={s.input}/><TextInput value={recipient} onChangeText={setRecipient} keyboardType="phone-pad" placeholder={t("wallet.recipient")} placeholderTextColor={theme.muted} style={s.input}/><Button loading={busy} disabled={winningBalance<10000} onPress={submitWithdrawal}>{t("wallet.requestWithdraw")}</Button></Card>
   <Card><Subheading>{t("wallet.depositRequests")}</Subheading>{loading?<ActivityIndicator color={theme.accent}/>:deposits.length?deposits.map(item=><View key={item.id} style={s.historyRow}><View style={s.historyCopy}><Text style={s.historyTitle}>{item.payment_method} deposit · {money(item.amount_paisa)}</Text><Text style={s.date}>{new Date(item.created_at).toLocaleString()}</Text></View><Text style={[s.status,{color:statusColor(item.status)}]}>{item.status.toUpperCase()}</Text></View>):<Muted>{t("wallet.noDeposits")}</Muted>}</Card>
   <Card><Subheading>{t("wallet.withdrawRequests")}</Subheading>{loading?<ActivityIndicator color={theme.accent}/>:withdrawals.length?withdrawals.map(item=><View key={item.id} style={s.historyRow}><View style={s.historyCopy}><Text style={s.historyTitle}>{item.payment_method} withdrawal · {money(item.amount_paisa)}</Text><Text style={s.date}>{new Date(item.created_at).toLocaleString()}</Text></View><Text style={[s.status,{color:statusColor(item.status)}]}>{item.status.toUpperCase()}</Text></View>):<Muted>{t("wallet.noWithdrawals")}</Muted>}</Card>
   <Card><Subheading>{t("wallet.history")}</Subheading>{loading?<ActivityIndicator color={theme.accent}/>:transactions.length?transactions.map(item=><View key={item.id} style={s.historyRow}><View style={s.historyCopy}><Text style={s.historyTitle}>{item.description||item.transaction_type.replaceAll("_"," ")}</Text><Text style={s.date}>{new Date(item.created_at).toLocaleString()} · {item.status}</Text></View><Text style={[s.amount,{color:item.direction==="credit"?"#22C55E":"#F87171"}]}>{item.direction==="credit"?"+":"−"}{money(item.amount_paisa)}</Text></View>):<Muted>{t("wallet.noTransactions")}</Muted>}</Card>

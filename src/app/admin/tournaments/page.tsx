@@ -11,11 +11,13 @@ export default async function AdminTournamentsPage() {
   const { data: tournaments, error } = await supabase
     .from("tournaments")
     .select("*")
+    .is("deleted_at", null)
     .order("start_at", { ascending: true });
 
   const rows = tournaments ?? [];
-  const liveCount = rows.filter((item) => item.status === "live").length;
-  const upcomingCount = rows.filter((item) => item.status === "upcoming").length;
+  const effectiveStatus = (item: { status: string; start_at: string }) => item.status === "upcoming" && new Date(item.start_at).getTime() <= Date.now() ? "live" : item.status;
+  const liveCount = rows.filter((item) => effectiveStatus(item) === "live").length;
+  const upcomingCount = rows.filter((item) => effectiveStatus(item) === "upcoming").length;
 
   return (
     <main className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 xl:px-9">
@@ -84,7 +86,7 @@ export default async function AdminTournamentsPage() {
                     <p className="mt-1 text-[10px] text-white/30 md:hidden">{String(item.category || "br_match").replaceAll("_", " ").toUpperCase()} · {item.mode} · {formatBDT(item.prize_pool)}</p>
                   </div>
                   <div className="hidden text-xs text-white/45 md:col-span-2 md:block">{String(item.category || "br_match").replaceAll("_", " ").toUpperCase()} · {item.mode}</div>
-                  <div className="md:col-span-1"><StatusBadge status={item.status} /></div>
+                  <div className="md:col-span-1"><StatusBadge status={effectiveStatus(item)} /></div>
                   <div className="hidden text-xs font-semibold text-white/65 md:col-span-2 md:block">{formatBDT(item.prize_pool)}</div>
                   <div className="hidden text-xs text-white/45 md:col-span-1 md:block">{item.slots_filled}/{item.slots}</div>
                   <div className="flex items-center justify-end gap-2 md:col-span-2">

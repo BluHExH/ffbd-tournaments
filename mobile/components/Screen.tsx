@@ -1,5 +1,7 @@
 import type {PropsWithChildren} from "react";
-import {useState} from "react";
+import {useCallback,useRef,useState} from "react";
+import {useFocusEffect} from "expo-router";
+import {useScrollToTop} from "@react-navigation/native";
 import {RefreshControl,ScrollView,StyleSheet,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {theme} from "@/lib/theme";
@@ -8,6 +10,10 @@ type ScreenProps = PropsWithChildren<{ onRefresh?: () => Promise<void> | void }>
 
 export function Screen({children,onRefresh}:ScreenProps){
  const [refreshing,setRefreshing]=useState(false);
+ const scrollRef=useRef<ScrollView>(null);
+ useScrollToTop(scrollRef);
+ const hasFocused=useRef(false);
+ useFocusEffect(useCallback(()=>{if(hasFocused.current&&onRefresh)void onRefresh();hasFocused.current=true},[onRefresh]));
  const refresh=async()=>{
   if(!onRefresh||refreshing)return;
   setRefreshing(true);
@@ -15,6 +21,7 @@ export function Screen({children,onRefresh}:ScreenProps){
  };
  return <SafeAreaView style={s.safe}>
   <ScrollView
+   ref={scrollRef}
    showsVerticalScrollIndicator={false}
    contentContainerStyle={s.content}
    refreshControl={onRefresh?<RefreshControl refreshing={refreshing} onRefresh={()=>void refresh()} tintColor={theme.accent} colors={[theme.accent]} progressBackgroundColor="#121C2E"/>:undefined}

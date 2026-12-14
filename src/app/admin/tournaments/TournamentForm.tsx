@@ -27,6 +27,7 @@ export type TournamentFormData = {
   roomId: string;
   roomPassword: string;
   roomVisible: boolean;
+  isHidden: boolean;
 };
 
 const MODES: TournamentMode[] = ["Solo", "Duo", "Squad"];
@@ -89,6 +90,7 @@ export function TournamentForm({
     roomId: initial?.roomId || "",
     roomPassword: initial?.roomPassword || "",
     roomVisible: initial?.roomVisible ?? false,
+    isHidden: initial?.isHidden ?? false,
   });
 
   const [loading, setLoading] = useState(false);
@@ -158,6 +160,7 @@ export function TournamentForm({
       map: form.map,
       description: form.description.trim() || null,
       description_bn: form.descriptionBn.trim() || null,
+      is_hidden: form.isHidden,
     };
 
     try {
@@ -302,6 +305,10 @@ export function TournamentForm({
       </Section>
 
       <Section title="Extra">
+        <label className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-3 text-sm text-white/75">
+          <input type="checkbox" checked={form.isHidden} onChange={(e) => update("isHidden", e.target.checked)} className="h-4 w-4 accent-[#FF5C00]" />
+          <span><span className="block font-semibold text-white">Hide tournament from players</span><span className="mt-0.5 block text-xs text-white/40">Hidden tournaments remain in Admin Panel and existing player match history.</span></span>
+        </label>
         <Field label="Cover Image URL">
           <input value={form.cover} onChange={(e) => update("cover", e.target.value)} className={inputCls} placeholder="https://..." />
         </Field>

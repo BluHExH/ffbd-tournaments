@@ -254,6 +254,17 @@ export function RegistrationAdminClient({
         </p>
       )}
 
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-xl">
+        <div className="rounded-xl border border-white/10 bg-[#121C2E] px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Total player registrations</p>
+          <p className="mt-1 text-2xl font-bold text-white">{rows.length}</p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-[#121C2E] px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Active players</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-300">{rows.filter((row) => row.status === "registered" || row.status === "confirmed").length}</p>
+        </div>
+      </div>
+
       {showForm && (
         <form onSubmit={save} className="mb-6 rounded-2xl border border-[#FF5C00]/25 bg-[#121C2E] p-5">
           <div className="mb-4 flex items-center justify-between">

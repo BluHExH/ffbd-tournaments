@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import { router } from "expo-router";
 import { Button } from "@/components/UI";
 import { AuthLayout, authStyles as s } from "@/components/AuthLayout";

@@ -1,6 +1,7 @@
-﻿import {useState} from "react";
-import {Pressable,Text,TextInput,View} from "react-native";
-import {router} from "expo-router";
+﻿import {useEffect,useState} from "react";
+import {Pressable,TextInput,View} from "react-native";
+import {router,useLocalSearchParams} from "expo-router";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Button} from "@/components/UI";
 import {AuthLayout,authStyles as s} from "@/components/AuthLayout";
 import {supabase} from "@/lib/supabase";
@@ -8,9 +9,12 @@ import {useLanguage} from "@/lib/i18n";
 
 export default function Register(){
   const {t}=useLanguage();
+  const {ref}=useLocalSearchParams<{ref?:string}>();
   const [username,setUsername]=useState("");
   const [email,setEmail]=useState("");
   const [phone,setPhone]=useState("");
+  const [referralCode,setReferralCode]=useState(ref??"");
+  useEffect(()=>{if(ref)setReferralCode(ref.trim().toUpperCase())},[ref]);
   const [password,setPassword]=useState("");
   const [confirm,setConfirm]=useState("");
   const [showPassword,setShowPassword]=useState(false);
@@ -29,12 +33,17 @@ export default function Register(){
     if(password.length<8){setError("Your password must contain at least 8 characters.");return}
     if(password!==confirm){setError("Your passwords do not match.");return}
 
+    if(referralCode.trim()){
+      const {data:isValid,error:referralError}=await supabase.rpc("is_valid_referral_code",{p_code:referralCode.trim()});
+      if(referralError||!isValid){setError("Referral code is invalid. Check the code and try again.");return}
+    }
+
     setBusy(true);
     try{
       const {data,error}=await supabase.auth.signUp({
         email:email.trim(),
         password,
-        options:{data:{username:username.trim(),phone_number:phone.trim()}}
+        options:{data:{username:username.trim(),phone_number:phone.trim(),...(referralCode.trim()?{referral_code:referralCode.trim().toUpperCase()}:{})}}
       });
 
       if(error){setError(error.message);return}
@@ -58,12 +67,17 @@ export default function Register(){
   >
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>PLAYER USERNAME</Text>
-      <TextInput value={username} onChangeText={v=>{setUsername(v);setError("");setSuccess("")}} placeholder="Choose your player name" placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="username" style={s.input}/>
+      <TextInput value={username} onChangeText={v=>{setUsername(v);setError("");setSuccess("")}} placeholder={t("auth.usernamePlaceholder")} placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="username" style={s.input}/>
     </View>
 
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>{t("auth.email").toUpperCase()}</Text>
       <TextInput value={email} onChangeText={v=>{setEmail(v);setError("");setSuccess("")}} placeholder={t("auth.emailPlaceholder")} placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" importantForAutofill="yes" style={s.input}/>
+    </View>
+
+    <View style={{gap:7}}>
+      <Text style={s.fieldLabel}>REFERRAL CODE (OPTIONAL)</Text>
+      <TextInput value={referralCode} onChangeText={v=>{setReferralCode(v.toUpperCase());setError("");setSuccess("")}} placeholder={t("auth.referralCodePlaceholder")} placeholderTextColor="#64748B" autoCapitalize="characters" autoCorrect={false} style={s.input}/>
     </View>
 
     <View style={{gap:7}}>

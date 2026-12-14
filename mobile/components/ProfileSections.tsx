@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import {router} from "expo-router";
-import {ActivityIndicator,Image,Linking,Pressable,StyleSheet,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Image,Linking,Pressable,Share,StyleSheet,Text,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {Card,Heading,Muted,Subheading,Button} from "@/components/UI";
 import {Screen} from "@/components/Screen";
@@ -26,6 +26,35 @@ export function PlayerProfileSection(){
 }
 
 type MatchRow={id:string;tournament_id:string;display_name:string;team_name:string|null;game_uid:string|null;status:string;created_at:string;tournaments:{title:string;slug:string;status:string;start_at:string}|null};
+export function InviteFriendsSection(){
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0),[reward,setReward]=useState(10);
+ const load=useCallback(async()=>{
+  if(!supabase){setLoading(false);setError("App connection is not configured.");return}
+  setLoading(true);setError("");
+  const {data:user,error:userError}=await supabase.auth.getUser();
+  if(userError||!user.user){setError("Sign in to view your referral details.");setLoading(false);return}
+  const [profile,rewards,setting]=await Promise.all([
+   supabase.from("player_profiles").select("referral_code").eq("user_id",user.user.id).maybeSingle(),
+   supabase.from("referral_rewards").select("id",{count:"exact",head:true}).eq("inviter_user_id",user.user.id),
+   supabase.from("website_settings").select("value").eq("key","referral_reward_bdt").maybeSingle()
+  ]);
+  if(profile.error||rewards.error||setting.error)setError(profile.error?.message||rewards.error?.message||setting.error?.message||"Unable to load referral information.");
+  setCode(profile.data?.referral_code??"");setCount(rewards.count??0);setReward(Number(setting.data?.value??10));setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const share=async()=>{
+  if(!code)return;
+  const link="banglartournaments://register?ref="+encodeURIComponent(code);
+  try{await Share.share({message:"Join BANGLAR TOURNAMENTS with my referral code "+code+"! Open the app registration: "+link})}
+  catch{setError("Unable to open the share menu.")}
+ };
+ return <Screen onRefresh={load}><BackLink/><Muted>INVITE & EARN</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<>
+  <Card><Subheading>Your referral code</Subheading><Text selectable style={{color:theme.accent,fontSize:26,fontWeight:"900",letterSpacing:2,marginVertical:10}}>{code||"Not available"}</Text><Button onPress={()=>void Share.share({message:"My BANGLAR TOURNAMENTS referral code: "+code})} disabled={!code}>SHARE REFERRAL CODE</Button><View style={{height:12}}/><Button onPress={share} disabled={!code}>INVITE FRIENDS</Button></Card>
+  <View style={{flexDirection:"row",gap:10}}><View style={{flex:1}}><Card><Muted>SUCCESSFUL INVITES</Muted><Text style={{color:"#fff",fontSize:28,fontWeight:"900",marginTop:8}}>{count}</Text></Card></View><View style={{flex:1}}><Card><Muted>REWARD PER SIGNUP</Muted><Text style={{color:theme.gold,fontSize:28,fontWeight:"900",marginTop:8}}>৳{reward}</Text></Card></View></View>
+  <Card><Muted>Referral rewards are tracked separately and are not withdrawable. A friend is counted only after a successful signup is attributed to your code.</Muted></Card>
+ </>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+}
+
 export function MyMatchesSection(){
  const {t:translate}=useLanguage();
  const [rows,setRows]=useState<MatchRow[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[rooms,setRooms]=useState<Record<string,{room_id:string|null;room_password:string|null}>>({});

@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import * as Clipboard from "expo-clipboard";
 import {router} from "expo-router";
-import {ActivityIndicator,Image,Linking,Pressable,StyleSheet,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Image,Linking,Pressable,Share,StyleSheet,Text,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {Card,Heading,Muted,Subheading,Button} from "@/components/UI";
 import {Screen} from "@/components/Screen";
@@ -54,6 +54,33 @@ export function TopPlayersSection(){
  return <Screen onRefresh={load}><Muted>{translate("top.community")}</Muted><Heading>{translate("top.title")}</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map((row,index)=><Card key={`${row.username}-${index}`}><View style={s.leaderRow}>{row.avatar_url?<Image source={{uri:row.avatar_url}} style={s.leaderAvatar}/>:<View style={s.leaderAvatarFallback}><Text style={s.leaderInitial}>{row.username.slice(0,1).toUpperCase()}</Text></View>}<View style={s.leaderCopy}><View style={s.between}><Subheading>#{index+1} {row.username}</Subheading><Text style={s.prize}>{money(row.total_earnings*100)}</Text></View><Muted>{row.total_matches} matches · {row.wins} wins · {row.total_kills} kills · {row.total_points} points</Muted></View></View></Card>):<Card><Muted>Leaderboard will appear after verified tournament results are linked to player accounts.</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
 
+
+export function InviteFriendsSection(){
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0),[referralBalance,setReferralBalance]=useState(0),[copied,setCopied]=useState(false);
+ const load=useCallback(async()=>{
+  if(!supabase){setLoading(false);setError("App connection is not configured.");return}
+  const {data:user}=await supabase.auth.getUser();
+  if(!user.user){setError("Sign in to invite friends.");setLoading(false);return}
+  const [profile,rewards,wallet]=await Promise.all([
+   supabase.from("player_profiles").select("referral_code").eq("user_id",user.user.id).maybeSingle(),
+   supabase.from("referral_rewards").select("id",{count:"exact",head:true}).eq("inviter_user_id",user.user.id),
+   supabase.from("wallet_accounts").select("referral_balance_paisa").eq("user_id",user.user.id).maybeSingle()
+  ]);
+  if(profile.error||rewards.error||wallet.error)setError(profile.error?.message||rewards.error?.message||wallet.error?.message||"Unable to load referral details.");
+  setCode(profile.data?.referral_code??"");
+  setCount(rewards.count??0);
+  setReferralBalance(Number(wallet.data?.referral_balance_paisa??0));
+  setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const invite=async()=>{
+  if(!code)return;
+  const message="Join BANGLAR TOURNAMENTS and play Free Fire tournaments!\nReferral Code: "+code+"\nOpen app: banglartournaments://register?ref="+code+"\nDownload: https://ffbd-tournaments.vercel.app/download";
+  await Share.share({message});
+ };
+ const copy=async()=>{if(!code)return;await Clipboard.setStringAsync(code);setCopied(true)};
+ return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>Your Referral Code</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><Button onPress={()=>void copy()}>{copied?"COPIED":"COPY CODE"}</Button></View><Button onPress={()=>void invite()}>SHARE INVITE LINK</Button></Card><Card><Subheading>Referral Rewards</Subheading><Heading>{money(referralBalance)}</Heading><Muted>This reward balance is separate and cannot be withdrawn. The admin can change the reward amount.</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+}
 
 export function PlayerCareerSection(){
  const [loading,setLoading]=useState(true),[error,setError]=useState("");

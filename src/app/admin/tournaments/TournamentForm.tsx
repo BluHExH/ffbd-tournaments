@@ -130,7 +130,10 @@ export function TournamentForm({
     if (!form.startAt || Number.isNaN(new Date(form.startAt).getTime())) {
       return "Invalid start date/time.";
     }
-    if (form.endAt && (Number.isNaN(new Date(form.endAt).getTime()) || new Date(form.endAt).getTime() <= new Date(form.startAt).getTime())) {
+    if (!form.endAt) {
+      return "Please set an end date/time so the tournament can automatically change to Ended.";
+    }
+    if (Number.isNaN(new Date(form.endAt).getTime()) || new Date(form.endAt).getTime() <= new Date(form.startAt).getTime()) {
       return "End date/time must be later than the start date/time.";
     }
     return null;
@@ -293,8 +296,8 @@ export function TournamentForm({
               );
             }} className={inputCls} />
         </Field>
-        <Field label="End Date and Time" hint="Optional; status automatically changes to Ended when this time passes">
-          <input type="datetime-local" value={toLocalDatetimeValue(form.endAt)} min={toLocalDatetimeValue(form.startAt)} onChange={(e) => {
+        <Field label="End Date and Time" required hint="Status automatically changes to Ended when this time passes">
+          <input type="datetime-local" required value={toLocalDatetimeValue(form.endAt)} min={toLocalDatetimeValue(form.startAt)} onChange={(e) => {
               const value = e.target.value;
               update(
                 "endAt",

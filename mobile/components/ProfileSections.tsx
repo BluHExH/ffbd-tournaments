@@ -44,7 +44,7 @@ export function InviteFriendsSection(){
  useEffect(()=>{void load()},[load]);
  const share=async()=>{
   if(!code)return;
-  const link="banglartournaments://register?ref="+encodeURIComponent(code);
+  const link="banglartournaments:///register?ref="+encodeURIComponent(code);
   try{await Share.share({message:"Join BANGLAR TOURNAMENTS with my referral code "+code+"! Open the app registration: "+link})}
   catch{setError("Unable to open the share menu.")}
  };

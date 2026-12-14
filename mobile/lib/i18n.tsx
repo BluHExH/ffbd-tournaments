@@ -187,6 +187,21 @@ const uiTranslationsBn:Record<string,string>={
  "Upcoming":"আসন্ন",
  "Ended":"শেষ",
  "Live":"লাইভ"
+,
+  "VIEW ALL →":"সব দেখুন →",
+  "PRIZE ":"পুরস্কার ",
+  "ENTRY ":"এন্ট্রি ",
+  "KILLS":"কিল",
+  "POINTS":"পয়েন্ট",
+  "WINS":"জয়",
+  "All":"সব",
+  "Free":"ফ্রি",
+  "Paid":"পেইড",
+  "BANGLAR TOURNAMENTS / COMPETE":"BANGLAR TOURNAMENTS / প্রতিযোগিতা",
+  "slots":"স্লট",
+  "TEAM":"দল",
+  "MATCH":"ম্যাচ",
+  "Individual":"একক"
 };
 export function translateUiText(value:ReactNode,language:Language):ReactNode{
  if(language!=="bn")return value;

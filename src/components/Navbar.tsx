@@ -2,15 +2,13 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X, Sun, Moon, Globe } from "lucide-react";
+import { Menu, X, Globe } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useTheme } from "@/context/ThemeContext";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 
 export default function Navbar() {
   const { lang, setLang, t } = useLanguage();
-  const { theme, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -25,7 +23,6 @@ export default function Navbar() {
     { href: "/tournaments", label: t("nav.tournaments") },
     { href: "/#how", label: t("nav.how") },
     { href: "/#winners", label: t("nav.winners") },
-    { href: "/#faq", label: t("nav.faq") },
     { href: "/download", label: t("nav.download") },
   ];
 
@@ -74,14 +71,6 @@ export default function Navbar() {
           >
             <Globe className="w-4 h-4" />
             <span className="uppercase">{lang}</span>
-          </button>
-
-          <button
-            onClick={toggleTheme}
-            className="p-1.5 sm:p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="Toggle theme"
-          >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
           <Link

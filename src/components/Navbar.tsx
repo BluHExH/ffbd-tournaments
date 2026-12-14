@@ -26,6 +26,7 @@ export default function Navbar() {
     { href: "/#how", label: t("nav.how") },
     { href: "/#winners", label: t("nav.winners") },
     { href: "/#faq", label: t("nav.faq") },
+    { href: "/download", label: t("nav.download") },
   ];
 
   return (
@@ -84,8 +85,14 @@ export default function Navbar() {
           </button>
 
           <Link
+            href="/download"
+            className="hidden md:inline-flex btn btn-secondary text-sm px-3 sm:px-4 h-9 sm:h-10"
+          >
+            {t("nav.download")}
+          </Link>
+          <Link
             href="/tournaments"
-            className="hidden md:inline-flex btn btn-primary text-sm px-3 sm:px-4 h-9 sm:h-10"
+            className="hidden xl:inline-flex btn btn-primary text-sm px-3 sm:px-4 h-9 sm:h-10"
           >
             {t("nav.join")}
           </Link>
@@ -114,6 +121,13 @@ export default function Navbar() {
                 {l.label}
               </a>
             ))}
+            <Link
+              href="/download"
+              onClick={() => setOpen(false)}
+              className="mt-2 btn btn-secondary w-full"
+            >
+              {t("nav.download")}
+            </Link>
             <Link
               href="/tournaments"
               onClick={() => setOpen(false)}

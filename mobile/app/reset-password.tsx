@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "@/components/UI";
 import { AuthLayout, authStyles as s } from "@/components/AuthLayout";
 import { supabase } from "@/lib/supabase";
+import {useLanguage} from "@/lib/i18n";
 import {
   consumePendingRecoveryUrl,
   hasRecoverablePayload,
@@ -28,6 +29,7 @@ const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
 export default function ResetPassword() {
+  const {t}=useLanguage();
   const params = useLocalSearchParams<RouteParams>();
   const email = (first(params.email) || "").trim().toLowerCase();
   const [verified, setVerified] = useState(false);

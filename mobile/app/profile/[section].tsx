@@ -3,12 +3,15 @@ import type {ComponentType} from "react";
 import {Heading,Muted} from "@/components/UI";
 import {Screen} from "@/components/Screen";
 import {
-  DeveloperSection,InviteFriendsSection,MyMatchesSection,NotificationsSection,PlayerCareerSection,PlayerProfileSection,
+  AddMoneySection,DeveloperSection,InviteFriendsSection,MyMatchesSection,NotificationsSection,PlayerCareerSection,PlayerProfileSection,TransactionHistorySection,WithdrawSection,
   ResultsSection,RulesSection,TopPlayersSection
 } from "@/components/ProfileSections";
 
 const sections:Record<string,ComponentType>={
   "my-profile":PlayerProfileSection,
+  "add-money":AddMoneySection,
+  withdraw:WithdrawSection,
+  "transaction-history":TransactionHistorySection,
   "invite-friends":InviteFriendsSection,
   "my-match":MyMatchesSection,
   "player-career":PlayerCareerSection,

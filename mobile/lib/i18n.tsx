@@ -102,9 +102,9 @@ const uiTranslationsBn:Record<string,string>={
  "Could not copy room details.":"রুমের তথ্য কপি করা যায়নি।",
  "No notifications yet.":"এখনো কোনো নোটিফিকেশন নেই।",
  "Tournament entry fee":"টুর্নামেন্ট এন্ট্রি ফি",
- "MATCHES PLAYED":"খেলা ম্যাচ",
+ 
  "MVP / Most kills":"এমভিপি / সর্বোচ্চ কিল",
- "No teams registered yet.":"এখনো কোনো দল নিবন্ধন করেনি।",
+ 
  "No verified results are linked to your account yet.":"আপনার অ্যাকাউন্টে এখনো কোনো যাচাইকৃত ফলাফল নেই।",
  "Select a match category to explore available tournaments.":"টুর্নামেন্ট দেখতে একটি ম্যাচ ক্যাটাগরি বেছে নিন।",
  "Payment under review":"পেমেন্ট যাচাই হচ্ছে",

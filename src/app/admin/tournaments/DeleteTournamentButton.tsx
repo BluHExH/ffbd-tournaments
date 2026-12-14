@@ -16,11 +16,11 @@ export function DeleteTournamentButton({
   const [loading, setLoading] = useState(false);
 
   async function handleDelete() {
-    if (!confirm(`Delete "${title}"?\nThis cannot be undone.`)) return;
+    if (!confirm(`Delete "${title}"?\nPlayer match records will be kept. Results remain visible for at least 24 hours.`)) return;
 
     setLoading(true);
     const supabase = createClient();
-    const { error } = await supabase.from("tournaments").delete().eq("id", id);
+    const deletedAt = new Date();\n    const { error } = await supabase.from("tournaments").update({\n      deleted_at: deletedAt.toISOString(),\n      results_visible_until: new Date(deletedAt.getTime() + 24 * 60 * 60 * 1000).toISOString(),\n    }).eq("id", id).is("deleted_at", null);
 
     if (error) {
       alert("Failed to delete: " + error.message);

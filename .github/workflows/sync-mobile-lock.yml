@@ -37,4 +37,5 @@ jobs:
             exit 0
           fi
           git commit -m "Sync mobile image picker dependency lock"
+          git pull --rebase origin feature/final-app-website-requirements
           git push origin feature/final-app-website-requirements

@@ -84,6 +84,7 @@ export function TopPlayersSection(){
 
 
 export function InviteFriendsSection(){
+ const {language}=useLanguage();
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0),[referralBalance,setReferralBalance]=useState(0),[copied,setCopied]=useState(false);
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
@@ -103,11 +104,11 @@ export function InviteFriendsSection(){
  useEffect(()=>{void load()},[load]);
  const invite=async()=>{
   if(!code)return;
-  const message="Join BANGLAR TOURNAMENTS and play Free Fire tournaments!\nReferral Code: "+code+"\nOpen app: banglartournaments://register?ref="+code+"\nDownload: https://ffbd-tournaments.vercel.app/download";
+  const message=language==="bn"?"BANGLAR TOURNAMENTS-এ যোগ দিয়ে Free Fire টুর্নামেন্ট খেলুন!\nরেফারেল কোড: "+code+"\nঅ্যাপ খুলুন: banglartournaments://register?ref="+code+"\nডাউনলোড: https://ffbd-tournaments.vercel.app/download":"Join BANGLAR TOURNAMENTS and play Free Fire tournaments!\nReferral Code: "+code+"\nOpen app: banglartournaments://register?ref="+code+"\nDownload: https://ffbd-tournaments.vercel.app/download";
   await Share.share({message});
  };
  const copy=async()=>{if(!code)return;await Clipboard.setStringAsync(code);setCopied(true)};
- return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>Your Referral Code</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><Button onPress={()=>void copy()}>{copied?"COPIED":"COPY CODE"}</Button></View><Button onPress={()=>void invite()}>SHARE INVITE LINK</Button></Card><Card><Subheading>Referral Rewards</Subheading><Heading>{money(referralBalance)}</Heading><Muted>This reward balance is separate and cannot be withdrawn. The admin can change the reward amount.</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+ return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>{language==="bn"?"আপনার রেফারেল কোড":"Your Referral Code"}</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><Button onPress={()=>void copy()}>{copied?"COPIED":"COPY CODE"}</Button></View><Button onPress={()=>void invite()}>{language==="bn"?"ইনভাইট লিংক শেয়ার করুন":"SHARE INVITE LINK"}</Button></Card><Card><Subheading>{language==="bn"?"রেফারেল রিওয়ার্ড":"Referral Rewards"}</Subheading><Heading>{money(referralBalance)}</Heading><Muted>{language==="bn"?"এই ব্যালেন্স আলাদা এবং উইথড্র করা যাবে না। অ্যাডমিন রিওয়ার্ডের পরিমাণ পরিবর্তন করতে পারবেন।":"This reward balance is separate and cannot be withdrawn. The admin can change the reward amount."}</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
 
 export function PlayerCareerSection(){

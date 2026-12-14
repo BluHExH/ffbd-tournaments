@@ -34,7 +34,7 @@ export default function HomePage() {
     let active = true;
     const supabase = createClient();
     Promise.all([
-      supabase.from("tournaments").select("*").order("start_at", { ascending: true }),
+      supabase.from("tournaments").select("*").eq("is_hidden", false).is("deleted_at", null).order("start_at", { ascending: true }),
       supabase.from("homepage_stats").select("*").eq("key", "main").maybeSingle(),
       supabase.from("homepage_teams").select("*").order("rank", { ascending: true }),
       supabase.from("homepage_payouts").select("*").order("date", { ascending: false }),

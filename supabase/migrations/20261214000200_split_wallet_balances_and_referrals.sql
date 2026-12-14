@@ -34,9 +34,6 @@ WITH ledger AS (
       WHERE transaction_type = 'withdrawal' AND direction = 'debit'
     ), 0) AS withdrawal_debits,
     COALESCE(sum(amount_paisa) FILTER (
-      WHERE transaction_type = 'withdrawal_refund' AND direction = 'credit' AND status = 'completed'
-    ), 0) AS withdrawal_refunds,
-    COALESCE(sum(amount_paisa) FILTER (
       WHERE transaction_type = 'entry_fee' AND direction = 'debit' AND status = 'completed'
     ), 0) AS entry_fee_debits
   FROM public.wallet_transactions
@@ -50,7 +47,6 @@ classified AS (
       a.balance_paisa,
       GREATEST(0, COALESCE(l.prize_credits, 0)
         - COALESCE(l.withdrawal_debits, 0)
-        + COALESCE(l.withdrawal_refunds, 0)
         - COALESCE(l.entry_fee_debits, 0))
     ) AS winning_paisa
   FROM public.wallet_accounts a
@@ -66,7 +62,8 @@ WHERE c.user_id = a.user_id;
 
 UPDATE public.wallet_transactions
 SET balance_bucket = CASE
-  WHEN transaction_type IN ('prize','withdrawal','withdrawal_refund') THEN 'winning'
+  WHEN transaction_type IN ('prize','withdrawal') THEN 'winning'
+  WHEN transaction_type = 'withdrawal_refund' THEN 'deposit'
   WHEN transaction_type = 'entry_fee' THEN 'mixed'
   ELSE 'deposit'
 END;
@@ -363,12 +360,13 @@ BEGIN
 
   INSERT INTO public.wallet_transactions(
     id, user_id, transaction_type, direction, amount_paisa, status,
-    reference_id, idempotency_key, description, balance_bucket
+    reference_id, idempotency_key, description, metadata, balance_bucket
   )
   VALUES (
     v_transaction_id, v_user_id, 'withdrawal', 'debit', p_amount_paisa,
     'pending', v_request_id, 'withdrawal:' || v_request_id::text,
-    'Tournament winnings withdrawal awaiting admin review', 'winning'
+    'Tournament winnings withdrawal awaiting admin review',
+    jsonb_build_object('withdrawal_source','winning'), 'winning'
   );
 
   INSERT INTO public.wallet_withdrawal_requests(
@@ -396,6 +394,7 @@ AS $function$
 DECLARE
   v_request public.wallet_withdrawal_requests%ROWTYPE;
   v_refund_transaction_id uuid;
+  v_refund_bucket text := 'deposit';
 BEGIN
   IF NOT public.is_admin_aal2() THEN
     RAISE EXCEPTION 'Elevated administrator access required';
@@ -425,21 +424,33 @@ BEGIN
     WHERE id = v_request.transaction_id AND status = 'pending';
     IF NOT FOUND THEN RAISE EXCEPTION 'Pending withdrawal ledger entry not found'; END IF;
 
+    SELECT CASE
+      WHEN metadata->>'withdrawal_source' = 'winning' THEN 'winning'
+      ELSE 'deposit'
+    END
+    INTO v_refund_bucket
+    FROM public.wallet_transactions
+    WHERE id = v_request.transaction_id;
+
     INSERT INTO public.wallet_transactions(
       user_id, transaction_type, direction, amount_paisa, status,
-      reference_id, idempotency_key, description, balance_bucket
+      reference_id, idempotency_key, description, metadata, balance_bucket
     )
     VALUES (
       v_request.user_id, 'withdrawal_refund', 'credit', v_request.amount_paisa,
       'completed', p_request_id, 'withdrawal-refund:' || p_request_id::text,
-      'Rejected withdrawal refunded to tournament winnings', 'winning'
+      'Rejected withdrawal refunded to its original wallet bucket',
+      jsonb_build_object('withdrawal_source',v_refund_bucket), v_refund_bucket
     )
     ON CONFLICT (user_id, idempotency_key) DO NOTHING
     RETURNING id INTO v_refund_transaction_id;
 
     IF v_refund_transaction_id IS NOT NULL THEN
       UPDATE public.wallet_accounts
-      SET winning_balance_paisa = winning_balance_paisa + v_request.amount_paisa,
+      SET deposit_balance_paisa = deposit_balance_paisa
+            + CASE WHEN v_refund_bucket = 'deposit' THEN v_request.amount_paisa ELSE 0 END,
+          winning_balance_paisa = winning_balance_paisa
+            + CASE WHEN v_refund_bucket = 'winning' THEN v_request.amount_paisa ELSE 0 END,
           balance_paisa = balance_paisa + v_request.amount_paisa,
           updated_at = now()
       WHERE user_id = v_request.user_id;

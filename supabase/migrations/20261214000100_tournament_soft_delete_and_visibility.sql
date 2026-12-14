@@ -27,6 +27,24 @@ COMMENT ON COLUMN public.tournaments.results_visible_until IS
 -- the soft-delete columns instead, so ON DELETE CASCADE never removes player data.
 DROP POLICY IF EXISTS tournaments_delete_admin ON public.tournaments;
 
+-- Never allow a physical tournament delete to cascade away player purchases/results.
+CREATE OR REPLACE FUNCTION public.prevent_tournament_hard_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Tournament records are archived; use the Admin soft-delete action instead.';
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.prevent_tournament_hard_delete() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS prevent_tournament_hard_delete_trigger ON public.tournaments;
+CREATE TRIGGER prevent_tournament_hard_delete_trigger
+  BEFORE DELETE ON public.tournaments
+  FOR EACH ROW
+  EXECUTE FUNCTION public.prevent_tournament_hard_delete();
+
 -- Public listings cannot read hidden or soft-deleted tournaments. A player
 -- who already purchased/registered can still read the linked tournament row
 -- through My Matches, and admins can manage all records.

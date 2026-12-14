@@ -83,7 +83,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const body = await request.json().catch(() => null) as {
-      recipient?: string;
+      recipient?: string | string[];
       title?: string;
       message?: string;
       notificationType?: string;
@@ -135,6 +135,20 @@ Deno.serve(async (request: Request) => {
         return json({
           error: "Recipient list exceeds the supported broadcast limit",
         }, 413);
+      }
+    } else if (Array.isArray(recipient)) {
+      const selectedIds = [...new Set(recipient)];
+      if (selectedIds.length === 0 || selectedIds.length > 2000 || selectedIds.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) {
+        return json({ error: "Select between 1 and 2000 valid player accounts" }, 400);
+      }
+      const { data: selectedPlayers, error: selectedError } = await service
+        .from("player_profiles")
+        .select("user_id")
+        .in("user_id", selectedIds);
+      if (selectedError) return json({ error: "Unable to verify selected accounts" }, 503);
+      userIds = (selectedPlayers ?? []).map((player) => player.user_id);
+      if (userIds.length !== selectedIds.length) {
+        return json({ error: "One or more selected player accounts were not found" }, 404);
       }
     } else if (
       typeof recipient === "string" && /^[0-9a-f-]{36}$/i.test(recipient)

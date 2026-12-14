@@ -1,6 +1,7 @@
 ﻿import {useEffect,useState} from "react";
-import {Pressable,Text,TextInput,View} from "react-native";
+import {Pressable,TextInput,View} from "react-native";
 import {router,useLocalSearchParams} from "expo-router";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Button} from "@/components/UI";
 import {AuthLayout,authStyles as s} from "@/components/AuthLayout";
 import {supabase} from "@/lib/supabase";

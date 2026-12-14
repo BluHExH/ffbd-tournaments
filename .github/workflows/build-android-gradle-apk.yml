@@ -122,7 +122,7 @@ jobs:
           print("Enabled R8 minification, resource shrinking, disabled PNG crunching for bundled artwork compatibility, and ARM-only APK ABIs.")
           PY
 
-      - name: Add Maven Central mirrors to Gradle plugin repositories
+      - name: Configure reliable Maven mirrors for Gradle plugin resolution
         working-directory: mobile
         run: |
           python - <<'PY'
@@ -135,7 +135,6 @@ jobs:
           if not match:
               raise SystemExit("Generated settings.gradle has no pluginManagement block")
 
-          # Locate the existing pluginManagement block with brace depth.
           depth = 1
           index = match.end()
           block_end = None
@@ -151,37 +150,58 @@ jobs:
           if block_end is None:
               raise SystemExit("Could not find the end of pluginManagement block")
 
-          block = text[match.end():block_end]
-          mirrors = (
-              '        maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\n'
-              '        maven { url "https://maven.aliyun.com/repository/central" }\n'
+          plugin_block = text[match.end():block_end]
+          repositories = re.search(r"repositories\s*\{", plugin_block)
+          if not repositories:
+              raise SystemExit("pluginManagement has no repositories block")
+
+          mirrors_hosts = (
+              "maven-central-eu.storage-download.googleapis.com",
+              "maven-central.storage-download.googleapis.com",
+              "maven.aliyun.com/repository/central",
           )
-          if "maven-central.storage-download.googleapis.com" not in block:
-              repositories = re.search(r"repositories\s*\{", block)
-              if repositories:
-                  insert_at = match.end() + repositories.end()
-                  text = text[:insert_at] + "\n" + mirrors + text[insert_at:]
-              else:
-                  text = text[:match.end()] + "\n    repositories {\n" + mirrors + "    }\n" + text[match.end():]
-              path.write_text(text)
-          print("Prepended Google and Aliyun mirrors to pluginManagement.repositories.")
+          lines = [line for line in plugin_block.splitlines()
+                   if not any(host in line for host in mirrors_hosts)]
+          plugin_block = "\n".join(lines)
+          repositories = re.search(r"repositories\s*\{", plugin_block)
+          mirrors = """
+                  maven { url "https://maven-central-eu.storage-download.googleapis.com/maven2/" }
+                  maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                  maven { url "https://maven.aliyun.com/repository/central" }
+          """
+          insert_at = repositories.end()
+          plugin_block = plugin_block[:insert_at] + "\n" + mirrors + plugin_block[insert_at:]
+          text = text[:match.end()] + plugin_block + text[block_end:]
+          path.write_text(text)
+
+          final_text = path.read_text()
+          for host in mirrors_hosts:
+              if host not in final_text:
+                  raise SystemExit("Mirror missing from generated settings.gradle: " + host)
+          print("Configured Maven Central mirrors before the Plugin Portal.")
+          for line in final_text.splitlines():
+              if any(host in line for host in mirrors_hosts):
+                  print(line.strip())
           PY
 
-      - name: Verify Maven Central mirrors are reachable
+      - name: Verify Maven mirrors serve the blocked Gson dependency
         working-directory: mobile
         run: |
           set -euo pipefail
           artifact="com/google/code/gson/gson/2.9.1/gson-2.9.1.pom"
-          for base in \
-            "https://maven-central.storage-download.googleapis.com/maven2" \
-            "https://maven.aliyun.com/repository/central"; do
-            if curl --fail --silent --show-error --location --retry 2 "$base/$artifact" -o /dev/null; then
-              echo "Dependency mirror reachable: $base"
-              exit 0
+          reachable=0
+          for base in "https://maven-central-eu.storage-download.googleapis.com/maven2" "https://maven-central.storage-download.googleapis.com/maven2" "https://maven.aliyun.com/repository/central"; do
+            if curl --fail --silent --show-error --location --retry 2 --retry-all-errors "$base/$artifact" -o /dev/null; then
+              echo "Gson dependency reachable: $base"
+              reachable=1
+            else
+              echo "::warning::Mirror unavailable: $base"
             fi
           done
-          echo "::error::Neither Maven Central mirror is reachable."
-          exit 1
+          if [ "$reachable" -ne 1 ]; then
+            echo "::error::No configured Maven mirror can serve gson:2.9.1."
+            exit 1
+          fi
 
       - name: Configure release signing
         working-directory: mobile

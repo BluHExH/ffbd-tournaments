@@ -9,13 +9,13 @@ import {
   Image,
   Linking,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { theme } from "@/lib/theme";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import { supabase } from "@/lib/supabase";
 import { LanguageProvider } from "@/lib/i18n";
 import { setPendingRecoveryUrl } from "@/lib/recovery";

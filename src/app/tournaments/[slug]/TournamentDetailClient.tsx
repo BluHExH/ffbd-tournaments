@@ -226,6 +226,10 @@ export default function TournamentDetailClient({
               <button
                 type="button"
                 disabled={!canRegister}
+                onClick={() => {
+                  window.location.href = "/download";
+                }}
+                aria-label={lang === "bn" ? "অ্যাপ ডাউনলোড পেজে যান" : "Go to app download page"}
                 className={cn(
                   "btn",
                   canRegister

@@ -111,7 +111,7 @@ const uiTranslationsBn:Record<string,string>={
  "Wallet balance":"ওয়ালেট ব্যালেন্স",
  "STARTING SOON":"শিগগিরই শুরু হবে",
  "View room details":"রুমের তথ্য দেখুন",
- "No notifications yet.":"এখনো কোনো নোটিফিকেশন নেই."
+ 
 
 };
 export function translateUiText(value:ReactNode,language:Language):ReactNode{

@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Animated,Image,ImageBackground,Linking,Pressable,ScrollView,Share,StyleSheet,Text,View,useWindowDimensions} from "react-native";
+import {Animated,Image,ImageBackground,Linking,Pressable,ScrollView,Share,StyleSheet,View,useWindowDimensions} from "react-native";
 import {router,useNavigation} from "expo-router";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Ionicons} from "@expo/vector-icons";
 import {Screen} from "@/components/Screen";
 import {Button,Eyebrow,Heading,Muted,Subheading} from "@/components/UI";

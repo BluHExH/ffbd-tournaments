@@ -559,7 +559,11 @@ BEGIN
     VALUES (
       v_user_id, 'entry_fee', 'debit', v_amount, 'completed',
       v_participant_id, 'entry-fee:' || v_participant_id::text,
-      'Tournament entry fee', v_bucket
+      'Tournament entry fee', v_bucket,
+      jsonb_build_object(
+        'deposit_used_paisa', v_deposit_used,
+        'winning_used_paisa', v_winning_used
+      )
     );
   END IF;
 
@@ -689,6 +693,136 @@ BEGIN
 END;
 $function$;
 
+
+
+-- Refund a cancelled/rejected wallet registration to the same source buckets
+-- used for its entry fee. Historical mixed fees without source metadata are
+-- conservatively refunded to the non-withdrawable deposit bucket.
+CREATE OR REPLACE FUNCTION public.admin_deactivate_tournament_participant(
+  p_participant_id uuid,
+  p_status text,
+  p_note text DEFAULT NULL
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_tournament_id uuid;
+  v_participant public.tournament_participants%ROWTYPE;
+  v_entry_fee_count integer;
+  v_entry_fee_amount bigint;
+  v_entry_fee_bucket text;
+  v_entry_fee_metadata jsonb;
+  v_deposit_refund bigint;
+  v_winning_refund bigint;
+  v_refund_transaction_id uuid;
+BEGIN
+  IF NOT public.is_admin_aal2() THEN RAISE EXCEPTION 'Elevated administrator access required'; END IF;
+  IF p_status IS NULL OR p_status NOT IN ('rejected', 'cancelled') THEN
+    RAISE EXCEPTION 'Only rejected or cancelled status is allowed';
+  END IF;
+
+  SELECT tournament_id INTO v_tournament_id
+  FROM public.tournament_participants
+  WHERE id = p_participant_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Participant not found'; END IF;
+
+  PERFORM 1 FROM public.tournaments WHERE id = v_tournament_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Tournament not found'; END IF;
+
+  SELECT * INTO v_participant
+  FROM public.tournament_participants
+  WHERE id = p_participant_id AND tournament_id = v_tournament_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Participant not found'; END IF;
+  IF v_participant.status NOT IN ('registered', 'confirmed') THEN
+    RAISE EXCEPTION 'Participant is not actively registered';
+  END IF;
+
+  IF v_participant.user_id IS NOT NULL THEN
+    SELECT count(*)::integer, COALESCE(sum(amount_paisa), 0)::bigint
+    INTO v_entry_fee_count, v_entry_fee_amount
+    FROM public.wallet_transactions
+    WHERE user_id = v_participant.user_id
+      AND reference_id = p_participant_id
+      AND transaction_type = 'entry_fee'
+      AND direction = 'debit'
+      AND status = 'completed';
+
+    IF v_entry_fee_count > 1 THEN
+      RAISE EXCEPTION 'Multiple entry-fee debits found; manual wallet review required';
+    END IF;
+
+    IF v_entry_fee_count = 1 THEN
+      SELECT balance_bucket, metadata
+      INTO v_entry_fee_bucket, v_entry_fee_metadata
+      FROM public.wallet_transactions
+      WHERE user_id = v_participant.user_id
+        AND reference_id = p_participant_id
+        AND transaction_type = 'entry_fee'
+        AND direction = 'debit'
+        AND status = 'completed'
+      LIMIT 1;
+
+      v_deposit_refund := COALESCE(
+        (v_entry_fee_metadata->>'deposit_used_paisa')::bigint,
+        CASE WHEN v_entry_fee_bucket = 'winning' THEN 0 ELSE v_entry_fee_amount END
+      );
+      v_deposit_refund := LEAST(v_entry_fee_amount, GREATEST(0, v_deposit_refund));
+      v_winning_refund := v_entry_fee_amount - v_deposit_refund;
+
+      INSERT INTO public.wallet_transactions(
+        user_id, transaction_type, direction, amount_paisa,
+        status, reference_id, idempotency_key, description, metadata, balance_bucket
+      )
+      VALUES (
+        v_participant.user_id, 'admin_adjustment', 'credit',
+        v_entry_fee_amount, 'completed', p_participant_id,
+        'entry-fee-refund:' || p_participant_id::text,
+        'Tournament entry fee refund',
+        jsonb_build_object(
+          'reason', 'tournament_registration_deactivated',
+          'participant_id', p_participant_id,
+          'admin_note', p_note,
+          'deposit_refund_paisa', v_deposit_refund,
+          'winning_refund_paisa', v_winning_refund
+        ),
+        CASE
+          WHEN v_deposit_refund > 0 AND v_winning_refund > 0 THEN 'mixed'
+          WHEN v_winning_refund > 0 THEN 'winning'
+          ELSE 'deposit'
+        END
+      )
+      ON CONFLICT (user_id, idempotency_key) DO NOTHING
+      RETURNING id INTO v_refund_transaction_id;
+
+      IF v_refund_transaction_id IS NOT NULL THEN
+        INSERT INTO public.wallet_accounts(user_id)
+        VALUES (v_participant.user_id)
+        ON CONFLICT (user_id) DO NOTHING;
+
+        UPDATE public.wallet_accounts
+        SET deposit_balance_paisa = deposit_balance_paisa + v_deposit_refund,
+            winning_balance_paisa = winning_balance_paisa + v_winning_refund,
+            balance_paisa = balance_paisa + v_entry_fee_amount,
+            updated_at = now()
+        WHERE user_id = v_participant.user_id;
+      END IF;
+    END IF;
+  END IF;
+
+  UPDATE public.tournament_participants
+  SET status = p_status
+  WHERE id = p_participant_id;
+
+  UPDATE public.tournament_payments
+  SET status = 'rejected', note = coalesce(p_note, note)
+  WHERE participant_id = p_participant_id AND status = 'pending';
+
+  PERFORM public.resequence_tournament_participants(v_tournament_id);
+END;
+$function$;
 
 -- Enforce hidden/deleted/start-time rules in direct-payment registration too.
 CREATE OR REPLACE FUNCTION public.submit_direct_tournament_payment(

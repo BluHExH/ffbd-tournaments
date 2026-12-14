@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useState} from "react";
 import {router} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
-import {Image,Pressable,StyleSheet,Text,View} from "react-native";
+import {TranslatedText as Text} from "@/components/TranslatedText";
+import {Image,Pressable,StyleSheet,View} from "react-native";
 import {Button,Card,Heading,Muted,Subheading} from "@/components/UI";
 import {Screen} from "@/components/Screen";
 import {supabase,hasSupabaseConfig} from "@/lib/supabase";

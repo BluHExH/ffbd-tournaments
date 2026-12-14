@@ -17,6 +17,7 @@ export function NotificationsAdminClient() {
   const [db] = useState(() => createClient());
   const [players, setPlayers] = useState<Player[]>([]);
   const [recipient, setRecipient] = useState("all");
+  const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [kind, setKind] = useState("general");
@@ -54,6 +55,11 @@ export function NotificationsAdminClient() {
       return;
     }
 
+    if (recipient === "selected" && selectedRecipients.length === 0) {
+      setError("Select at least one player.");
+      return;
+    }
+
     setSending(true);
     try {
       const {
@@ -78,7 +84,7 @@ export function NotificationsAdminClient() {
         "admin-send-notification",
         {
           body: {
-            recipient,
+            recipient: recipient === "selected" ? selectedRecipients : recipient,
             title: title.trim(),
             message: message.trim(),
             notificationType: kind,
@@ -199,6 +205,7 @@ export function NotificationsAdminClient() {
             className={input}
           >
             <option value="all">All registered accounts</option>
+            <option value="selected">Selected players</option>
             {players.map((p) => (
               <option key={p.user_id} value={p.user_id}>
                 {p.username || p.user_id.slice(0, 8)}
@@ -206,6 +213,28 @@ export function NotificationsAdminClient() {
             ))}
           </select>
         </label>
+
+        {recipient === "selected" && (
+          <label className="block">
+            <span className="mb-2 block text-xs font-semibold text-white/60">
+              Select players ({selectedRecipients.length} selected)
+            </span>
+            <select
+              multiple
+              value={selectedRecipients}
+              onChange={(event) => setSelectedRecipients(Array.from(event.currentTarget.selectedOptions, (option) => option.value))}
+              className={input + " min-h-48"}
+              size={Math.min(10, Math.max(4, players.length))}
+            >
+              {players.map((player) => (
+                <option key={player.user_id} value={player.user_id}>
+                  {player.username || player.user_id.slice(0, 8)}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-[11px] text-white/35">Use Ctrl (Windows) or Cmd (Mac) to select multiple players.</span>
+          </label>
+        )}
 
         <label className="block">
           <span className="mb-2 block text-xs font-semibold text-white/60">

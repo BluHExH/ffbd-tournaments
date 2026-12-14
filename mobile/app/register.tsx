@@ -72,7 +72,7 @@ export default function Register(){
 
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>{t("auth.email").toUpperCase()}</Text>
-      <TextInput value={email} onChangeText={v=>{setEmail(v);setError("");setSuccess("")}} placeholder={t("auth.emailPlaceholder")} placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" importantForAutofill="yes" importantForAutofill="yes" style={s.input}/>
+      <TextInput value={email} onChangeText={v=>{setEmail(v);setError("");setSuccess("")}} placeholder={t("auth.emailPlaceholder")} placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" importantForAutofill="yes" style={s.input}/>
     </View>
 
     <View style={{gap:7}}>

@@ -20,7 +20,17 @@ export function DeleteTournamentButton({
 
     setLoading(true);
     const supabase = createClient();
-    const deletedAt = new Date();\n    const { error } = await supabase.from("tournaments").update({\n      deleted_at: deletedAt.toISOString(),\n      results_visible_until: new Date(deletedAt.getTime() + 24 * 60 * 60 * 1000).toISOString(),\n    }).eq("id", id).is("deleted_at", null);
+    const deletedAt = new Date();
+    const { error } = await supabase
+      .from("tournaments")
+      .update({
+        deleted_at: deletedAt.toISOString(),
+        results_visible_until: new Date(
+          deletedAt.getTime() + 24 * 60 * 60 * 1000
+        ).toISOString(),
+      })
+      .eq("id", id)
+      .is("deleted_at", null);
 
     if (error) {
       alert("Failed to delete: " + error.message);

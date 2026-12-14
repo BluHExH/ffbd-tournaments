@@ -139,9 +139,12 @@ export function PlayerCareerSection(){
 }
 
 export function RulesSection(){
- const [rules,setRules]=useState("Play fairly. Do not use hacks, cheats, emulators or teaming. Follow tournament room instructions. Admin decisions after result review are final.");
- useEffect(()=>{let active=true;const load=async()=>{if(!supabase)return;const {data}=await supabase.from("website_settings").select("value").eq("key","platform_rules").maybeSingle();if(active&&data?.value)setRules(data.value)};void load();return()=>{active=false}},[]);
- return <Screen><Muted>FAIR PLAY FIRST</Muted><Heading>All Rules</Heading><Card>{rules.split(/\n+/).filter(Boolean).map((rule,i)=><Text key={i} style={s.rule}>{i+1}. {rule}</Text>)}</Card></Screen>;
+ const {language}=useLanguage();
+ const defaultEn="Play fairly. Do not use hacks, cheats, emulators or teaming. Follow tournament room instructions. Admin decisions after result review are final.";
+ const defaultBn="সবার সঙ্গে ন্যায্যভাবে খেলুন। হ্যাক, চিট, এমুলেটর বা অন্যায়ভাবে দলবদ্ধ হওয়া নিষিদ্ধ। টুর্নামেন্ট রুমের নির্দেশনা মেনে চলুন। ফলাফল যাচাইয়ের পর অ্যাডমিনের সিদ্ধান্ত চূড়ান্ত।";
+ const [rules,setRules]=useState(language==="bn"?defaultBn:defaultEn);
+ useEffect(()=>{let active=true;const load=async()=>{if(!supabase)return;const key=language==="bn"?"platform_rules_bn":"platform_rules";const {data}=await supabase.from("website_settings").select("value").eq("key",key).maybeSingle();if(active)setRules(data?.value||(language==="bn"?defaultBn:defaultEn))};void load();return()=>{active=false}},[language]);
+ return <Screen><Muted>{language==="bn"?"ন্যায্য খেলাই প্রথম":"FAIR PLAY FIRST"}</Muted><Heading>{language==="bn"?"সব নিয়ম":"All Rules"}</Heading><Card>{rules.split(/\n+/).filter(Boolean).map((rule,i)=><Text key={i} style={s.rule}>{i+1}. {rule}</Text>)}</Card></Screen>;
 }
 
 export function DeveloperSection(){

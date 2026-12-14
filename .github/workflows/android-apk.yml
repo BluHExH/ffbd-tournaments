@@ -33,6 +33,10 @@ jobs:
             exit 1
           fi
 
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+
       - name: Build installable Android APK with EAS
         working-directory: mobile
         env:

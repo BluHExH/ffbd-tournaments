@@ -58,6 +58,10 @@
             },
             {
               "scheme": "banglartournaments",
+              "host": "register"
+            },
+            {
+              "scheme": "banglartournaments",
               "pathPrefix": "/reset-password"
             }
           ]

@@ -15,5 +15,13 @@ VALUES (
 )
 ON CONFLICT (key) DO NOTHING;
 
+INSERT INTO public.website_settings(key, value, description)
+VALUES (
+  'ticker_notice_bn',
+  'যেকোনো প্রয়োজনে অ্যাডমিনকে ইনবক্স করুন, সমাধান পাবেন ইনশাআল্লাহ।',
+  'বাংলা ভাষায় অ্যাপের হোম স্ক্রিনের নোটিশ।'
+)
+ON CONFLICT (key) DO NOTHING;
+
 COMMIT;
 NOTIFY pgrst, 'reload schema';

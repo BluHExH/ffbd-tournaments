@@ -67,7 +67,7 @@ export default function Register(){
   >
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>PLAYER USERNAME</Text>
-      <TextInput value={username} onChangeText={v=>{setUsername(v);setError("");setSuccess("")}} placeholder="Choose your player name" placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="username" style={s.input}/>
+      <TextInput value={username} onChangeText={v=>{setUsername(v);setError("");setSuccess("")}} placeholder={t("auth.usernamePlaceholder")} placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} textContentType="username" autoComplete="username" style={s.input}/>
     </View>
 
     <View style={{gap:7}}>
@@ -77,7 +77,7 @@ export default function Register(){
 
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>REFERRAL CODE (OPTIONAL)</Text>
-      <TextInput value={referralCode} onChangeText={v=>{setReferralCode(v.toUpperCase());setError("");setSuccess("")}} placeholder="Enter referral code" placeholderTextColor="#64748B" autoCapitalize="characters" autoCorrect={false} style={s.input}/>
+      <TextInput value={referralCode} onChangeText={v=>{setReferralCode(v.toUpperCase());setError("");setSuccess("")}} placeholder={t("auth.referralCodePlaceholder")} placeholderTextColor="#64748B" autoCapitalize="characters" autoCorrect={false} style={s.input}/>
     </View>
 
     <View style={{gap:7}}>

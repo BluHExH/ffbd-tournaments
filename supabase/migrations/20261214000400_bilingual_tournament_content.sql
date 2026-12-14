@@ -1,6 +1,17 @@
 -- Store Bengali equivalents for tournament rules and organizer content.
 BEGIN;
 
+ALTER TABLE public.homepage_banners
+  ADD COLUMN IF NOT EXISTS title_bn text;
+
+ALTER TABLE public.homepage_stats
+  ADD COLUMN IF NOT EXISTS prize_pool_label_bn text,
+  ADD COLUMN IF NOT EXISTS teams_registered_label_bn text,
+  ADD COLUMN IF NOT EXISTS tournaments_held_label_bn text,
+  ADD COLUMN IF NOT EXISTS stats_section_title_bn text,
+  ADD COLUMN IF NOT EXISTS teams_section_title_bn text,
+  ADD COLUMN IF NOT EXISTS payouts_section_title_bn text;
+
 ALTER TABLE public.tournament_content
   ADD COLUMN IF NOT EXISTS rules_bn jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS banned_items_bn jsonb NOT NULL DEFAULT '[]'::jsonb,

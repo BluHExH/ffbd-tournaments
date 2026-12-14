@@ -178,8 +178,7 @@ const uiTranslationsBn:Record<string,string>={
  "Continue":"চালিয়ে যান",
  "Please wait...":"অপেক্ষা করুন...",
  "Verify your email":"আপনার ইমেইল যাচাই করুন",
- "Check your inbox":"ইনবক্স চেক করুন"
-
+ "Check your inbox":"ইনবক্স চেক করুন",
  "Solo":"সোলো",
  "Duo":"ডুয়ো",
  "Squad":"স্কোয়াড",

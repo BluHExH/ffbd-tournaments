@@ -1,8 +1,9 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import * as Clipboard from "expo-clipboard";
-import {ActivityIndicator,AppState,ImageBackground,Linking,Pressable,ScrollView,Share,StyleSheet,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,AppState,ImageBackground,Linking,Pressable,ScrollView,Share,StyleSheet,TextInput,View} from "react-native";
 import {useLocalSearchParams,router} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Screen} from "@/components/Screen";
 import {Button,Card,Eyebrow,Heading,Muted,Subheading} from "@/components/UI";
 import {supabase} from "@/lib/supabase";

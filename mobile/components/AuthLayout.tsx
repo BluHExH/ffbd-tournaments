@@ -1,5 +1,6 @@
 import type {PropsWithChildren} from "react";
-import {Image,Pressable,StyleSheet,Text,View} from "react-native";
+import {Image,Pressable,StyleSheet,View} from "react-native";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Screen} from "@/components/Screen";
 import {BRAND} from "@/lib/brand";
 import {theme} from "@/lib/theme";

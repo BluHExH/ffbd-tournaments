@@ -48,7 +48,7 @@ export interface TournamentRow {
   slots_filled: number;
   status: TournamentStatus;
   start_at: string;
-  end_at: string | null;
+  end_at?: string | null;
   cover: string | null;
   region: string;
   map: MapName;

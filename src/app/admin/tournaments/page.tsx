@@ -3,6 +3,7 @@ import { Plus, Pencil, Search, Trophy, ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT } from "@/lib/utils";
 import { DeleteTournamentButton } from "./DeleteTournamentButton";
+import { EndTournamentButton } from "./EndTournamentButton";
 import { requireAdmin } from "@/lib/admin/auth";
 
 export default async function AdminTournamentsPage() {
@@ -93,6 +94,7 @@ export default async function AdminTournamentsPage() {
                     <Link href={`/admin/tournaments/${item.id}/edit`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 text-xs font-semibold text-white/60 transition hover:border-[#FF5C00]/30 hover:bg-[#FF5C00]/[0.06] hover:text-white">
                       <Pencil className="h-3.5 w-3.5" /> Edit <ArrowUpRight className="h-3 w-3 opacity-40" />
                     </Link>
+                    {effectiveStatus(item) !== "ended" ? <EndTournamentButton id={item.id} title={item.title} /> : null}
                     <DeleteTournamentButton id={item.id} title={item.title} />
                   </div>
                 </div>

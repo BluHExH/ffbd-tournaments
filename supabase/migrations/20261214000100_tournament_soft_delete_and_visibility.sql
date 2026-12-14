@@ -27,6 +27,23 @@ COMMENT ON COLUMN public.tournaments.results_visible_until IS
 -- the soft-delete columns instead, so ON DELETE CASCADE never removes player data.
 DROP POLICY IF EXISTS tournaments_delete_admin ON public.tournaments;
 
+-- Public listings cannot read hidden or soft-deleted tournaments. A player
+-- who already purchased/registered can still read the linked tournament row
+-- through My Matches, and admins can manage all records.
+DROP POLICY IF EXISTS tournaments_select_public ON public.tournaments;
+CREATE POLICY tournaments_select_public ON public.tournaments
+  FOR SELECT TO anon, authenticated
+  USING (
+    (is_hidden = false AND deleted_at IS NULL)
+    OR public.is_admin_aal2()
+    OR EXISTS (
+      SELECT 1
+      FROM public.tournament_participants AS participant
+      WHERE participant.tournament_id = tournaments.id
+        AND participant.user_id = (SELECT auth.uid())
+    )
+  );
+
 COMMIT;
 
 NOTIFY pgrst, 'reload schema';

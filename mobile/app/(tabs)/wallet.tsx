@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useState} from "react";
 import * as Clipboard from "expo-clipboard";
-import {ActivityIndicator,Pressable,StyleSheet,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Pressable,StyleSheet,TextInput,View} from "react-native";
 import {Card,Heading,Muted,Subheading,Button} from "@/components/UI";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Screen} from "@/components/Screen";
 import {supabase} from "@/lib/supabase";
 import {theme} from "@/lib/theme";

@@ -983,6 +983,19 @@ AS $function$
   ORDER BY r.rank ASC, r.created_at ASC;
 $function$;
 
+-- Keep SECURITY DEFINER endpoints callable only by the roles that need them.
+REVOKE ALL ON FUNCTION public.admin_deactivate_tournament_participant(uuid,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_deactivate_tournament_participant(uuid,text,text) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.submit_direct_tournament_payment(uuid,text,text,text,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_direct_tournament_payment(uuid,text,text,text,text,text,text) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_public_tournament_results(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_tournament_results(uuid) TO anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.get_public_tournament_roster(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_tournament_roster(uuid) TO anon, authenticated;
+
 REVOKE ALL ON FUNCTION public.admin_review_wallet_deposit(uuid,boolean,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.request_wallet_withdrawal(bigint,text,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_review_wallet_withdrawal(uuid,boolean,text) FROM PUBLIC, anon, authenticated;

@@ -151,36 +151,45 @@ jobs:
               raise SystemExit("Could not find the end of pluginManagement block")
 
           plugin_block = text[match.end():block_end]
-          repositories = re.search(r"repositories\s*\{", plugin_block)
-          if not repositories:
-              raise SystemExit("pluginManagement has no repositories block")
-
-          mirrors_hosts = (
-              "maven-central-eu.storage-download.googleapis.com",
-              "maven-central.storage-download.googleapis.com",
-              "maven.aliyun.com/repository/central",
-          )
-          lines = [line for line in plugin_block.splitlines()
-                   if not any(host in line for host in mirrors_hosts)]
-          plugin_block = "\n".join(lines)
-          repositories = re.search(r"repositories\s*\{", plugin_block)
           mirrors = """
                   maven { url "https://maven-central-eu.storage-download.googleapis.com/maven2/" }
                   maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
                   maven { url "https://maven.aliyun.com/repository/central" }
           """
-          insert_at = repositories.end()
-          plugin_block = plugin_block[:insert_at] + "\n" + mirrors + plugin_block[insert_at:]
+          mirror_hosts = (
+              "maven-central-eu.storage-download.googleapis.com",
+              "maven-central.storage-download.googleapis.com",
+              "maven.aliyun.com/repository/central",
+          )
+
+          lines = [line for line in plugin_block.splitlines()
+                   if not any(host in line for host in mirror_hosts)]
+          plugin_block = "\n".join(lines)
+          repositories = re.search(r"repositories\s*\{", plugin_block)
+
+          if repositories:
+              insert_at = repositories.end()
+              plugin_block = plugin_block[:insert_at] + "\n" + mirrors + plugin_block[insert_at:]
+          else:
+              plugin_block += """
+              repositories {
+          """ + mirrors + """
+                  gradlePluginPortal()
+              }
+          """
+
           text = text[:match.end()] + plugin_block + text[block_end:]
           path.write_text(text)
 
           final_text = path.read_text()
-          for host in mirrors_hosts:
+          for host in mirror_hosts:
               if host not in final_text:
                   raise SystemExit("Mirror missing from generated settings.gradle: " + host)
-          print("Configured Maven Central mirrors before the Plugin Portal.")
+          if "gradlePluginPortal()" not in final_text[match.start():]:
+              raise SystemExit("Gradle Plugin Portal repository was not preserved")
+          print("Configured Maven Central mirrors before Gradle Plugin Portal.")
           for line in final_text.splitlines():
-              if any(host in line for host in mirrors_hosts):
+              if any(host in line for host in mirror_hosts) or "gradlePluginPortal()" in line:
                   print(line.strip())
           PY
 

@@ -15,7 +15,7 @@ import {useLanguage} from "@/lib/i18n";
 function BackLink(){return <Pressable onPress={()=>router.replace("/(tabs)/account")} style={{alignSelf:"flex-start",paddingVertical:4}}><Text style={{color:theme.accent,fontSize:12,fontWeight:"900"}}>← BACK TO PROFILE</Text></Pressable>};
 const money=(paisa:number)=>"৳"+(Number(paisa||0)/100).toLocaleString("en-BD",{maximumFractionDigits:2});
 const date=(value:string)=>new Date(value).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"});
-const statusColor=(status:string)=>status==="confirmed"||status==="live"||status==="completed"?"#22C55E":status==="rejected"||status==="cancelled"?"#F87171":"#FBBF24";
+const statusColor=(status:string)=>status==="approved"||status==="confirmed"||status==="live"||status==="completed"?"#22C55E":status==="rejected"||status==="cancelled"||status==="failed"?"#F87171":"#FBBF24";
 
 export function PlayerProfileSection(){
  const {t}=useLanguage();
@@ -117,7 +117,7 @@ const walletMethods:WalletMethod[]=["bKash","Nagad","Rocket"];
 function WalletMethodPicker({value,onChange}:{value:WalletMethod;onChange:(value:WalletMethod)=>void}){
  return <View style={{flexDirection:"row",gap:8}}>{walletMethods.map(method=><Pressable key={method} onPress={()=>onChange(method)} style={{flex:1,padding:11,borderRadius:10,alignItems:"center",borderWidth:1,borderColor:value===method?theme.accent:theme.border,backgroundColor:value===method?"rgba(255,92,0,.14)":"#0B1221"}}><Text style={{color:value===method?theme.accent:theme.muted,fontWeight:"800"}}>{method}</Text></Pressable>)}</View>;
 }
-const walletStatusLabel=(status:string)=>status==="approved"||status==="completed"?"CONFIRMED":status==="rejected"||status==="failed"?"REJECTED":"PENDING";
+const walletStatusLabel=(status:string)=>status==="approved"||status==="confirmed"||status==="completed"?"CONFIRMED":status==="rejected"||status==="failed"||status==="cancelled"?"REJECTED":"PENDING";
 
 export function AddMoneySection(){
  const {language}=useLanguage();

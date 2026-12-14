@@ -70,7 +70,7 @@ export default function Register(){
 
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>REFERRAL CODE (OPTIONAL)</Text>
-      <TextInput value={referralCode} onChangeText={v=>{setReferralCode(v.toUpperCase().replace(/\\s/g,""));setError("");setSuccess("")}} placeholder="Enter a friend's referral code" placeholderTextColor="#64748B" autoCapitalize="characters" autoCorrect={false} maxLength={32} style={s.input}/>
+      <TextInput value={referralCode} onChangeText={v=>{setReferralCode(v.toUpperCase().replace(/\s/g,""));setError("");setSuccess("")}} placeholder="Enter a friend's referral code" placeholderTextColor="#64748B" autoCapitalize="characters" autoCorrect={false} maxLength={32} style={s.input}/>
     </View>
 
     <View style={{gap:7}}>

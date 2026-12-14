@@ -12,7 +12,7 @@ import {LanguageSwitcher,useLanguage} from "@/lib/i18n";
 type MenuItem={label:string;icon:keyof typeof Ionicons.glyphMap;section:string;description?:string};
 
 function MenuRow({item}:{item:MenuItem}){
- return <Pressable accessibilityRole="button" onPress={()=>router.push(item.section==="wallet"?"/(tabs)/wallet":({pathname:"/profile/[section]",params:{section:item.section}} as never))} style={({pressed})=>[styles.menuRow,pressed&&styles.pressed]}>
+ return <Pressable accessibilityRole="button" onPress={()=>router.push(({pathname:"/profile/[section]",params:{section:item.section}} as never))} style={({pressed})=>[styles.menuRow,pressed&&styles.pressed]}>
   <View style={styles.iconBox}><Ionicons name={item.icon} size={20} color={theme.accent}/></View>
   <View style={styles.menuCopy}><Text style={styles.menuTitle}>{item.label}</Text>{item.description?<Text style={styles.menuDescription}>{item.description}</Text>:null}</View>
   <Ionicons name="chevron-forward" size={18} color={theme.muted}/>
@@ -53,10 +53,10 @@ export default function Account(){
 
  const groups:{title:string;items:MenuItem[]}[]=[
   {title:t("profile.walletPayments").toUpperCase(),items:[
-   {label:t("nav.wallet"),icon:"wallet-outline",section:"wallet",description:t("profile.walletDesc")},
-   {label:t("profile.addMoney"),icon:"add-circle-outline",section:"wallet",description:t("profile.addDesc")},
-   {label:t("profile.withdraw"),icon:"cash-outline",section:"wallet",description:t("profile.withdrawDesc")},
-   {label:t("profile.transactions"),icon:"receipt-outline",section:"wallet",description:t("profile.transactionsDesc")},
+   
+   {label:t("profile.addMoney"),icon:"add-circle-outline",section:"add-money",description:t("profile.addDesc")},
+   {label:t("profile.withdraw"),icon:"cash-outline",section:"withdraw",description:t("profile.withdrawDesc")},
+   {label:t("profile.transactions"),icon:"receipt-outline",section:"transaction-history",description:t("profile.transactionsDesc")},
   ]},
   {title:t("profile.player").toUpperCase(),items:[
    {label:t("profile.myProfile"),icon:"person-outline",section:"my-profile",description:t("profile.profileDesc")},

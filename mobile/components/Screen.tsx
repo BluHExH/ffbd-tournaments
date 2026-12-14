@@ -13,7 +13,7 @@ export function Screen({children,onRefresh}:ScreenProps){
  const scrollRef=useRef<ScrollView>(null);
  useScrollToTop(scrollRef);
  const hasFocused=useRef(false);
- useFocusEffect(useCallback(()=>{if(hasFocused.current&&onRefresh)void onRefresh();hasFocused.current=true},[onRefresh]));
+ useFocusEffect(useCallback(()=>{scrollRef.current?.scrollTo({y:0,animated:false});if(hasFocused.current&&onRefresh)void onRefresh();hasFocused.current=true},[onRefresh]));
  const refresh=async()=>{
   if(!onRefresh||refreshing)return;
   setRefreshing(true);

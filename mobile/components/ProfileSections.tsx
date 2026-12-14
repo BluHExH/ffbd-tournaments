@@ -15,7 +15,7 @@ import {useLanguage} from "@/lib/i18n";
 function BackLink(){return <Pressable onPress={()=>router.replace("/(tabs)/account")} style={{alignSelf:"flex-start",paddingVertical:4}}><Text style={{color:theme.accent,fontSize:12,fontWeight:"900"}}>← BACK TO PROFILE</Text></Pressable>};
 const money=(paisa:number)=>"৳"+(Number(paisa||0)/100).toLocaleString("en-BD",{maximumFractionDigits:2});
 const date=(value:string)=>new Date(value).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"});
-const statusColor=(status:string)=>status==="confirmed"||status==="live"||status==="completed"?"#22C55E":status==="rejected"||status==="cancelled"?"#F87171":"#FBBF24";
+const statusColor=(status:string)=>status==="approved"||status==="confirmed"||status==="live"||status==="completed"?"#22C55E":status==="rejected"||status==="cancelled"||status==="failed"?"#F87171":"#FBBF24";
 
 export function PlayerProfileSection(){
  const {t}=useLanguage();
@@ -86,20 +86,18 @@ export function TopPlayersSection(){
 
 export function InviteFriendsSection(){
  const {language}=useLanguage();
- const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0),[referralBalance,setReferralBalance]=useState(0),[copied,setCopied]=useState(false);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0),[copied,setCopied]=useState(false);
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   const {data:user}=await supabase.auth.getUser();
   if(!user.user){setError("Sign in to invite friends.");setLoading(false);return}
-  const [profile,rewards,wallet]=await Promise.all([
+  const [profile,rewards]=await Promise.all([
    supabase.from("player_profiles").select("referral_code").eq("user_id",user.user.id).maybeSingle(),
-   supabase.from("referral_rewards").select("id",{count:"exact",head:true}).eq("inviter_user_id",user.user.id),
-   supabase.from("wallet_accounts").select("referral_balance_paisa").eq("user_id",user.user.id).maybeSingle()
+   supabase.from("referral_rewards").select("id",{count:"exact",head:true}).eq("inviter_user_id",user.user.id)
   ]);
-  if(profile.error||rewards.error||wallet.error)setError(profile.error?.message||rewards.error?.message||wallet.error?.message||"Unable to load referral details.");
+  if(profile.error||rewards.error)setError(profile.error?.message||rewards.error?.message||"Unable to load referral details.");
   setCode(profile.data?.referral_code??"");
   setCount(rewards.count??0);
-  setReferralBalance(Number(wallet.data?.referral_balance_paisa??0));
   setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
@@ -109,7 +107,126 @@ export function InviteFriendsSection(){
   await Share.share({message});
  };
  const copy=async()=>{if(!code)return;await Clipboard.setStringAsync(code);setCopied(true)};
- return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>{language==="bn"?"আপনার রেফারেল কোড":"Your Referral Code"}</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><Button onPress={()=>void copy()}>{copied?"COPIED":"COPY CODE"}</Button></View><Button onPress={()=>void invite()}>{language==="bn"?"ইনভাইট লিংক শেয়ার করুন":"SHARE INVITE LINK"}</Button></Card><Card><Subheading>{language==="bn"?"রেফারেল রিওয়ার্ড":"Referral Rewards"}</Subheading><Heading>{money(referralBalance)}</Heading><Muted>{language==="bn"?"এই ব্যালেন্স আলাদা এবং উইথড্র করা যাবে না। অ্যাডমিন রিওয়ার্ডের পরিমাণ পরিবর্তন করতে পারবেন।":"This reward balance is separate and cannot be withdrawn. The admin can change the reward amount."}</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+ return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>{language==="bn"?"আপনার রেফারেল কোড":"Your Referral Code"}</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><Button onPress={()=>void copy()}>{copied?"COPIED":"COPY CODE"}</Button></View><Button onPress={()=>void invite()}>{language==="bn"?"ইনভাইট লিংক শেয়ার করুন":"SHARE INVITE LINK"}</Button></Card><Card><Muted>{language==="bn"?"রেফারেল থেকে পাওয়া পুরস্কার আপনার মোট ওয়ালেট ব্যালেন্সে যোগ হবে। এই টাকা সরাসরি তোলা যাবে না; টুর্নামেন্টে ব্যবহার করে জিতলে জেতার টাকা হিসেবে উত্তোলন করা যাবে।":"Referral rewards are included in your total wallet balance. They cannot be withdrawn directly; spend them on a tournament and win to make the resulting winnings withdrawable."}</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+}
+
+
+type WalletRequestRow={id:string;amount_paisa:number;payment_method:string;status:string;created_at:string};
+type WalletMethod="bKash"|"Nagad"|"Rocket";
+const walletMethods:WalletMethod[]=["bKash","Nagad","Rocket"];
+function WalletMethodPicker({value,onChange}:{value:WalletMethod;onChange:(value:WalletMethod)=>void}){
+ return <View style={{flexDirection:"row",gap:8}}>{walletMethods.map(method=><Pressable key={method} onPress={()=>onChange(method)} style={{flex:1,padding:11,borderRadius:10,alignItems:"center",borderWidth:1,borderColor:value===method?theme.accent:theme.border,backgroundColor:value===method?"rgba(255,92,0,.14)":"#0B1221"}}><Text style={{color:value===method?theme.accent:theme.muted,fontWeight:"800"}}>{method}</Text></Pressable>)}</View>;
+}
+const walletStatusLabel=(status:string)=>status==="approved"||status==="confirmed"||status==="completed"?"CONFIRMED":status==="rejected"||status==="failed"||status==="cancelled"?"REJECTED":"PENDING";
+
+export function AddMoneySection(){
+ const {language}=useLanguage();
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [amount,setAmount]=useState(""),[sender,setSender]=useState(""),[reference,setReference]=useState("");
+ const [method,setMethod]=useState<WalletMethod>("bKash"),[accounts,setAccounts]=useState<Record<WalletMethod,string>>({bKash:"",Nagad:"",Rocket:""});
+ const [requests,setRequests]=useState<WalletRequestRow[]>([]);
+ const money=(p:number)=>"৳"+(Number(p||0)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const load=useCallback(async()=>{
+  if(!supabase){setLoading(false);setError("App connection is not configured.");return}
+  setLoading(true);setError("");
+  const {data:user}=await supabase.auth.getUser();
+  if(!user.user){setError("Sign in to add money.");setLoading(false);return}
+  const [settings,deposits]=await Promise.all([
+   supabase.from("website_settings").select("key,value").in("key",["payment_bkash_number","payment_nagad_number","payment_rocket_number"]),
+   supabase.from("wallet_deposit_requests").select("id,amount_paisa,payment_method,status,created_at").eq("user_id",user.user.id).order("created_at",{ascending:false}).limit(10)
+  ]);
+  if(settings.error||deposits.error)setError(settings.error?.message||deposits.error?.message||"Unable to load add money details.");
+  const configured=Object.fromEntries((settings.data??[]).map((row:{key:string;value:string})=>[row.key==="payment_bkash_number"?"bKash":row.key==="payment_nagad_number"?"Nagad":"Rocket",row.value]));
+  setAccounts({bKash:String(configured.bKash??""),Nagad:String(configured.Nagad??""),Rocket:String(configured.Rocket??"")});
+  setRequests((deposits.data??[]) as WalletRequestRow[]);
+  setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const submit=async()=>{
+  setError("");setNotice("");
+  const value=Number(amount);
+  if(!supabase||!Number.isFinite(value)||value<=0||!sender.trim()||!reference.trim()){setError("Enter a valid amount, sender number and transaction reference.");return}
+  if(!accounts[method].trim()){setError("This payment method is not configured yet. Please contact admin.");return}
+  setBusy(true);
+  const {error}=await supabase.rpc("submit_wallet_deposit",{p_amount_paisa:Math.round(value*100),p_payment_method:method,p_sender_number:sender.trim(),p_transaction_reference:reference.trim()});
+  setBusy(false);
+  if(error){setError(error.message);return}
+  setNotice(language==="bn"?"আপনার Add Money অনুরোধ জমা হয়েছে। অ্যাডমিন যাচাই করলে ব্যালেন্স যোগ হবে।":"Add Money request submitted. Your balance will update after admin verification.");
+  setAmount("");setSender("");setReference("");await load();
+ };
+ return <Screen onRefresh={load}><BackLink/><Muted>{language==="bn"?"ওয়ালেটে টাকা যোগ করুন":"WALLET TOP-UP"}</Muted><Heading>{language==="bn"?"Add Money":"Add Money"}</Heading>
+  <Card><Subheading>{language==="bn"?"পেমেন্ট পদ্ধতি নির্বাচন করুন":"Choose payment method"}</Subheading><WalletMethodPicker value={method} onChange={setMethod}/>
+   <View style={s.room}><Text style={s.roomText}>{language==="bn"?"এই নম্বরে টাকা পাঠান":"SEND MONEY TO"} · {method}</Text><View style={s.between}><Text selectable style={s.roomText}>{accounts[method]||"Admin has not configured this number yet."}</Text>{accounts[method]?<Button onPress={()=>void Clipboard.setStringAsync(accounts[method])}>COPY</Button>:null}</View></View>
+   <TextInput style={s.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Amount (BDT)" placeholderTextColor={theme.muted}/>
+   <TextInput style={s.input} value={sender} onChangeText={setSender} keyboardType="phone-pad" placeholder="Your sender number" placeholderTextColor={theme.muted}/>
+   <TextInput style={s.input} value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder="Transaction ID" placeholderTextColor={theme.muted}/>
+   <Button loading={busy} disabled={!accounts[method].trim()} onPress={()=>void submit()}>{language==="bn"?"Add Money অনুরোধ পাঠান":"SUBMIT ADD MONEY REQUEST"}</Button>
+  </Card>
+  {error?<Text style={s.error}>{error}</Text>:null}{notice?<Text style={s.success}>{notice}</Text>:null}
+  <Card><Subheading>{language==="bn"?"Add Money অনুরোধসমূহ":"ADD MONEY REQUESTS"}</Subheading>{loading?<ActivityIndicator color={theme.accent}/>:requests.length?requests.map(row=><View key={row.id} style={s.historyRow}><View style={s.historyCopy}><Text style={s.historyTitle}>{row.payment_method} · {money(row.amount_paisa)}</Text><Text style={s.date}>{date(row.created_at)}</Text></View><Text style={[s.status,{color:statusColor(row.status)}]}>{walletStatusLabel(row.status)}</Text></View>):<Muted>{language==="bn"?"এখনো কোনো অনুরোধ নেই।":"No Add Money requests yet."}</Muted>}</Card>
+ </Screen>;
+}
+
+export function WithdrawSection(){
+ const {language}=useLanguage();
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [available,setAvailable]=useState(0),[amount,setAmount]=useState(""),[recipient,setRecipient]=useState(""),[method,setMethod]=useState<WalletMethod>("bKash"),[requests,setRequests]=useState<WalletRequestRow[]>([]);
+ const money=(p:number)=>"৳"+(Number(p||0)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const load=useCallback(async()=>{
+  if(!supabase){setLoading(false);setError("App connection is not configured.");return}
+  setLoading(true);setError("");
+  const {data:user}=await supabase.auth.getUser();
+  if(!user.user){setError("Sign in to withdraw.");setLoading(false);return}
+  const [account,withdrawals]=await Promise.all([
+   supabase.from("wallet_accounts").select("winning_balance_paisa").eq("user_id",user.user.id).maybeSingle(),
+   supabase.from("wallet_withdrawal_requests").select("id,amount_paisa,payment_method,status,created_at").eq("user_id",user.user.id).order("created_at",{ascending:false}).limit(20)
+  ]);
+  if(account.error||withdrawals.error)setError(account.error?.message||withdrawals.error?.message||"Unable to load withdrawal details.");
+  setAvailable(Number(account.data?.winning_balance_paisa??0));setRequests((withdrawals.data??[]) as WalletRequestRow[]);setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const submit=async()=>{
+  setError("");setNotice("");
+  const value=Number(amount);
+  if(!supabase||!Number.isFinite(value)||value<100||!recipient.trim()){setError("Minimum withdrawal is ৳100. Enter a valid recipient number.");return}
+  if(Math.round(value*100)>available){setError("You can withdraw only your tournament winnings.");return}
+  setBusy(true);
+  const {error}=await supabase.rpc("request_wallet_withdrawal",{p_amount_paisa:Math.round(value*100),p_payment_method:method,p_recipient_number:recipient.trim()});
+  setBusy(false);
+  if(error){setError(error.message);return}
+  setNotice(language==="bn"?"উইথড্র অনুরোধ জমা হয়েছে। অ্যাডমিন যাচাই করবেন।":"Withdrawal request submitted. Admin will review it.");
+  setAmount("");setRecipient("");await load();
+ };
+ return <Screen onRefresh={load}><BackLink/><Muted>{language==="bn"?"শুধু টুর্নামেন্ট জেতার টাকা":"TOURNAMENT WINNINGS ONLY"}</Muted><Heading>{language==="bn"?"Withdraw":"Withdraw"}</Heading>
+  <Card><Muted>{language==="bn"?"উত্তোলনযোগ্য জেতার টাকা":"AVAILABLE TO WITHDRAW"}</Muted><Heading>{loading?"…":money(available)}</Heading><Muted>{language==="bn"?"জমা বা রেফারেল টাকা তোলা যাবে না। টুর্নামেন্টে জিতে পাওয়া টাকা থেকেই উত্তোলন করা যাবে।":"Deposits and referral rewards cannot be withdrawn. Only verified tournament winnings are withdrawable."}</Muted></Card>
+  <Card><Subheading>{language==="bn"?"উইথড্র অনুরোধ":"WITHDRAWAL REQUEST"}</Subheading><WalletMethodPicker value={method} onChange={setMethod}/>
+   <TextInput style={s.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Amount (minimum ৳100)" placeholderTextColor={theme.muted}/>
+   <TextInput style={s.input} value={recipient} onChangeText={setRecipient} keyboardType="phone-pad" placeholder="bKash / Nagad / Rocket number" placeholderTextColor={theme.muted}/>
+   <Button loading={busy} disabled={available<10000} onPress={()=>void submit()}>{language==="bn"?"উইথড্র অনুরোধ পাঠান":"REQUEST WITHDRAWAL"}</Button>
+  </Card>
+  {error?<Text style={s.error}>{error}</Text>:null}{notice?<Text style={s.success}>{notice}</Text>:null}
+  <Card><Subheading>{language==="bn"?"উইথড্র স্ট্যাটাস":"WITHDRAWAL STATUS"}</Subheading>{loading?<ActivityIndicator color={theme.accent}/>:requests.length?requests.map(row=><View key={row.id} style={s.historyRow}><View style={s.historyCopy}><Text style={s.historyTitle}>{row.payment_method} · {money(row.amount_paisa)}</Text><Text style={s.date}>{date(row.created_at)}</Text></View><Text style={[s.status,{color:statusColor(row.status)}]}>{walletStatusLabel(row.status)}</Text></View>):<Muted>{language==="bn"?"এখনো কোনো উইথড্র অনুরোধ নেই।":"No withdrawal requests yet."}</Muted>}</Card>
+ </Screen>;
+}
+
+export function TransactionHistorySection(){
+ const {language}=useLanguage();
+ const [loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [rows,setRows]=useState<{id:string;transaction_type:string;direction:string;amount_paisa:number;status:string;description:string|null;created_at:string}[]>([]);
+ const money=(p:number)=>"৳"+(Number(p||0)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const load=useCallback(async()=>{
+  if(!supabase){setLoading(false);setError("App connection is not configured.");return}
+  setLoading(true);setError("");
+  const {data:user}=await supabase.auth.getUser();
+  if(!user.user){setError("Sign in to view transaction history.");setLoading(false);return}
+  const {data,error}=await supabase.from("wallet_transactions").select("id,transaction_type,direction,amount_paisa,status,description,created_at").eq("user_id",user.user.id).order("created_at",{ascending:false}).limit(100);
+  if(error)setError(error.message);setRows((data??[]) as typeof rows);setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ return <Screen onRefresh={load}><BackLink/><Muted>{language==="bn"?"ওয়ালেট কার্যক্রম":"WALLET ACTIVITY"}</Muted><Heading>{language==="bn"?"Transaction History":"Transaction History"}</Heading>
+  {loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=><Card key={row.id}><View style={s.between}><View style={{flex:1,gap:4}}><Subheading>{row.description||row.transaction_type.replaceAll("_"," ")}</Subheading><Muted>{date(row.created_at)} · {row.status.toUpperCase()}</Muted></View><Text style={{color:row.direction==="credit"?"#22C55E":"#F87171",fontWeight:"900"}}>{row.direction==="credit"?"+":"−"}{money(row.amount_paisa)}</Text></View></Card>):<Card><Muted>{language==="bn"?"কোনো লেনদেনের ইতিহাস নেই।":"No transactions yet."}</Muted></Card>}
+  {error?<Text style={s.error}>{error}</Text>:null}
+ </Screen>;
 }
 
 export function PlayerCareerSection(){
@@ -163,4 +280,4 @@ export function NotificationsSection(){
  return <Screen onRefresh={load}><Muted>PLAYER UPDATES</Muted><Heading>Notifications</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=><Pressable key={row.id} onPress={()=>!row.read_at&&void markRead(row.id)}><Card><View style={s.between}><Subheading>{row.title}</Subheading><Text style={[s.status,{color:row.read_at?theme.muted:theme.accent}]}>{row.read_at?"READ":"NEW"}</Text></View><Muted>{row.body}</Muted><Muted>{date(row.created_at)}</Muted></Card></Pressable>):<Card><Muted>You are all caught up. No notifications yet.</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
 
-const s=StyleSheet.create({avatarPreview:{width:88,height:88,borderRadius:44,alignSelf:"center",backgroundColor:theme.backgroundAlt},leaderRow:{flexDirection:"row",alignItems:"center",gap:12},leaderAvatar:{width:48,height:48,borderRadius:24,backgroundColor:theme.backgroundAlt},leaderAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:"rgba(255,92,0,.15)",alignItems:"center",justifyContent:"center"},leaderInitial:{color:theme.accent,fontSize:20,fontWeight:"900"},leaderCopy:{flex:1,gap:5},input:{minHeight:46,borderWidth:1,borderColor:theme.border,borderRadius:11,paddingHorizontal:13,color:"#fff",backgroundColor:"#0B1221"},error:{color:"#FCA5A5",fontSize:13},success:{color:"#86EFAC",fontSize:13},between:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},status:{fontSize:10,fontWeight:"900"},prize:{color:theme.gold,fontSize:14,fontWeight:"900"},room:{padding:12,borderRadius:10,backgroundColor:"#0B1221",gap:6},roomText:{color:"#fff",fontSize:12,fontWeight:"800"},rule:{color:"#E2E8F0",fontSize:13,lineHeight:21,paddingVertical:4}});
+const s=StyleSheet.create({avatarPreview:{width:88,height:88,borderRadius:44,alignSelf:"center",backgroundColor:theme.backgroundAlt},leaderRow:{flexDirection:"row",alignItems:"center",gap:12},leaderAvatar:{width:48,height:48,borderRadius:24,backgroundColor:theme.backgroundAlt},leaderAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:"rgba(255,92,0,.15)",alignItems:"center",justifyContent:"center"},leaderInitial:{color:theme.accent,fontSize:20,fontWeight:"900"},leaderCopy:{flex:1,gap:5},input:{minHeight:46,borderWidth:1,borderColor:theme.border,borderRadius:11,paddingHorizontal:13,color:"#fff",backgroundColor:"#0B1221"},error:{color:"#FCA5A5",fontSize:13},success:{color:"#86EFAC",fontSize:13},between:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},status:{fontSize:10,fontWeight:"900"},historyRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,paddingVertical:11,borderBottomWidth:1,borderBottomColor:theme.border},historyCopy:{flex:1,gap:4},historyTitle:{color:"#fff",fontSize:12,fontWeight:"800"},date:{color:theme.muted,fontSize:10},prize:{color:theme.gold,fontSize:14,fontWeight:"900"},room:{padding:12,borderRadius:10,backgroundColor:"#0B1221",gap:6},roomText:{color:"#fff",fontSize:12,fontWeight:"800"},rule:{color:"#E2E8F0",fontSize:13,lineHeight:21,paddingVertical:4}});

@@ -244,7 +244,7 @@ export default function ResetPassword() {
             setPassword(value);
             setError("");
           }}
-          placeholder="At least 8 characters"
+          placeholder={t("auth.passwordMinPlaceholder")}
           placeholderTextColor="#64748B"
           secureTextEntry
           autoComplete="new-password"
@@ -261,7 +261,7 @@ export default function ResetPassword() {
             setConfirm(value);
             setError("");
           }}
-          placeholder="Enter password again"
+          placeholder={t("auth.passwordAgainPlaceholder")}
           placeholderTextColor="#64748B"
           secureTextEntry
           autoComplete="new-password"

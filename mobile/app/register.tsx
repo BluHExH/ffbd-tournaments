@@ -1,6 +1,6 @@
 ﻿import {useState} from "react";
 import {Pressable,Text,TextInput,View} from "react-native";
-import {router} from "expo-router";
+import {router,useLocalSearchParams} from "expo-router";
 import {Button} from "@/components/UI";
 import {AuthLayout,authStyles as s} from "@/components/AuthLayout";
 import {supabase} from "@/lib/supabase";
@@ -8,6 +8,8 @@ import {useLanguage} from "@/lib/i18n";
 
 export default function Register(){
   const {t}=useLanguage();
+  const params=useLocalSearchParams<{ref?:string;referral?:string}>();
+  const [referralCode,setReferralCode]=useState(String(params.ref??params.referral??"").trim().toUpperCase());
   const [username,setUsername]=useState("");
   const [email,setEmail]=useState("");
   const [phone,setPhone]=useState("");
@@ -34,7 +36,7 @@ export default function Register(){
       const {data,error}=await supabase.auth.signUp({
         email:email.trim(),
         password,
-        options:{data:{username:username.trim(),phone_number:phone.trim()}}
+        options:{data:{username:username.trim(),phone_number:phone.trim(),referral_code:referralCode.trim().toUpperCase()||null}}
       });
 
       if(error){setError(error.message);return}
@@ -64,6 +66,11 @@ export default function Register(){
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>{t("auth.email").toUpperCase()}</Text>
       <TextInput value={email} onChangeText={v=>{setEmail(v);setError("");setSuccess("")}} placeholder={t("auth.emailPlaceholder")} placeholderTextColor="#64748B" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" importantForAutofill="yes" style={s.input}/>
+    </View>
+
+    <View style={{gap:7}}>
+      <Text style={s.fieldLabel}>REFERRAL CODE (OPTIONAL)</Text>
+      <TextInput value={referralCode} onChangeText={v=>{setReferralCode(v.toUpperCase().replace(/\\s/g,""));setError("");setSuccess("")}} placeholder="Enter a friend's referral code" placeholderTextColor="#64748B" autoCapitalize="characters" autoCorrect={false} maxLength={32} style={s.input}/>
     </View>
 
     <View style={{gap:7}}>

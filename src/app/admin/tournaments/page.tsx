@@ -11,6 +11,7 @@ export default async function AdminTournamentsPage() {
   const { data: tournaments, error } = await supabase
     .from("tournaments")
     .select("*")
+    .is("deleted_at", null)
     .order("start_at", { ascending: true });
 
   const rows = tournaments ?? [];

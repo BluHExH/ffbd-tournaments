@@ -88,6 +88,7 @@ export default async function EditTournamentPage({
             roomId: t.roomId || "",
             roomPassword: t.roomPassword || "",
             roomVisible: t.roomVisible ?? false,
+            isHidden: Boolean(row.is_hidden),
           }}
         />
       </main>

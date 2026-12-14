@@ -111,9 +111,7 @@ const uiTranslationsBn:Record<string,string>={
  "Wallet balance":"ওয়ালেট ব্যালেন্স",
  "STARTING SOON":"শিগগিরই শুরু হবে",
  "View room details":"রুমের তথ্য দেখুন",
- 
 
-,
  "Find your next match":"আপনার পরবর্তী ম্যাচ খুঁজুন",
  "LIVE & UPCOMING":"লাইভ ও আসন্ন",
  "YOUR JOURNEY":"আপনার যাত্রা",
@@ -181,7 +179,7 @@ const uiTranslationsBn:Record<string,string>={
  "Please wait...":"অপেক্ষা করুন...",
  "Verify your email":"আপনার ইমেইল যাচাই করুন",
  "Check your inbox":"ইনবক্স চেক করুন"
-,
+
  "Solo":"সোলো",
  "Duo":"ডুয়ো",
  "Squad":"স্কোয়াড",

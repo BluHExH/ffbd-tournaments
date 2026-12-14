@@ -220,44 +220,44 @@ BEGIN
       END IF;
       v_reward_paisa := round(v_reward_bdt * 100)::bigint;
 
-      IF v_reward_paisa > 0 THEN
-        INSERT INTO public.referral_rewards(
-          inviter_user_id, referred_user_id, referral_code, reward_paisa
+      INSERT INTO public.referral_rewards(
+        inviter_user_id, referred_user_id, referral_code, reward_paisa
+      )
+      VALUES (v_inviter_id, new.id, v_referral_code, v_reward_paisa)
+      ON CONFLICT (referred_user_id) DO NOTHING
+      RETURNING id INTO v_reward_id;
+
+      -- Count every successful attributed signup, even if the admin has set
+      -- the current reward to zero. Credit money only when the amount is > 0.
+      IF v_reward_id IS NOT NULL AND v_reward_paisa > 0 THEN
+        INSERT INTO public.wallet_accounts(user_id)
+        VALUES (v_inviter_id)
+        ON CONFLICT (user_id) DO NOTHING;
+
+        INSERT INTO public.wallet_transactions(
+          user_id, transaction_type, direction, amount_paisa, status,
+          reference_id, idempotency_key, description, metadata, balance_bucket
         )
-        VALUES (v_inviter_id, new.id, v_referral_code, v_reward_paisa)
-        ON CONFLICT (referred_user_id) DO NOTHING
-        RETURNING id INTO v_reward_id;
+        VALUES (
+          v_inviter_id, 'referral_reward', 'credit', v_reward_paisa, 'completed',
+          v_reward_id, 'referral-reward:' || new.id::text,
+          'Referral reward for a successful signup',
+          jsonb_build_object('referred_user_id', new.id, 'referral_code', v_referral_code, 'reward_bdt', v_reward_bdt),
+          'referral'
+        )
+        ON CONFLICT (user_id, idempotency_key) DO NOTHING
+        RETURNING id INTO v_transaction_id;
 
-        IF v_reward_id IS NOT NULL THEN
-          INSERT INTO public.wallet_accounts(user_id)
-          VALUES (v_inviter_id)
-          ON CONFLICT (user_id) DO NOTHING;
+        IF v_transaction_id IS NOT NULL THEN
+          UPDATE public.wallet_accounts
+          SET referral_balance_paisa = referral_balance_paisa + v_reward_paisa,
+              balance_paisa = balance_paisa + v_reward_paisa,
+              updated_at = now()
+          WHERE user_id = v_inviter_id;
 
-          INSERT INTO public.wallet_transactions(
-            user_id, transaction_type, direction, amount_paisa, status,
-            reference_id, idempotency_key, description, metadata, balance_bucket
-          )
-          VALUES (
-            v_inviter_id, 'referral_reward', 'credit', v_reward_paisa, 'completed',
-            v_reward_id, 'referral-reward:' || new.id::text,
-            'Referral reward for a successful signup',
-            jsonb_build_object('referred_user_id', new.id, 'referral_code', v_referral_code, 'reward_bdt', v_reward_bdt),
-            'referral'
-          )
-          ON CONFLICT (user_id, idempotency_key) DO NOTHING
-          RETURNING id INTO v_transaction_id;
-
-          IF v_transaction_id IS NOT NULL THEN
-            UPDATE public.wallet_accounts
-            SET referral_balance_paisa = referral_balance_paisa + v_reward_paisa,
-                balance_paisa = balance_paisa + v_reward_paisa,
-                updated_at = now()
-            WHERE user_id = v_inviter_id;
-
-            UPDATE public.referral_rewards
-            SET transaction_id = v_transaction_id
-            WHERE id = v_reward_id;
-          END IF;
+          UPDATE public.referral_rewards
+          SET transaction_id = v_transaction_id
+          WHERE id = v_reward_id;
         END IF;
       END IF;
     END IF;

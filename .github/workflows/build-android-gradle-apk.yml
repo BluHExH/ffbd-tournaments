@@ -131,7 +131,7 @@ jobs:
 
           path = Path("android/settings.gradle")
           text = path.read_text()
-          match = re.search(r"pluginManagement\\s*\\{", text)
+          match = re.search(r"pluginManagement\s*\{", text)
           if not match:
               raise SystemExit("Generated settings.gradle has no pluginManagement block")
 
@@ -153,16 +153,16 @@ jobs:
 
           block = text[match.end():block_end]
           mirrors = (
-              '        maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\\n'
-              '        maven { url "https://maven.aliyun.com/repository/central" }\\n'
+              '        maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\n'
+              '        maven { url "https://maven.aliyun.com/repository/central" }\n'
           )
           if "maven-central.storage-download.googleapis.com" not in block:
-              repositories = re.search(r"repositories\\s*\\{", block)
+              repositories = re.search(r"repositories\s*\{", block)
               if repositories:
                   insert_at = match.end() + repositories.end()
-                  text = text[:insert_at] + "\\n" + mirrors + text[insert_at:]
+                  text = text[:insert_at] + "\n" + mirrors + text[insert_at:]
               else:
-                  text = text[:match.end()] + "\\n    repositories {\\n" + mirrors + "    }\\n" + text[match.end():]
+                  text = text[:match.end()] + "\n    repositories {\n" + mirrors + "    }\n" + text[match.end():]
               path.write_text(text)
           print("Prepended Google and Aliyun mirrors to pluginManagement.repositories.")
           PY
@@ -172,8 +172,8 @@ jobs:
         run: |
           set -euo pipefail
           artifact="com/google/code/gson/gson/2.9.1/gson-2.9.1.pom"
-          for base in \\
-            "https://maven-central.storage-download.googleapis.com/maven2" \\
+          for base in \
+            "https://maven-central.storage-download.googleapis.com/maven2" \
             "https://maven.aliyun.com/repository/central"; do
             if curl --fail --silent --show-error --location --retry 2 "$base/$artifact" -o /dev/null; then
               echo "Dependency mirror reachable: $base"

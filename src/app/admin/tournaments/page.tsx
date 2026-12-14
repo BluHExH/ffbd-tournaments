@@ -15,7 +15,7 @@ export default async function AdminTournamentsPage() {
     .order("start_at", { ascending: true });
 
   const rows = tournaments ?? [];
-  const effectiveStatus = (item: { status: string; start_at: string }) => item.status === "upcoming" && new Date(item.start_at).getTime() <= Date.now() ? "live" : item.status;
+  const effectiveStatus = (item: { status: string; start_at: string; end_at?: string | null }) => item.end_at && new Date(item.end_at).getTime() <= Date.now() ? "ended" : item.status === "upcoming" && new Date(item.start_at).getTime() <= Date.now() ? "live" : item.status;
   const liveCount = rows.filter((item) => effectiveStatus(item) === "live").length;
   const upcomingCount = rows.filter((item) => effectiveStatus(item) === "upcoming").length;
 

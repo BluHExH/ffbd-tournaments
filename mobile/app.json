@@ -61,6 +61,20 @@
               "pathPrefix": "/reset-password"
             }
           ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "banglartournaments",
+              "pathPrefix": "/register"
+            }
+          ]
         }
       ],
       "googleServicesFile": "./google-services.json"

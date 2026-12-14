@@ -76,7 +76,7 @@ export function LanguageProvider({children}:PropsWithChildren){
  const [language,setLanguageState]=useState<Language>("bn");
  useEffect(()=>{let active=true;void SecureStore.getItemAsync("banglar-language").then(value=>{if(active&&(value==="bn"||value==="en"))setLanguageState(value)}).catch(()=>{});return()=>{active=false}},[]);
  const setLanguage=(next:Language)=>{setLanguageState(next);void SecureStore.setItemAsync("banglar-language",next).catch(()=>{})};
- const value=useMemo(()=>({language,setLanguage,t:(key:string)=>messages[language][key]??messages.bn[key]??messages.en[key]??key}),[language]);
+ const value=useMemo(()=>({language,setLanguage,t:(key:string)=>messages[language][key]??messages.en[key]??key}),[language]);
  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 export function useLanguage(){const value=useContext(LanguageContext);if(!value)throw new Error("useLanguage must be used inside LanguageProvider");return value;}

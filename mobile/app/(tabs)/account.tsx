@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import {router} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
-import {Pressable,StyleSheet,Text,View} from "react-native";
+import {Image,Pressable,StyleSheet,Text,View} from "react-native";
 import {Button,Card,Heading,Muted,Subheading} from "@/components/UI";
 import {Screen} from "@/components/Screen";
 import {supabase,hasSupabaseConfig} from "@/lib/supabase";
@@ -22,6 +22,7 @@ export default function Account(){
  const {t}=useLanguage();
  const [email,setEmail]=useState<string|null>(null);
  const [username,setUsername]=useState<string|null>(null);
+ const [avatarUrl,setAvatarUrl]=useState<string|null>(null);
 
 
  const load=useCallback(async()=>{
@@ -29,9 +30,10 @@ export default function Account(){
   const {data}=await supabase.auth.getUser();
   setEmail(data.user?.email??null);
   if(data.user){
-   const {data:profile}=await supabase.from("player_profiles").select("username").eq("user_id",data.user.id).maybeSingle();
+   const {data:profile}=await supabase.from("player_profiles").select("username,avatar_url").eq("user_id",data.user.id).maybeSingle();
    setUsername(profile?.username?.trim()||null);
-  }else setUsername(null);
+   setAvatarUrl(profile?.avatar_url||null);
+  }else{setUsername(null);setAvatarUrl(null)}
  },[]);
  useEffect(()=>{
   if(!supabase)return;
@@ -44,6 +46,7 @@ export default function Account(){
   await supabase?.auth.signOut();
   setEmail(null);
   setUsername(null);
+  setAvatarUrl(null);
 
  };
 
@@ -76,7 +79,7 @@ export default function Account(){
   <Card>
    <View style={styles.profileTop}>
     <View style={styles.avatar}>
-     <Ionicons name="person" size={27} color={theme.accent}/>
+     {avatarUrl?<Image source={{uri:avatarUrl}} style={styles.avatarImage}/>:<Ionicons name="person" size={27} color={theme.accent}/>}
     </View>
     <View style={styles.profileCopy}>
      <Subheading>{email?(username??"Username not set"):t("profile.welcome")}</Subheading>
@@ -113,6 +116,7 @@ export default function Account(){
 
 const styles=StyleSheet.create({
  profileTop:{flexDirection:"row",alignItems:"center",gap:13},
+ avatarImage:{width:54,height:54,borderRadius:27},
  avatar:{width:54,height:54,borderRadius:27,backgroundColor:"rgba(255,92,0,.13)",borderWidth:1,borderColor:"rgba(255,92,0,.35)",alignItems:"center",justifyContent:"center"},
  profileCopy:{flex:1,gap:3},
  accountActions:{gap:9,marginTop:12},

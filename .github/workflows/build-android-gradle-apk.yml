@@ -122,7 +122,7 @@ jobs:
           print("Enabled R8 minification, resource shrinking, disabled PNG crunching for bundled artwork compatibility, and ARM-only APK ABIs.")
           PY
 
-      - name: Add Maven Central mirror for Gradle plugin dependencies
+      - name: Add Maven Central mirrors to Gradle plugin repositories
         working-directory: mobile
         run: |
           python - <<'PY'
@@ -131,27 +131,57 @@ jobs:
 
           path = Path("android/settings.gradle")
           text = path.read_text()
-          match = re.search(r"pluginManagement\s*\{", text)
+          match = re.search(r"pluginManagement\\s*\\{", text)
           if not match:
               raise SystemExit("Generated settings.gradle has no pluginManagement block")
 
-          # Add an early repository block directly inside pluginManagement.
-          # This works whether or not Expo already generated a repositories block.
-          mirror_block = """
-              repositories {
-                  maven { url "https://maven-central.storage-download.googleapis.com/maven2" }
-                  maven { url "https://maven.aliyun.com/repository/central" }
-                  gradlePluginPortal()
-                  google()
-                  mavenCentral()
-              }
-          """
-          if "https://maven.aliyun.com/repository/central" not in text:
-              insert_at = match.end()
-              text = text[:insert_at] + "\n" + mirror_block + text[insert_at:]
+          # Locate the existing pluginManagement block with brace depth.
+          depth = 1
+          index = match.end()
+          block_end = None
+          while index < len(text):
+              if text[index] == "{":
+                  depth += 1
+              elif text[index] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      block_end = index
+                      break
+              index += 1
+          if block_end is None:
+              raise SystemExit("Could not find the end of pluginManagement block")
+
+          block = text[match.end():block_end]
+          mirrors = (
+              '        maven { url "https://maven-central.storage-download.googleapis.com/maven2" }\\n'
+              '        maven { url "https://maven.aliyun.com/repository/central" }\\n'
+          )
+          if "maven-central.storage-download.googleapis.com" not in block:
+              repositories = re.search(r"repositories\\s*\\{", block)
+              if repositories:
+                  insert_at = match.end() + repositories.end()
+                  text = text[:insert_at] + "\\n" + mirrors + text[insert_at:]
+              else:
+                  text = text[:match.end()] + "\\n    repositories {\\n" + mirrors + "    }\\n" + text[match.end():]
               path.write_text(text)
-          print("Configured the Maven Central mirror in pluginManagement.repositories.")
+          print("Prepended Google and Aliyun mirrors to pluginManagement.repositories.")
           PY
+
+      - name: Verify Maven Central mirrors are reachable
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          artifact="com/google/code/gson/gson/2.9.1/gson-2.9.1.pom"
+          for base in \\
+            "https://maven-central.storage-download.googleapis.com/maven2" \\
+            "https://maven.aliyun.com/repository/central"; do
+            if curl --fail --silent --show-error --location --retry 2 "$base/$artifact" -o /dev/null; then
+              echo "Dependency mirror reachable: $base"
+              exit 0
+            fi
+          done
+          echo "::error::Neither Maven Central mirror is reachable."
+          exit 1
 
       - name: Configure release signing
         working-directory: mobile

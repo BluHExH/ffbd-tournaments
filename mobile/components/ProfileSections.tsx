@@ -90,10 +90,13 @@ export function PlayerCareerSection(){
   setLoading(true);setError("");
   const {data:user,error:userError}=await supabase.auth.getUser();
   if(userError||!user.user){setError("Sign in to view your Player Career.");setMatches(0);setEarnings(0);setWins(0);setLoading(false);return}
-  const {data:results,error:resultsError}=await supabase.from("tournament_results").select("prize_amount,rank,finalized_at").eq("user_id",user.user.id).not("finalized_at","is",null);
-  if(resultsError){setError(resultsError.message||"Unable to load career statistics.");setLoading(false);return}
-  const verified=results??[];
-  setMatches(verified.length);
+  const [resultsResult, matchesResult]=await Promise.all([
+   supabase.from("tournament_results").select("prize_amount,rank,finalized_at").eq("user_id",user.user.id).not("finalized_at","is",null),
+   supabase.from("tournament_participants").select("id",{count:"exact",head:true}).eq("user_id",user.user.id).in("status",["registered","confirmed"])
+  ]);
+  if(resultsResult.error||matchesResult.error){setError(resultsResult.error?.message||matchesResult.error?.message||"Unable to load career statistics.");setLoading(false);return}
+  const verified=resultsResult.data??[];
+  setMatches(matchesResult.count??0);
   setEarnings(verified.reduce((sum,row)=>sum+Number(row.prize_amount||0),0));
   setWins(verified.filter(row=>Number(row.rank)===1).length);
   setLoading(false);

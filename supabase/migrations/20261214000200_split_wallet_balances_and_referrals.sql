@@ -483,8 +483,10 @@ DECLARE
   v_balance bigint;
   v_amount bigint;
   v_deposit bigint;
+  v_referral bigint;
   v_winning bigint;
   v_deposit_used bigint;
+  v_referral_used bigint;
   v_winning_used bigint;
   v_bucket text;
   v_count integer;
@@ -523,26 +525,29 @@ BEGIN
     VALUES (v_user_id)
     ON CONFLICT (user_id) DO NOTHING;
 
-    SELECT deposit_balance_paisa, winning_balance_paisa
-    INTO v_deposit, v_winning
+    SELECT deposit_balance_paisa, referral_balance_paisa, winning_balance_paisa
+    INTO v_deposit, v_referral, v_winning
     FROM public.wallet_accounts
     WHERE user_id = v_user_id
     FOR UPDATE;
 
-    IF COALESCE(v_deposit, 0) + COALESCE(v_winning, 0) < v_amount THEN
+    IF COALESCE(v_deposit, 0) + COALESCE(v_referral, 0) + COALESCE(v_winning, 0) < v_amount THEN
       RAISE EXCEPTION 'Insufficient spendable balance. Add money or earn tournament winnings first.';
     END IF;
 
     v_deposit_used := LEAST(COALESCE(v_deposit, 0), v_amount);
-    v_winning_used := v_amount - v_deposit_used;
+    v_referral_used := LEAST(COALESCE(v_referral, 0), v_amount - v_deposit_used);
+    v_winning_used := v_amount - v_deposit_used - v_referral_used;
     v_bucket := CASE
-      WHEN v_deposit_used > 0 AND v_winning_used > 0 THEN 'mixed'
+      WHEN (CASE WHEN v_deposit_used > 0 THEN 1 ELSE 0 END + CASE WHEN v_referral_used > 0 THEN 1 ELSE 0 END + CASE WHEN v_winning_used > 0 THEN 1 ELSE 0 END) > 1 THEN 'mixed'
       WHEN v_winning_used > 0 THEN 'winning'
+      WHEN v_referral_used > 0 THEN 'referral'
       ELSE 'deposit'
     END;
 
     UPDATE public.wallet_accounts
     SET deposit_balance_paisa = deposit_balance_paisa - v_deposit_used,
+        referral_balance_paisa = referral_balance_paisa - v_referral_used,
         winning_balance_paisa = winning_balance_paisa - v_winning_used,
         balance_paisa = balance_paisa - v_amount,
         updated_at = now()
@@ -573,6 +578,7 @@ BEGIN
       'Tournament entry fee', v_bucket,
       jsonb_build_object(
         'deposit_used_paisa', v_deposit_used,
+        'referral_used_paisa', v_referral_used,
         'winning_used_paisa', v_winning_used
       )
     );
@@ -726,6 +732,7 @@ DECLARE
   v_entry_fee_bucket text;
   v_entry_fee_metadata jsonb;
   v_deposit_refund bigint;
+  v_referral_refund bigint;
   v_winning_refund bigint;
   v_refund_transaction_id uuid;
 BEGIN
@@ -781,7 +788,8 @@ BEGIN
         CASE WHEN v_entry_fee_bucket = 'winning' THEN 0 ELSE v_entry_fee_amount END
       );
       v_deposit_refund := LEAST(v_entry_fee_amount, GREATEST(0, v_deposit_refund));
-      v_winning_refund := v_entry_fee_amount - v_deposit_refund;
+      v_referral_refund := LEAST(v_entry_fee_amount - v_deposit_refund, GREATEST(0, COALESCE((v_entry_fee_metadata->>'referral_used_paisa')::bigint, 0)));
+      v_winning_refund := v_entry_fee_amount - v_deposit_refund - v_referral_refund;
 
       INSERT INTO public.wallet_transactions(
         user_id, transaction_type, direction, amount_paisa,
@@ -797,11 +805,13 @@ BEGIN
           'participant_id', p_participant_id,
           'admin_note', p_note,
           'deposit_refund_paisa', v_deposit_refund,
+          'referral_refund_paisa', v_referral_refund,
           'winning_refund_paisa', v_winning_refund
         ),
         CASE
-          WHEN v_deposit_refund > 0 AND v_winning_refund > 0 THEN 'mixed'
+          WHEN (CASE WHEN v_deposit_refund > 0 THEN 1 ELSE 0 END + CASE WHEN v_referral_refund > 0 THEN 1 ELSE 0 END + CASE WHEN v_winning_refund > 0 THEN 1 ELSE 0 END) > 1 THEN 'mixed'
           WHEN v_winning_refund > 0 THEN 'winning'
+          WHEN v_referral_refund > 0 THEN 'referral'
           ELSE 'deposit'
         END
       )
@@ -815,6 +825,7 @@ BEGIN
 
         UPDATE public.wallet_accounts
         SET deposit_balance_paisa = deposit_balance_paisa + v_deposit_refund,
+            referral_balance_paisa = referral_balance_paisa + v_referral_refund,
             winning_balance_paisa = winning_balance_paisa + v_winning_refund,
             balance_paisa = balance_paisa + v_entry_fee_amount,
             updated_at = now()

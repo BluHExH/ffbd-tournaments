@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {ActivityIndicator,Animated,Easing,Image,ImageBackground,Pressable,StyleSheet,Text,TextInput,View,useWindowDimensions} from "react-native";
+import {ActivityIndicator,Animated,Easing,Image,ImageBackground,Pressable,StyleSheet,TextInput,View,useWindowDimensions} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import {router,useLocalSearchParams} from "expo-router";
 import {Screen} from "@/components/Screen";
 import {Eyebrow,Heading,Muted,Subheading} from "@/components/UI";

@@ -689,6 +689,144 @@ BEGIN
 END;
 $function$;
 
+
+-- Enforce hidden/deleted/start-time rules in direct-payment registration too.
+CREATE OR REPLACE FUNCTION public.submit_direct_tournament_payment(
+  p_tournament_id uuid,
+  p_display_name text,
+  p_team_name text,
+  p_game_uid text,
+  p_payment_method text,
+  p_sender_number text,
+  p_transaction_reference text
+) RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_tournament public.tournaments%ROWTYPE;
+  v_participant_id uuid;
+  v_payment_id uuid;
+  v_count integer;
+BEGIN
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  IF length(trim(coalesce(p_display_name, ''))) < 2 THEN RAISE EXCEPTION 'Player name is required'; END IF;
+  IF p_payment_method IS NULL OR p_payment_method NOT IN ('bKash', 'Nagad', 'Rocket') THEN
+    RAISE EXCEPTION 'Unsupported payment method';
+  END IF;
+  IF length(trim(coalesce(p_sender_number, ''))) < 8
+     OR length(trim(coalesce(p_transaction_reference, ''))) < 4 THEN
+    RAISE EXCEPTION 'Sender number and transaction reference are required';
+  END IF;
+
+  SELECT * INTO v_tournament
+  FROM public.tournaments
+  WHERE id = p_tournament_id
+    AND is_hidden = false
+    AND deleted_at IS NULL
+  FOR UPDATE;
+
+  IF NOT FOUND THEN RAISE EXCEPTION 'Tournament not found'; END IF;
+  IF v_tournament.status <> 'upcoming' OR v_tournament.start_at <= now() THEN
+    RAISE EXCEPTION 'Registration is not open';
+  END IF;
+  IF v_tournament.entry_fee <= 0 THEN RAISE EXCEPTION 'This tournament does not require a payment'; END IF;
+
+  v_count := public.resequence_tournament_participants(p_tournament_id);
+  IF v_count >= v_tournament.slots THEN RAISE EXCEPTION 'Tournament is full'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.tournament_participants
+    WHERE tournament_id = p_tournament_id
+      AND user_id = v_user_id
+      AND status IN ('registered', 'confirmed')
+  ) THEN
+    RAISE EXCEPTION 'You are already registered for this tournament';
+  END IF;
+
+  INSERT INTO public.tournament_participants(
+    tournament_id, user_id, display_name, team_name, game_uid, slot_number, status
+  )
+  VALUES (
+    p_tournament_id, v_user_id, trim(p_display_name),
+    nullif(trim(coalesce(p_team_name, '')), ''),
+    nullif(trim(coalesce(p_game_uid, '')), ''),
+    v_count + 1, 'registered'
+  )
+  RETURNING id INTO v_participant_id;
+
+  INSERT INTO public.tournament_payments(
+    tournament_id, participant_name, amount, method, transaction_id,
+    sender_number, status, note, user_id, participant_id
+  )
+  VALUES (
+    p_tournament_id, trim(p_display_name), v_tournament.entry_fee,
+    p_payment_method, trim(p_transaction_reference), trim(p_sender_number),
+    'pending', 'Direct mobile payment awaiting admin verification',
+    v_user_id, v_participant_id
+  )
+  RETURNING id INTO v_payment_id;
+
+  PERFORM public.resequence_tournament_participants(p_tournament_id);
+  RETURN v_payment_id;
+END;
+$function$;
+
+-- Public roster is hidden for hidden/deleted tournaments. Existing registered
+-- players retain their own match records through the direct participant policy.
+CREATE OR REPLACE FUNCTION public.get_public_tournament_roster(p_tournament_id uuid)
+RETURNS TABLE(id uuid, display_name text, team_name text, game_uid text, slot_number integer, status text)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT p.id, p.display_name, p.team_name, p.game_uid, p.slot_number, p.status
+  FROM public.tournament_participants AS p
+  WHERE p.tournament_id = p_tournament_id
+    AND p.status IN ('registered', 'confirmed')
+    AND EXISTS (
+      SELECT 1 FROM public.tournaments AS t
+      WHERE t.id = p_tournament_id
+        AND (
+          public.is_admin_aal2()
+          OR (t.is_hidden = false AND t.deleted_at IS NULL)
+        )
+    )
+  ORDER BY p.slot_number ASC NULLS LAST, p.created_at ASC;
+$function$;
+
+-- Results stay public for the 24-hour grace period after soft deletion.
+-- After that they are archived (retained in tournament_results) and remain
+-- available to the owner in their personal Results/Career history.
+CREATE OR REPLACE FUNCTION public.get_public_tournament_results(p_tournament_id uuid)
+RETURNS TABLE(id uuid, tournament_id uuid, participant_name text, team_name text, rank integer, kills integer, points integer, prize_amount integer)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT
+    r.id, r.tournament_id, r.participant_name, r.team_name,
+    r.rank, r.kills, r.points, r.prize_amount
+  FROM public.tournament_results AS r
+  WHERE r.tournament_id = p_tournament_id
+    AND EXISTS (
+      SELECT 1 FROM public.tournaments AS t
+      WHERE t.id = p_tournament_id
+        AND (
+          public.is_admin_aal2()
+          OR (
+            t.is_hidden = false
+            AND (t.deleted_at IS NULL OR t.results_visible_until > now())
+          )
+        )
+    )
+  ORDER BY r.rank ASC, r.created_at ASC;
+$function$;
+
 REVOKE ALL ON FUNCTION public.admin_review_wallet_deposit(uuid,boolean,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.request_wallet_withdrawal(bigint,text,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_review_wallet_withdrawal(uuid,boolean,text) FROM PUBLIC, anon, authenticated;

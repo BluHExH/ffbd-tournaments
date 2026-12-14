@@ -181,6 +181,14 @@ const uiTranslationsBn:Record<string,string>={
  "Please wait...":"অপেক্ষা করুন...",
  "Verify your email":"আপনার ইমেইল যাচাই করুন",
  "Check your inbox":"ইনবক্স চেক করুন"
+,
+ "Solo":"সোলো",
+ "Duo":"ডুয়ো",
+ "Squad":"স্কোয়াড",
+ "Free entry":"ফ্রি এন্ট্রি",
+ "Upcoming":"আসন্ন",
+ "Ended":"শেষ",
+ "Live":"লাইভ"
 };
 export function translateUiText(value:ReactNode,language:Language):ReactNode{
  if(language!=="bn")return value;

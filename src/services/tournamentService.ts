@@ -12,7 +12,7 @@ export interface TournamentFilters {
 
 export async function getTournaments(filters: TournamentFilters = {}): Promise<Tournament[]> {
   const supabase = await createClient();
-  let query = supabase.from("tournaments").select("*");
+  let query = supabase.from("tournaments").select("*").is("deleted_at", null).eq("is_hidden", false);
   if (filters.mode && filters.mode !== "all") query = query.eq("mode", filters.mode);
   if (filters.status && filters.status !== "all") query = query.eq("status", filters.status);
   if (filters.map && filters.map !== "all") query = query.eq("map", filters.map);
@@ -33,7 +33,7 @@ export async function getTournaments(filters: TournamentFilters = {}): Promise<T
 
 export async function getTournamentBySlug(slug: string): Promise<Tournament | undefined> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("tournaments").select("*").eq("slug", slug).maybeSingle();
+  const { data, error } = await supabase.from("tournaments").select("*").eq("slug", slug).is("deleted_at", null).eq("is_hidden", false).maybeSingle();
   if (error) throw new Error(`Unable to load tournament: ${error.message}`);
   return data ? mapRowToTournament(data as TournamentRow) : undefined;
 }
@@ -41,7 +41,7 @@ export async function getTournamentBySlug(slug: string): Promise<Tournament | un
 export async function getRelatedTournaments(slug: string, limit = 3): Promise<Tournament[]> {
   const current = await getTournamentBySlug(slug);
   const supabase = await createClient();
-  let query = supabase.from("tournaments").select("*").eq("status", "upcoming").neq("slug", slug);
+  let query = supabase.from("tournaments").select("*").eq("status", "upcoming").is("deleted_at", null).eq("is_hidden", false).neq("slug", slug);
   if (current) query = query.eq("mode", current.mode);
   const { data, error } = await query.order("start_at", { ascending: true }).limit(limit);
   if (error) throw new Error(`Unable to load related tournaments: ${error.message}`);

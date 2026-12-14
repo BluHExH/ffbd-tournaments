@@ -31,8 +31,17 @@ DROP POLICY IF EXISTS tournaments_delete_admin ON public.tournaments;
 -- who already purchased/registered can still read the linked tournament row
 -- through My Matches, and admins can manage all records.
 DROP POLICY IF EXISTS tournaments_select_public ON public.tournaments;
-CREATE POLICY tournaments_select_public ON public.tournaments
-  FOR SELECT TO anon, authenticated
+DROP POLICY IF EXISTS tournaments_select_public_anon ON public.tournaments;
+DROP POLICY IF EXISTS tournaments_select_authenticated ON public.tournaments;
+
+-- Anonymous visitors can only see active, visible tournaments. Keep the
+-- admin check out of the anon policy because the admin helper is authenticated-only.
+CREATE POLICY tournaments_select_public_anon ON public.tournaments
+  FOR SELECT TO anon
+  USING (is_hidden = false AND deleted_at IS NULL);
+
+CREATE POLICY tournaments_select_authenticated ON public.tournaments
+  FOR SELECT TO authenticated
   USING (
     (is_hidden = false AND deleted_at IS NULL)
     OR public.is_admin_aal2()

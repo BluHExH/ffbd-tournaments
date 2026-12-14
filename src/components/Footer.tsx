@@ -56,6 +56,11 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
+                <Link href="/download" className="hover:text-[#FF5C00] transition-colors">
+                  {t("nav.download")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/tournaments" className="hover:text-[#FF5C00] transition-colors">
                   {t("nav.tournaments")}
                 </Link>

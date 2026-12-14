@@ -18,6 +18,7 @@ const translations: Record<string, { en: string; bn: string }> = {
   "nav.faq": { en: "FAQ", bn: "জিজ্ঞাসা" },
   "nav.login": { en: "Login", bn: "লগইন" },
   "nav.join": { en: "Join Now", bn: "যোগ দিন" },
+  "nav.download": { en: "Download App", bn: "অ্যাপ ডাউনলোড" },
   "hero.headline": {
     en: "Bangladesh's Biggest Free Fire Tournaments",
     bn: "বাংলাদেশের সবচেয়ে বড় ফ্রি ফায়ার টুর্নামেন্ট",

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Text, TextInput, View } from "react-native";
+import { Linking, TextInput, View } from "react-native";
+import {TranslatedText as Text} from "@/components/TranslatedText";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "@/components/UI";
 import { AuthLayout, authStyles as s } from "@/components/AuthLayout";

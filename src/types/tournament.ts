@@ -80,7 +80,7 @@ export function mapRowToTournament(
     prizePool: row.prize_pool,
     slots: row.slots,
     slotsFilled: row.slots_filled,
-    status: row.status === "upcoming" && new Date(row.start_at).getTime() <= Date.now() ? "live" : row.status,
+    status: row.status,
     startAt: row.start_at,
     cover: row.cover || "",
     region: row.region,

@@ -19,6 +19,7 @@ export type TournamentFormData = {
   slots: number;
   status: TournamentStatus;
   startAt: string;
+  endAt: string;
   cover: string;
   region: string;
   map: MapName;
@@ -82,6 +83,7 @@ export function TournamentForm({
     slots: initial?.slots ?? 48,
     status: initial?.status || "upcoming",
     startAt: initial?.startAt || new Date(Date.now() + 86400000).toISOString(),
+    endAt: initial?.endAt || "",
     cover: initial?.cover || "",
     region: initial?.region || "BD",
     map: initial?.map || "Bermuda",
@@ -128,6 +130,9 @@ export function TournamentForm({
     if (!form.startAt || Number.isNaN(new Date(form.startAt).getTime())) {
       return "Invalid start date/time.";
     }
+    if (!form.endAt || Number.isNaN(new Date(form.endAt).getTime()) || new Date(form.endAt).getTime() <= new Date(form.startAt).getTime()) {
+      return "End date/time must be later than the start date/time.";
+    }
     return null;
   }
 
@@ -155,6 +160,7 @@ export function TournamentForm({
       slots: Number(form.slots) || 0,
       status: form.status,
       start_at: new Date(form.startAt).toISOString(),
+      end_at: new Date(form.endAt).toISOString(),
       cover: form.cover.trim() || null,
       region: form.region.trim() || "BD",
       map: form.map,
@@ -281,6 +287,17 @@ export function TournamentForm({
               const value = e.target.value;
               update(
                 "startAt",
+                value && !Number.isNaN(new Date(value).getTime())
+                  ? new Date(value).toISOString()
+                  : ""
+              );
+            }} className={inputCls} />
+        </Field>
+        <Field label="Registration End Date and Time" required hint="Admin can extend this later to reopen registration.">
+          <input type="datetime-local" required value={toLocalDatetimeValue(form.endAt)} min={toLocalDatetimeValue(form.startAt)} onChange={(e) => {
+              const value = e.target.value;
+              update(
+                "endAt",
                 value && !Number.isNaN(new Date(value).getTime())
                   ? new Date(value).toISOString()
                   : ""

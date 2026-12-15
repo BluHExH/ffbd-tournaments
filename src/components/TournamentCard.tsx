@@ -138,11 +138,11 @@ export default function TournamentCard({
           </div>
         </div>
 
-        <div className="mt-auto pt-1.5 sm:pt-2 flex items-center justify-between gap-2 min-w-0">
+        <div className="mt-auto pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-2 min-w-0">
           <PrizeBadge amount={t.prizePool} />
           <Link
             href={`/tournaments/${t.slug}`}
-            className="btn btn-primary text-xs sm:text-sm h-9 sm:h-10 px-3 sm:px-4 shrink-0"
+            className="btn btn-primary text-xs sm:text-sm h-9 sm:h-10 px-3 sm:px-4 min-w-0 flex-1"
           >
             {t.status === "ended" ? "View" : tr("common.register")}
           </Link>

@@ -139,7 +139,7 @@ jobs:
           ]
           text = "\n".join(lines) + "\n"
 
-          match = re.search(r"pluginManagement\\s*\\{", text)
+          match = re.search(r"pluginManagement\s*\{", text)
           if not match:
               raise SystemExit("Generated settings.gradle has no pluginManagement block")
 
@@ -174,7 +174,7 @@ jobs:
               if not any(host in line for host in mirror_hosts)
           ]
           plugin_block = "\n".join(plugin_lines)
-          repositories = re.search(r"repositories\\s*\\{", plugin_block)
+          repositories = re.search(r"repositories\s*\{", plugin_block)
 
           if repositories:
               insert_at = repositories.end()

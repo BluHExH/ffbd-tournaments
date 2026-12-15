@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
-import {ActivityIndicator} from "react-native";
+import {router} from "expo-router";
+import {ActivityIndicator,View} from "react-native";
 import {Button,Card,Heading,Muted} from "@/components/UI";
 import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Screen} from "@/components/Screen";
@@ -31,6 +32,7 @@ export default function Wallet(){
    {loading?<ActivityIndicator/>:<Heading>{money(balance)}</Heading>}
    <Button onPress={()=>void load()} disabled={loading}>{language==="bn"?"রিফ্রেশ":"REFRESH"}</Button>
   </Card>
+  <View style={{flexDirection:"row",gap:10,marginTop:14}}><View style={{flex:1}}><Button onPress={()=>router.push("/profile/add-money")}>{language==="bn"?"টাকা যোগ করুন":"ADD MONEY"}</Button></View><View style={{flex:1}}><Button onPress={()=>router.push("/profile/withdraw")}>{language==="bn"?"উত্তোলন":"WITHDRAW"}</Button></View></View>
   {error?<Text style={{color:"#FCA5A5"}}>{error}</Text>:null}
  </Screen>;
 }

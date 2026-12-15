@@ -75,17 +75,10 @@ export default function Navbar() {
 
           <Link
             href="/download"
-            className="hidden 2xl:inline-flex btn btn-secondary text-xs 2xl:text-sm px-2 2xl:px-3 h-8 2xl:h-9 whitespace-nowrap"
+            className="inline-flex btn btn-secondary text-[10px] sm:text-xs px-2 sm:px-3 h-8 sm:h-9 whitespace-nowrap shrink-0"
           >
             {t("nav.download")}
           </Link>
-          <Link
-            href="/tournaments"
-            className="hidden 2xl:inline-flex btn btn-primary text-xs 2xl:text-sm px-2 2xl:px-3 h-8 2xl:h-9 whitespace-nowrap"
-          >
-            {t("nav.join")}
-          </Link>
-
           <button
             className="lg:hidden p-1.5 sm:p-2 rounded-lg text-white hover:bg-white/10"
             onClick={() => setOpen(!open)}
@@ -117,14 +110,7 @@ export default function Navbar() {
             >
               {t("nav.download")}
             </Link>
-            <Link
-              href="/tournaments"
-              onClick={() => setOpen(false)}
-              className="mt-2 btn btn-primary w-full"
-            >
-              {t("nav.join")}
-            </Link>
-          </nav>
+</nav>
         </div>
       )}
     </header>

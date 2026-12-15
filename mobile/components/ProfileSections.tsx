@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState} from "react";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import {router} from "expo-router";
-import {ActivityIndicator,Image,Linking,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
+import {ActivityIndicator,Alert,Image,Linking,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Card,Heading,Muted,Subheading,Button} from "@/components/UI";
@@ -142,6 +142,32 @@ export function AddMoneySection(){
   setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
+ useEffect(()=>{
+  let userId:string|undefined;
+  let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|undefined;
+  let active=true;
+  const connect=async()=>{
+   if(!supabase)return;
+   const response=await supabase.auth.getUser();
+   userId=response?.data.user?.id;
+   if(!active||!userId||!supabase)return;
+   channel=supabase.channel("wallet-request-status-"+userId)
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"wallet_deposit_requests",filter:"user_id=eq."+userId},payload=>{
+     const next=payload.new as WalletRequestRow;
+     if(next.status==="approved"){
+      Alert.alert(language==="bn"?"টাকা যোগ সফল হয়েছে":"Add Money Successful",language==="bn"?"আপনার ওয়ালেটে টাকা যোগ করা হয়েছে।":"Your wallet has been credited successfully.");
+      void load();
+     }else if(next.status==="rejected"){
+      Alert.alert(language==="bn"?"Add Money অনুরোধ বাতিল":"Add Money Request Rejected",language==="bn"?"আপনার অনুরোধটি অনুমোদিত হয়নি।":"Your Add Money request was not approved.");
+      void load();
+     }
+    })
+    .subscribe();
+  };
+  void connect();
+  return()=>{active=false;if(channel&&supabase)void supabase.removeChannel(channel)};
+ },[load,language]);
+
  const submit=async()=>{
   setError("");setNotice("");
   const value=Number(amount);
@@ -185,6 +211,32 @@ export function WithdrawSection(){
   setAvailable(Number(account.data?.winning_balance_paisa??0));setRequests((withdrawals.data??[]) as WalletRequestRow[]);setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
+ useEffect(()=>{
+  let userId:string|undefined;
+  let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|undefined;
+  let active=true;
+  const connect=async()=>{
+   if(!supabase)return;
+   const {data}=await supabase.auth.getUser();
+   userId=data.user?.id;
+   if(!active||!userId||!supabase)return;
+   channel=supabase.channel("withdraw-request-status-"+userId)
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"wallet_withdrawal_requests",filter:"user_id=eq."+userId},payload=>{
+     const next=payload.new as WalletRequestRow;
+     if(next.status==="approved"){
+      Alert.alert(language==="bn"?"Withdraw সফল হয়েছে":"Withdrawal Successful",language==="bn"?"আপনার Withdraw অনুরোধ অনুমোদিত হয়েছে।":"Your withdrawal request has been approved.");
+      void load();
+     }else if(next.status==="rejected"){
+      Alert.alert(language==="bn"?"Withdraw অনুরোধ বাতিল":"Withdrawal Request Rejected",language==="bn"?"আপনার Withdraw অনুরোধটি অনুমোদিত হয়নি।":"Your withdrawal request was not approved.");
+      void load();
+     }
+    })
+    .subscribe();
+  };
+  void connect();
+  return()=>{active=false;if(channel&&supabase)void supabase.removeChannel(channel)};
+ },[load,language]);
+
  const submit=async()=>{
   setError("");setNotice("");
   const value=Number(amount);

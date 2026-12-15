@@ -23,6 +23,7 @@ type RouteParams = {
   type?: string | string[];
   error?: string | string[];
   error_description?: string | string[];
+  verified?: string | string[];
 };
 
 const first = (value: string | string[] | undefined) =>
@@ -56,7 +57,7 @@ export default function ResetPassword() {
     try {
       if (!supabase) throw new Error("App connection is not configured.");
       if (parts.error) {
-        throw new Error("This password reset link is invalid or expired. Request a new link.");
+        throw new Error("This password recovery code or link is invalid or expired. Request a new code.");
       }
       if (parts.type && parts.type !== "recovery") {
         throw new Error("This link is not a password reset link. Request a new one.");
@@ -79,7 +80,7 @@ export default function ResetPassword() {
         });
         if (sessionError) throw sessionError;
       } else {
-        throw new Error("The reset link did not contain a valid recovery code.");
+        throw new Error("The recovery request did not contain a valid verification code.");
       }
 
       const { data, error: userError } = await supabase.auth.getUser();
@@ -95,7 +96,7 @@ export default function ResetPassword() {
       setError("");
     } catch {
       processedRef.current = null;
-      setError("This reset link is invalid, expired, or already used. Request a new reset link and open it on this phone.");
+      setError("This recovery code or link is invalid, expired, or already used. Request a new code.");
     } finally {
       setProcessing(false);
     }
@@ -108,6 +109,20 @@ export default function ResetPassword() {
       const parts = parseRecoveryUrl(url);
       if (hasRecoverablePayload(parts)) void processRecovery(parts);
     };
+
+    if (first(params.verified) === "1") {
+      void supabase?.auth.getUser().then(({ data, error: userError }) => {
+        if (!active) return;
+        if (userError || !data.user) {
+          setError("Your recovery session expired. Request a new verification code.");
+          return;
+        }
+        setVerified(true);
+        setError("");
+      }).catch(() => {
+        if (active) setError("Unable to verify your recovery session. Request a new code.");
+      });
+    }
 
     const pending = consumePendingRecoveryUrl();
     if (pending) {
@@ -145,6 +160,7 @@ export default function ResetPassword() {
     params.type,
     params.error,
     params.error_description,
+    params.verified,
   ]);
 
   const submitPassword = async () => {
@@ -155,7 +171,7 @@ export default function ResetPassword() {
       return;
     }
     if (!verified) {
-      setError("Open and verify the password reset link before choosing a new password.");
+      setError("Verify the 8-digit password recovery code before choosing a new password.");
       return;
     }
     if (password.length < 8) {
@@ -206,11 +222,11 @@ export default function ResetPassword() {
     return (
       <AuthLayout
         eyebrow="ACCOUNT RECOVERY"
-        title={processing ? "Verifying reset link" : "Open your reset link"}
+        title={processing ? "Verifying recovery" : "Verify your recovery code"}
         description={
           processing
-            ? "Please wait while we securely verify your password reset link."
-            : "We are waiting for the secure reset link from your email. Open the latest reset email on this same phone and tap its reset button. The link will bring you back here."
+            ? "Please wait while we securely verify your password recovery."
+            : "Enter your 8-digit recovery code on the Forgot Password screen. After verification, you can choose a new password here."
         }
         footer="Remembered your password?"
         footerAction="Back to login"
@@ -223,7 +239,7 @@ export default function ResetPassword() {
           disabled={processing}
           onPress={() => router.replace("/forgot-password")}
         >
-          REQUEST A NEW RESET LINK
+          REQUEST A NEW CODE
         </Button>
       </AuthLayout>
     );

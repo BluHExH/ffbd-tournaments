@@ -37,7 +37,7 @@ function decodeBase64ToBytes(value:string):Uint8Array{
 export function PlayerProfileSection(){
  const {t}=useLanguage();
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const [userId,setUserId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");const [mfaVisible,setMfaVisible]=useState(false),[mfaCode,setMfaCode]=useState(""),[mfaFactorId,setMfaFactorId]=useState(""),[mfaChallengeId,setMfaChallengeId]=useState(""),[mfaFactorType,setMfaFactorType]=useState<"totp"|"phone">("totp"),[mfaPendingAction,setMfaPendingAction]=useState<"email"|"password"|null>(null);
+ const [userId,setUserId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [emailVerificationStage,setEmailVerificationStage]=useState<"current"|"new">("current");const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");const [mfaVisible,setMfaVisible]=useState(false),[mfaCode,setMfaCode]=useState(""),[mfaFactorId,setMfaFactorId]=useState(""),[mfaChallengeId,setMfaChallengeId]=useState(""),[mfaFactorType,setMfaFactorType]=useState<"totp"|"phone">("totp"),[mfaPendingAction,setMfaPendingAction]=useState<"email"|"password"|null>(null);
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   setLoading(true);
@@ -123,36 +123,46 @@ export function PlayerProfileSection(){
   if(target===email.toLowerCase()){setError("This is already your current email address.");return}
   setError("");setNotice("");setBusy(true);
   try{
-   const ready=await beginSensitiveAction("email");
-   if(!ready)return;
    const {error}=await supabase.auth.updateUser({email:target});
    if(error)throw error;
-   setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
-   setNotice("A verification code has been sent. Check the inbox for "+target+".");
-  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to start email change.")}
+   setPendingEmail(target);setEmailCode("");setEmailVerificationStage("current");setEmailCodeVisible(true);
+   setNotice("Verification codes have been sent to both your current email address and your new email address. Verify the current email first.");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to start email change. Please sign in again if your session has expired.")}
   finally{setBusy(false)}
  };
 
  const confirmEmailChange=async()=>{
   if(!supabase||!pendingEmail||busy)return;
   const token=emailCode.trim();
-  if(!/^\d{6}$/.test(token)){setError("Enter the 6-digit verification code.");return}
+  if(!/^\d{8}$/.test(token)){setError("Enter the 8-digit verification code.");return}
   setError("");setNotice("");setBusy(true);
-  const {data,error}=await supabase.auth.verifyOtp({email:pendingEmail,token,type:"email_change"});
-  setBusy(false);
-  if(error){setError(error.message);return}
-  const confirmedEmail=data.user?.email??pendingEmail;
-  setEmail(confirmedEmail);setNewEmail(confirmedEmail);setPendingEmail("");setEmailCode("");setEmailCodeVisible(false);
-  setNotice("Email address updated successfully.");
+  try{
+   const verificationEmail=emailVerificationStage==="current"?email:pendingEmail;
+   const {data,error}=await supabase.auth.verifyOtp({email:verificationEmail,token,type:"email_change"});
+   if(error)throw error;
+   if(emailVerificationStage==="current"){
+    setEmailCode("");setEmailVerificationStage("new");
+    setNotice("Current email verified. Now enter the 8-digit confirmation code sent to your new email address: "+pendingEmail+".");
+    return;
+   }
+   const confirmedEmail=data.user?.email??pendingEmail;
+   setEmail(confirmedEmail);setNewEmail(confirmedEmail);setPendingEmail("");setEmailCode("");setEmailCodeVisible(false);setEmailVerificationStage("current");
+   setNotice("Email address updated successfully.");
+  }catch(cause){
+   setError(cause instanceof Error?cause.message:"Unable to verify the email code. Please check that you entered the code for the correct email address.");
+  }finally{setBusy(false)}
  };
 
  const resendEmailCode=async()=>{
   if(!supabase||!pendingEmail||busy)return;
   setError("");setNotice("");setBusy(true);
-  const {error}=await supabase.auth.resend({type:"email_change",email:pendingEmail});
-  setBusy(false);
-  if(error){setError(error.message);return}
-  setNotice("A new verification code has been sent to "+pendingEmail+".");
+  try{
+   const {error}=await supabase.auth.resend({type:"email_change",email:pendingEmail});
+   if(error)throw error;
+   setEmailCode("");
+   setNotice("A new email-change verification code has been requested. Check the current and new email inboxes.");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to resend the verification code.")}
+  finally{setBusy(false)}
  };
 
  const savePassword=async()=>{
@@ -221,9 +231,9 @@ export function PlayerProfileSection(){
    <Muted>Current email: {email}</Muted>
    <TextInput style={s.input} value={newEmail} onChangeText={setNewEmail} editable={!emailCodeVisible} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" placeholder={t("auth.newEmailPlaceholder")} placeholderTextColor={theme.muted}/>
    {!emailCodeVisible?<Button loading={busy} onPress={requestEmailChange}>SEND VERIFICATION CODE</Button>:<>
-    <Muted>Enter the 6-digit code sent to {pendingEmail}</Muted>
-    <TextInput style={s.input} value={emailCode} onChangeText={value=>setEmailCode(value.replace(/\D/g,"").slice(0,6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ENTER CONFIRMATION CODE" placeholderTextColor={theme.muted}/>
-    <Button loading={busy} onPress={confirmEmailChange}>CONFIRM CODE & UPDATE EMAIL</Button>
+    <Muted>{emailVerificationStage==="current"?"Enter the 8-digit code sent to your current email address: "+email:"Enter the 8-digit confirmation code sent to "+pendingEmail}</Muted>
+    <TextInput style={s.input} value={emailCode} onChangeText={value=>setEmailCode(value.replace(/\D/g,"").slice(0,8))} keyboardType="number-pad" maxLength={8} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ENTER 8-DIGIT CODE" placeholderTextColor={theme.muted}/>
+    <Button loading={busy} onPress={confirmEmailChange}>{emailVerificationStage==="current"?"VERIFY CURRENT EMAIL":"CONFIRM NEW EMAIL"}</Button>
     <Button loading={busy} onPress={resendEmailCode}>RESEND CODE</Button>
    </>}
   </Card>

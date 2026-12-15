@@ -304,6 +304,14 @@ jobs:
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
           ls -lh "artifacts/$APK_NAME"
 
+      - name: Upload verified APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BANGLAR-TOURNAMENTS-APK-${{ env.APK_SERIAL }}
+          path: mobile/artifacts/${{ env.APK_NAME }}
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:

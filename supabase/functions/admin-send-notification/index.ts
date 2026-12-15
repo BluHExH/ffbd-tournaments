@@ -215,7 +215,7 @@ Deno.serve(async (request: Request) => {
           sound: "default",
           priority: "high",
           channelId: "default",
-          data: { type: notificationType },
+          data: { type: notificationType, tournamentId: recipient === "tournament" ? body?.tournamentId : undefined },
         }))),
       });
       if (!response.ok) {

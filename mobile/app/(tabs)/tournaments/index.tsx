@@ -34,8 +34,19 @@ export default function Tournaments(){
  useEffect(()=>{setCategory(CATEGORIES.some(item=>item.id===categoryParam)?categoryParam as Category:null)},[categoryParam]);
  const load=useCallback(async()=>{if(!supabase){setError("Supabase configuration is missing.");setLoading(false);return}setLoading(true);const {data,error}=await supabase.from("tournaments").select("id,uid,slug,title,title_bn,cover,mode,category,entry_fee,prize_pool,slots,slots_filled,status,start_at,map").eq("is_hidden",false).is("deleted_at",null).order("start_at",{ascending:true});if(error)setError(error.message);else{setError("");setRows((data??[]) as Row[])}setLoading(false)},[]);
  useEffect(()=>{void load()},[load]);
- useEffect(()=>{let active=true;const loadBooked=async()=>{if(!supabase)return;const {data:user}=await supabase.auth.getUser();if(!user.user)return;const {data}=await supabase.from("tournament_participants").select("tournament_id").eq("user_id",user.user.id).in("status",["registered","confirmed"]);if(active)setBookedIds([...new Set((data??[]).map(x=>x.tournament_id))]);};void loadBooked();return()=>{active=false}},[]);
- useFocusEffect(useCallback(()=>{setQuery("");setStatus("all");setMode("all");setEntry("all");setMap("all");setSort("soon");setVisible(12)},[]));
+ useFocusEffect(useCallback(()=>{
+  let active=true;
+  setQuery("");setStatus("all");setMode("all");setEntry("all");setMap("all");setSort("soon");setVisible(12);
+  const refreshBooked=async()=>{
+   if(!supabase){if(active)setBookedIds([]);return}
+   const {data:user}=await supabase.auth.getUser();
+   if(!user.user){if(active)setBookedIds([]);return}
+   const {data,error:bookedError}=await supabase.from("tournament_participants").select("tournament_id").eq("user_id",user.user.id).in("status",["registered","confirmed"]);
+   if(active&&!bookedError)setBookedIds([...new Set((data??[]).map(x=>x.tournament_id))]);
+  };
+  void refreshBooked();
+  return()=>{active=false};
+ },[]));
  const filtered=useMemo(()=>{const list=rows.filter(t=>(t.category||"br_match")===category&&t.status!=="ended"&&(status==="all"||t.status===status)&&(mode==="all"||t.mode===mode)&&(entry==="all"||(entry==="free"?t.entry_fee===0:t.entry_fee>0))&&(map==="all"||t.map===map)&&(!query.trim()||[t.title,t.title_bn,t.mode,t.map,t.uid].some(v=>String(v??"").toLowerCase().includes(query.trim().toLowerCase()))));list.sort((a,b)=>Number(bookedIds.includes(b.id))-Number(bookedIds.includes(a.id))||(sort==="prize"?b.prize_pool-a.prize_pool:sort==="entry"?a.entry_fee-b.entry_fee:new Date(a.start_at).getTime()-new Date(b.start_at).getTime()));return list},[rows,category,status,mode,entry,map,query,sort,bookedIds]);
  const reset=()=>{setQuery("");setStatus("all");setMode("all");setEntry("all");setMap("all");setSort("soon");setVisible(12)};
  const chip=<T extends string,>(label:string,value:T,current:T,set:(v:T)=>void)=><Pressable key={label} onPress={()=>{set(value);setVisible(12)}} style={[s.chip,current===value&&s.active]}><Text style={[s.chipText,current===value&&s.activeText]}>{label}</Text></Pressable>;

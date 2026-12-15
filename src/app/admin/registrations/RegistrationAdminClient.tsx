@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Loader2, Pencil, Plus, RefreshCw, XCircle } from "lucide-react";
+import { CheckSquare, Loader2, Pencil, Plus, RefreshCw, Square, XCircle } from "lucide-react";
 
 type Tournament = {
   id: string;
@@ -56,6 +56,8 @@ export function RegistrationAdminClient({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [filterTournament, setFilterTournament] = useState(initialTournamentId);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkClearing, setBulkClearing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -191,6 +193,36 @@ export function RegistrationAdminClient({
     await load();
   }
 
+  const activeRows = rows.filter((row) => row.status === "registered" || row.status === "confirmed");
+  const selectedActiveIds = selectedIds.filter((id) => activeRows.some((row) => row.id === id));
+
+  async function clearRegistrations(ids: string[]) {
+    const targets = [...new Set(ids)].filter((id) => activeRows.some((row) => row.id === id));
+    if (!targets.length || bulkClearing) return;
+    const actionLabel = targets.length === activeRows.length ? "all active registrations in this view" : `${targets.length} selected registrations`;
+    if (!window.confirm(`Clear ${actionLabel}? Active registrations will be cancelled, slots released, and eligible wallet entry fees refunded. Match history will be preserved.`)) return;
+
+    setBulkClearing(true);
+    setError("");
+    setNotice("");
+    let cleared = 0;
+    const failures: string[] = [];
+    for (const id of targets) {
+      const { error: clearError } = await db.rpc("admin_deactivate_tournament_participant", {
+        p_participant_id: id,
+        p_status: "cancelled",
+        p_note: "Bulk cleared by admin",
+      });
+      if (clearError) failures.push(clearError.message);
+      else cleared += 1;
+    }
+    setSelectedIds([]);
+    await load();
+    setBulkClearing(false);
+    if (failures.length) setError(`${cleared} registration(s) cleared; ${failures.length} failed. First error: ${failures[0]}`);
+    else setNotice(`${cleared} registration(s) cleared. Match history was preserved.`);
+  }
+
   const inputClass =
     "w-full rounded-lg border border-white/10 bg-[#0B1221] px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF7130]";
 
@@ -205,7 +237,7 @@ export function RegistrationAdminClient({
             Players & Registrations
           </h1>
           <p className="mt-2 text-sm text-white/40">
-            Manage player details and registration status. Slot allocation and wallet adjustments are handled securely by the database.
+            Manage player details and registration status. Clear actions cancel active registrations, release slots and refund eligible wallet entry fees while preserving match history.
           </p>
         </div>
 
@@ -226,6 +258,22 @@ export function RegistrationAdminClient({
             <Plus className="h-4 w-4" />
             Add Registration
           </button>
+          <button
+            onClick={() => void clearRegistrations(selectedActiveIds)}
+            disabled={bulkClearing || selectedActiveIds.length === 0}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-amber-400/20 px-3 text-sm font-semibold text-amber-300 disabled:opacity-40"
+          >
+            {bulkClearing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckSquare className="h-4 w-4" />}
+            Clear Selected ({selectedActiveIds.length})
+          </button>
+          <button
+            onClick={() => void clearRegistrations(activeRows.map((row) => row.id))}
+            disabled={bulkClearing || activeRows.length === 0}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-400/20 px-3 text-sm font-semibold text-red-300 disabled:opacity-40"
+          >
+            <XCircle className="h-4 w-4" />
+            Clear All ({activeRows.length})
+          </button>
         </div>
       </div>
 
@@ -234,7 +282,7 @@ export function RegistrationAdminClient({
         <select
           className={inputClass}
           value={filterTournament}
-          onChange={(event) => setFilterTournament(event.target.value)}
+          onChange={(event) => { setSelectedIds([]); setFilterTournament(event.target.value); }}
         >
           <option value="">All tournaments</option>
           {tournaments.map((tournament) => (
@@ -382,9 +430,16 @@ export function RegistrationAdminClient({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[960px] text-left text-sm">
               <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wider text-white/40">
                 <tr>
+                  <th className="w-12 px-4 py-3">
+                    <button type="button" aria-label="Select all active registrations" disabled={activeRows.length === 0 || bulkClearing}
+                      onClick={() => setSelectedIds(selectedActiveIds.length === activeRows.length ? [] : activeRows.map((row) => row.id))}
+                      className="text-white/65 disabled:opacity-30">
+                      {activeRows.length > 0 && selectedActiveIds.length === activeRows.length ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+                    </button>
+                  </th>
                   <th className="px-4 py-3">Player</th>
                   <th className="px-4 py-3">Tournament</th>
                   <th className="px-4 py-3">Team / UID</th>
@@ -398,6 +453,11 @@ export function RegistrationAdminClient({
                   const active = row.status === "registered" || row.status === "confirmed";
                   return (
                     <tr key={row.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3">
+                        {active && <input type="checkbox" aria-label={`Select ${row.display_name}`} checked={selectedActiveIds.includes(row.id)} disabled={bulkClearing}
+                          onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, row.id] : current.filter((id) => id !== row.id))}
+                          className="h-4 w-4 accent-[#FF5C00]" />}
+                      </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-white/85">{row.display_name}</p>
                         <p className="mt-1 text-[10px] text-white/35">

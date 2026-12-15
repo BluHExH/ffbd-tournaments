@@ -80,6 +80,7 @@ export default async function EditTournamentPage({
             slots: t.slots,
             status: t.status,
             startAt: t.startAt,
+            endAt: row.end_at ? new Date(row.end_at).toISOString() : "",
             cover: t.cover,
             region: t.region,
             map: t.map,

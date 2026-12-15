@@ -148,8 +148,8 @@ export function AddMoneySection(){
   let active=true;
   const connect=async()=>{
    if(!supabase)return;
-   const {data}=await supabase.auth.getUser();
-   userId=data.user?.id;
+   const response=await supabase.auth.getUser();
+   userId=response?.data.user?.id;
    if(!active||!userId||!supabase)return;
    channel=supabase.channel("wallet-request-status-"+userId)
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"wallet_deposit_requests",filter:"user_id=eq."+userId},payload=>{

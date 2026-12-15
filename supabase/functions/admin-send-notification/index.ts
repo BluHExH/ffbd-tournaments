@@ -66,18 +66,23 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Authentication required" }, 401);
     }
 
-    const [{ data: admin }, { data: aal, error: aalError }] = await Promise.all(
+    const accessToken = authorization.slice("Bearer ".length);
+    const [{ data: admin }, { data: claimsData, error: claimsError }] = await Promise.all(
       [
         userClient.from("admins").select("id").eq("id", user.id).maybeSingle(),
-        userClient.auth.mfa.getAuthenticatorAssuranceLevel(),
+        userClient.auth.getClaims(accessToken),
       ],
     );
     if (!admin) {
       return json({ error: "Administrator access required" }, 403);
     }
-    if (aalError || aal?.currentLevel !== "aal2") {
+    // This Edge Function uses a stateless client with the caller's bearer
+    // token attached as a global header. getAuthenticatorAssuranceLevel()
+    // reads a locally persisted session, which does not exist in this client.
+    // Validate the signed JWT claims instead; getClaims verifies the token.
+    if (claimsError || claimsData?.claims?.aal !== "aal2") {
       return json(
-        { error: "Elevated administrator verification required" },
+        { error: "Elevated administrator verification required. Complete MFA verification and try again." },
         403,
       );
     }

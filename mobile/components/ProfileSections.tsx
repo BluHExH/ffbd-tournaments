@@ -144,7 +144,7 @@ export function AddMoneySection(){
  useEffect(()=>{void load()},[load]);
  useEffect(()=>{
   let userId:string|undefined;
-  let channel:ReturnType<typeof supabase.channel>|undefined;
+  let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|undefined;
   let active=true;
   const connect=async()=>{
    const {data}=await supabase?.auth.getUser();
@@ -153,11 +153,10 @@ export function AddMoneySection(){
    channel=supabase.channel("wallet-request-status-"+userId)
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"wallet_deposit_requests",filter:"user_id=eq."+userId},payload=>{
      const next=payload.new as WalletRequestRow;
-     const previous=payload.old as WalletRequestRow;
-     if(previous.status==="pending"&&next.status==="approved"){
+     if(next.status==="approved"){
       Alert.alert(language==="bn"?"টাকা যোগ সফল হয়েছে":"Add Money Successful",language==="bn"?"আপনার ওয়ালেটে টাকা যোগ করা হয়েছে।":"Your wallet has been credited successfully.");
       void load();
-     }else if(previous.status==="pending"&&next.status==="rejected"){
+     }else if(next.status==="rejected"){
       Alert.alert(language==="bn"?"Add Money অনুরোধ বাতিল":"Add Money Request Rejected",language==="bn"?"আপনার অনুরোধটি অনুমোদিত হয়নি।":"Your Add Money request was not approved.");
       void load();
      }
@@ -213,7 +212,7 @@ export function WithdrawSection(){
  useEffect(()=>{void load()},[load]);
  useEffect(()=>{
   let userId:string|undefined;
-  let channel:ReturnType<typeof supabase.channel>|undefined;
+  let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|undefined;
   let active=true;
   const connect=async()=>{
    const {data}=await supabase?.auth.getUser();
@@ -222,11 +221,10 @@ export function WithdrawSection(){
    channel=supabase.channel("withdraw-request-status-"+userId)
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"wallet_withdrawal_requests",filter:"user_id=eq."+userId},payload=>{
      const next=payload.new as WalletRequestRow;
-     const previous=payload.old as WalletRequestRow;
-     if(previous.status==="pending"&&next.status==="approved"){
+     if(next.status==="approved"){
       Alert.alert(language==="bn"?"Withdraw সফল হয়েছে":"Withdrawal Successful",language==="bn"?"আপনার Withdraw অনুরোধ অনুমোদিত হয়েছে।":"Your withdrawal request has been approved.");
       void load();
-     }else if(previous.status==="pending"&&next.status==="rejected"){
+     }else if(next.status==="rejected"){
       Alert.alert(language==="bn"?"Withdraw অনুরোধ বাতিল":"Withdrawal Request Rejected",language==="bn"?"আপনার Withdraw অনুরোধটি অনুমোদিত হয়নি।":"Your withdrawal request was not approved.");
       void load();
      }

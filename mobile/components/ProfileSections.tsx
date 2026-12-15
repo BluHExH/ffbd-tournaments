@@ -123,11 +123,11 @@ export function PlayerProfileSection(){
   if(target===email.toLowerCase()){setError("This is already your current email address.");return}
   setError("");setNotice("");setBusy(true);
   try{
-   const {error}=await supabase.auth.reauthenticate();
+   const {error}=await supabase.auth.updateUser({email:target});
    if(error)throw error;
    setPendingEmail(target);setEmailCode("");setEmailVerificationStage("current");setEmailCodeVisible(true);
-   setNotice("An 8-digit verification code has been sent to your current email address: "+email+".");
-  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to send a verification code to your current email.")}
+   setNotice("Verification codes have been sent to both your current email address and your new email address. Verify the current email first.");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to start email change. Please sign in again if your session has expired.")}
   finally{setBusy(false)}
  };
 
@@ -137,20 +137,19 @@ export function PlayerProfileSection(){
   if(!/^\d{8}$/.test(token)){setError("Enter the 8-digit verification code.");return}
   setError("");setNotice("");setBusy(true);
   try{
+   const verificationEmail=emailVerificationStage==="current"?email:pendingEmail;
+   const {data,error}=await supabase.auth.verifyOtp({email:verificationEmail,token,type:"email_change"});
+   if(error)throw error;
    if(emailVerificationStage==="current"){
-    const {error}=await supabase.auth.updateUser({email:pendingEmail,nonce:token});
-    if(error)throw error;
     setEmailCode("");setEmailVerificationStage("new");
-    setNotice("Current email verified. A confirmation code has been sent to your new email address: "+pendingEmail+".");
+    setNotice("Current email verified. Now enter the 8-digit confirmation code sent to your new email address: "+pendingEmail+".");
     return;
    }
-   const {data,error}=await supabase.auth.verifyOtp({email:pendingEmail,token,type:"email_change"});
-   if(error)throw error;
    const confirmedEmail=data.user?.email??pendingEmail;
    setEmail(confirmedEmail);setNewEmail(confirmedEmail);setPendingEmail("");setEmailCode("");setEmailCodeVisible(false);setEmailVerificationStage("current");
    setNotice("Email address updated successfully.");
   }catch(cause){
-   setError(cause instanceof Error?cause.message:"Unable to verify the email code. Please try again.");
+   setError(cause instanceof Error?cause.message:"Unable to verify the email code. Please check that you entered the code for the correct email address.");
   }finally{setBusy(false)}
  };
 
@@ -158,14 +157,10 @@ export function PlayerProfileSection(){
   if(!supabase||!pendingEmail||busy)return;
   setError("");setNotice("");setBusy(true);
   try{
-   const {error}=emailVerificationStage==="current"
-    ?await supabase.auth.reauthenticate()
-    :await supabase.auth.resend({type:"email_change",email:pendingEmail});
+   const {error}=await supabase.auth.resend({type:"email_change",email:pendingEmail});
    if(error)throw error;
    setEmailCode("");
-   setNotice(emailVerificationStage==="current"
-    ?"A new verification code has been sent to your current email address: "+email+"."
-    :"A new confirmation code has been sent to "+pendingEmail+".");
+   setNotice("A new email-change verification code has been requested. Check the current and new email inboxes.");
   }catch(cause){setError(cause instanceof Error?cause.message:"Unable to resend the verification code.")}
   finally{setBusy(false)}
  };

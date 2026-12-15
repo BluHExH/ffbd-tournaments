@@ -124,12 +124,11 @@ jobs:
           from pathlib import Path
 
           # Preserve generated Gradle properties with real newlines before adding optimized settings.
-          # Keep only Android phone ABIs. x86/x86_64 are emulator architectures
-          # and unnecessarily inflate a single universal APK for end users.
+          # Include all Android ABIs so ARM phones and x86-based Android devices can install the same APK.
           gradle_properties = Path("android/gradle.properties")
           properties = gradle_properties.read_text() if gradle_properties.exists() else ""
           settings = {
-              "reactNativeArchitectures": "arm64-v8a,armeabi-v7a",
+              "reactNativeArchitectures": "armeabi-v7a,arm64-v8a,x86,x86_64",
               "android.enableMinifyInReleaseBuilds": "true",
               "android.enableShrinkResourcesInReleaseBuilds": "true",
               "android.enablePngCrunchInReleaseBuilds": "false",
@@ -138,7 +137,7 @@ jobs:
                    if not any(line.strip().startswith(key + "=") for key in settings)]
           lines.extend(f"{key}={value}" for key, value in settings.items())
           gradle_properties.write_text("\n".join(lines) + "\n")
-          print("Enabled R8 minification, resource shrinking, disabled PNG crunching for bundled artwork compatibility, and ARM-only APK ABIs.")
+          print("Enabled R8 minification/resource shrinking and packaged all four Android ABIs for broad device compatibility.")
           PY
 
       - name: Configure reliable Maven mirrors for Gradle plugin resolution
@@ -328,7 +327,27 @@ jobs:
             echo "::error::Unexpected APK package ID: $PACKAGE_ID"
             exit 1
           fi
-          echo "Verified Android package ID: $PACKAGE_ID"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          if ! grep -q "sdkVersion:'28'" <<< "$BADGING"; then
+            echo "::error::APK minimum SDK is not Android 9 (API 28)."
+            grep "^sdkVersion:" <<< "$BADGING" || true
+            exit 1
+          fi
+          python - "$APK" <<'PY'
+          import sys, zipfile
+          required = {"armeabi-v7a", "arm64-v8a", "x86", "x86_64"}
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              present = {
+                  name.split("/")[1]
+                  for name in apk.namelist()
+                  if name.startswith("lib/") and name.count("/") >= 2
+              }
+          missing = sorted(required - present)
+          if missing:
+              raise SystemExit("APK is missing native ABI libraries: " + ", ".join(missing))
+          print("Verified native ABIs: " + ", ".join(sorted(required)))
+          PY
+          echo "Verified Android package ID: $PACKAGE_ID; minimum SDK API 28."
           mkdir -p artifacts
           APK_NAME="BANGLAR-TOURNAMENTS-APK-${APK_SERIAL}.apk"
           cp "$APK" "artifacts/$APK_NAME"

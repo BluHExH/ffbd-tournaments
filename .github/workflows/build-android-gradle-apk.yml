@@ -285,10 +285,22 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           chmod +x gradlew
+          # Inject Maven mirrors before settings.gradle resolves settings plugins.
+          # This avoids Maven Central HTTP 429 responses during plugin classpath resolution.
+          cat > ../ci-maven-mirrors.init.gradle <<'GRADLE'
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }
+                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  maven { url = uri("https://maven.aliyun.com/repository/central") }
+              }
+          }
+          GRADLE
           for attempt in 1 2 3; do
             echo "Gradle build attempt ${attempt}/3"
-            if ./gradlew --no-daemon :app:assembleRelease; then
+            if ./gradlew --init-script ../ci-maven-mirrors.init.gradle --no-daemon :app:assembleRelease; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then

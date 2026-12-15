@@ -147,7 +147,8 @@ export function AddMoneySection(){
   let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|undefined;
   let active=true;
   const connect=async()=>{
-   const {data}=await supabase?.auth.getUser();
+   if(!supabase)return;
+   const {data}=await supabase.auth.getUser();
    userId=data.user?.id;
    if(!active||!userId||!supabase)return;
    channel=supabase.channel("wallet-request-status-"+userId)

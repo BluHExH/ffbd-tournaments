@@ -63,7 +63,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0 shrink-0">
           <button
             onClick={() => setLang(lang === "en" ? "bn" : "en")}
             className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors text-xs sm:text-sm font-medium"
@@ -75,13 +75,13 @@ export default function Navbar() {
 
           <Link
             href="/download"
-            className="hidden md:inline-flex btn btn-secondary text-sm px-3 sm:px-4 h-9 sm:h-10"
+            className="hidden 2xl:inline-flex btn btn-secondary text-xs 2xl:text-sm px-2 2xl:px-3 h-8 2xl:h-9 whitespace-nowrap"
           >
             {t("nav.download")}
           </Link>
           <Link
             href="/tournaments"
-            className="hidden xl:inline-flex btn btn-primary text-sm px-3 sm:px-4 h-9 sm:h-10"
+            className="hidden 2xl:inline-flex btn btn-primary text-xs 2xl:text-sm px-2 2xl:px-3 h-8 2xl:h-9 whitespace-nowrap"
           >
             {t("nav.join")}
           </Link>

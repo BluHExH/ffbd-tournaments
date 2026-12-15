@@ -129,7 +129,7 @@ jobs:
           gradle_properties = Path("android/gradle.properties")
           properties = gradle_properties.read_text() if gradle_properties.exists() else ""
           settings = {
-              "reactNativeArchitectures": "arm64-v8a,armeabi-v7a",
+              "reactNativeArchitectures": "arm64-v8a,armeabi-v7a,x86_64",
               "android.enableMinifyInReleaseBuilds": "true",
               "android.enableShrinkResourcesInReleaseBuilds": "true",
               "android.enablePngCrunchInReleaseBuilds": "false",
@@ -334,6 +334,20 @@ jobs:
           cp "$APK" "artifacts/$APK_NAME"
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
           ls -lh "artifacts/$APK_NAME"
+
+      - name: Install APK on Android 16 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb install -r mobile/artifacts/${{ env.APK_NAME }}
+            adb shell monkey -p com.banglartournaments.app 1
+            adb shell pm path com.banglartournaments.app
 
       - name: Upload verified APK as workflow artifact
         uses: actions/upload-artifact@v4

@@ -38,7 +38,7 @@ function decodeBase64ToBytes(value:string):Uint8Array{
 export function PlayerProfileSection(){
  const {t}=useLanguage();
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const [userId,setUserId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");
+ const [userId,setUserId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");const [mfaVisible,setMfaVisible]=useState(false),[mfaCode,setMfaCode]=useState(""),[mfaFactorId,setMfaFactorId]=useState(""),[mfaChallengeId,setMfaChallengeId]=useState(""),[mfaFactorType,setMfaFactorType]=useState<"totp"|"phone">("totp"),[mfaPendingAction,setMfaPendingAction]=useState<"email"|"password"|null>(null);
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   setLoading(true);
@@ -100,17 +100,38 @@ export function PlayerProfileSection(){
   finally{setBusy(false)}
  };
 
+ const beginSensitiveAction=async(action:"email"|"password")=>{
+  if(!supabase)return false;
+  const assurance=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(assurance.error)throw assurance.error;
+  if(assurance.data.currentLevel==="aal2"||assurance.data.nextLevel!=="aal2")return true;
+  const factors=await supabase.auth.mfa.listFactors();
+  if(factors.error)throw factors.error;
+  const factor=factors.data.totp.find(item=>item.status==="verified")??factors.data.phone.find(item=>item.status==="verified");
+  if(!factor)throw new Error("Your account requires MFA, but no verified MFA method is available. Sign in again or contact support.");
+  const challenge=await supabase.auth.mfa.challenge({factorId:factor.id});
+  if(challenge.error)throw challenge.error;
+  setMfaFactorId(factor.id);setMfaChallengeId(challenge.data.id);setMfaFactorType(factor.factor_type==="phone"?"phone":"totp");
+  setMfaPendingAction(action);setMfaCode("");setMfaVisible(true);
+  setNotice(factor.factor_type==="phone"?"A verification code was sent to your registered phone.":"Open your authenticator app and enter its current code.");
+  return false;
+ };
+
  const requestEmailChange=async()=>{
   if(!supabase||busy)return;
   const target=newEmail.trim().toLowerCase();
-  if(!target||!/^\S+@\S+\.\S+$/.test(target)){setError("Enter a valid new email address.");return}
+  if(!target||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)){setError("Enter a valid new email address.");return}
   if(target===email.toLowerCase()){setError("This is already your current email address.");return}
   setError("");setNotice("");setBusy(true);
-  const {error}=await supabase.auth.updateUser({email:target});
-  setBusy(false);
-  if(error){setError(error.message);return}
-  setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
-  setNotice("A verification code has been sent. Check the inbox for "+target+".");
+  try{
+   const ready=await beginSensitiveAction("email");
+   if(!ready)return;
+   const {error}=await supabase.auth.updateUser({email:target});
+   if(error)throw error;
+   setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
+   setNotice("A verification code has been sent. Check the inbox for "+target+".");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to start email change.")}
+  finally{setBusy(false)}
  };
 
  const confirmEmailChange=async()=>{
@@ -141,12 +162,49 @@ export function PlayerProfileSection(){
   if(newPassword.length<8){setError("New password must contain at least 8 characters.");return}
   if(newPassword===currentPassword){setError("Your new password must be different from the current password.");return}
   setError("");setNotice("");setBusy(true);
-  const {error:signInError}=await supabase.auth.signInWithPassword({email,password:currentPassword});
-  if(signInError){setBusy(false);setError("Current password is incorrect.");return}
-  const {error:updateError}=await supabase.auth.updateUser({password:newPassword});
-  setBusy(false);
-  if(updateError){setError(updateError.message);return}
-  setCurrentPassword("");setNewPassword("");setNotice("Password updated successfully.");
+  try{
+   const ready=await beginSensitiveAction("password");
+   if(!ready)return;
+   const {error:updateError}=await supabase.auth.updateUser({password:newPassword,current_password:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
+   if(updateError)throw updateError;
+   setCurrentPassword("");setNewPassword("");setNotice("Password updated successfully.");
+  }catch(cause){setError(cause instanceof Error&&cause.message.includes("current_password")?"Current password is incorrect.":cause instanceof Error?cause.message:"Unable to update password.")}
+  finally{setBusy(false)}
+ };
+
+ const verifyMfaAndContinue=async()=>{
+  if(!supabase||busy||!mfaPendingAction)return;
+  if(!/^\d{6}$/.test(mfaCode.trim())){setError("Enter the 6-digit authenticator code.");return}
+  setError("");setNotice("");setBusy(true);
+  try{
+   const {error:verifyError}=await supabase.auth.mfa.verify({factorId:mfaFactorId,challengeId:mfaChallengeId,code:mfaCode.trim()});
+   if(verifyError)throw verifyError;
+   const action=mfaPendingAction;
+   setMfaVisible(false);setMfaPendingAction(null);setMfaCode("");
+   if(action==="email"){
+    const target=newEmail.trim().toLowerCase();
+    const {error}=await supabase.auth.updateUser({email:target});
+    if(error)throw error;
+    setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
+    setNotice("MFA verified. A verification code has been sent to "+target+".");
+   }else{
+    const {error}=await supabase.auth.updateUser({password:newPassword,current_password:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
+    if(error)throw error;
+    setCurrentPassword("");setNewPassword("");setNotice("MFA verified. Password updated successfully.");
+   }
+  }catch(cause){setError(cause instanceof Error?cause.message:"MFA verification failed.")}
+  finally{setBusy(false)}
+ };
+
+ const resendMfaChallenge=async()=>{
+  if(!supabase||!mfaFactorId||busy)return;
+  setError("");setNotice("");setBusy(true);
+  try{
+   const {data,error}=await supabase.auth.mfa.challenge({factorId:mfaFactorId});
+   if(error)throw error;
+   setMfaChallengeId(data.id);setMfaCode("");setNotice(mfaFactorType==="phone"?"A new MFA code was sent.":"Enter the latest code from your authenticator app.");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to start a new MFA challenge.")}
+  finally{setBusy(false)}
  };
 
  return <Screen onRefresh={load}><BackLink/><Muted>PLAYER ACCOUNT</Muted><Heading>My Profile</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<>
@@ -170,6 +228,13 @@ export function PlayerProfileSection(){
     <Button loading={busy} onPress={resendEmailCode}>RESEND CODE</Button>
    </>}
   </Card>
+  {mfaVisible?<Card>
+   <Subheading>Additional security verification</Subheading>
+   <Muted>{mfaFactorType==="phone"?"Enter the 6-digit code sent to your registered phone.":"Enter the current 6-digit code from your authenticator app."}</Muted>
+   <TextInput style={s.input} value={mfaCode} onChangeText={value=>setMfaCode(value.replace(/\D/g,"").slice(0,6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ENTER MFA CODE" placeholderTextColor={theme.muted}/>
+   <Button loading={busy} onPress={verifyMfaAndContinue}>VERIFY & CONTINUE</Button>
+   <Button loading={busy} onPress={resendMfaChallenge}>SEND NEW CODE</Button>
+  </Card>:null}
   <Card>
    <Subheading>Change password</Subheading>
    <TextInput style={s.input} value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry autoCapitalize="none" textContentType="password" placeholder="ENTER YOUR CURRENT PASSWORD" placeholderTextColor={theme.muted}/>

@@ -87,6 +87,7 @@ Deno.serve(async (request: Request) => {
       title?: string;
       message?: string;
       notificationType?: string;
+      tournamentId?: string;
     } | null;
     const title = body?.title?.trim() ?? "";
     const message = body?.message?.trim() ?? "";
@@ -117,7 +118,37 @@ Deno.serve(async (request: Request) => {
     });
 
     let userIds: string[] = [];
-    if (recipient === "all") {
+    if (recipient === "tournament") {
+      const tournamentId = body?.tournamentId;
+      if (typeof tournamentId !== "string" || !/^[0-9a-f-]{36}$/i.test(tournamentId)) {
+        return json({ error: "Select a valid tournament" }, 400);
+      }
+      const { data: tournament, error: tournamentError } = await service
+        .from("tournaments").select("id,uid,title").eq("id", tournamentId).maybeSingle();
+      if (tournamentError) return json({ error: "Unable to verify tournament" }, 503);
+      if (!tournament) return json({ error: "Tournament not found" }, 404);
+
+      const bookedUsers = new Set<string>();
+      let offset = 0;
+      while (true) {
+        const { data: participants, error: participantError } = await service
+          .from("tournament_participants")
+          .select("user_id")
+          .eq("tournament_id", tournamentId)
+          .in("status", ["registered", "confirmed"])
+          .not("user_id", "is", null)
+          .range(offset, offset + 999);
+        if (participantError) return json({ error: "Unable to load booked players for this tournament" }, 503);
+        for (const participant of participants ?? []) {
+          if (participant.user_id) bookedUsers.add(participant.user_id);
+        }
+        if (!participants || participants.length < 1000) break;
+        offset += 1000;
+        if (offset >= 20000) return json({ error: "Tournament recipient list exceeds the supported limit" }, 413);
+      }
+      userIds = [...bookedUsers];
+      if (!userIds.length) return json({ error: "No players have active bookings in this tournament" }, 404);
+    } else if (recipient === "all") {
       let page = 1;
       while (page <= 20) {
         const { data, error } = await service.auth.admin.listUsers({

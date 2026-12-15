@@ -46,6 +46,7 @@
     ],
     "android": {
       "package": "com.banglartournaments.app",
+      "minSdkVersion": 28,
       "icon": "./banglar-tournaments-app-icon-padded.png",
       "adaptiveIcon": {
         "foregroundImage": "./banglar-tournaments-app-icon-padded.png",

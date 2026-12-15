@@ -1,25 +1,23 @@
 import { useState } from "react";
 import { TextInput, View } from "react-native";
-import {TranslatedText as Text} from "@/components/TranslatedText";
+import { TranslatedText as Text } from "@/components/TranslatedText";
 import { router } from "expo-router";
 import { Button } from "@/components/UI";
 import { AuthLayout, authStyles as s } from "@/components/AuthLayout";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
 
-const RECOVERY_REDIRECT = "banglartournaments://reset-password";
-
 export default function ForgotPassword() {
   const { t } = useLanguage();
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  const submit = async () => {
+  const sendCode = async () => {
     setError("");
     const normalizedEmail = email.trim().toLowerCase();
-
     if (!supabase) {
       setError("App connection is not configured.");
       return;
@@ -31,24 +29,51 @@ export default function ForgotPassword() {
 
     setBusy(true);
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-        normalizedEmail,
-        { redirectTo: RECOVERY_REDIRECT }
-      );
-
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizedEmail);
       if (resetError) {
-        setError(
-          resetError.message.toLowerCase().includes("rate limit")
-            ? "Please wait before requesting another reset link."
-            : "Unable to send a reset link right now. Please try again."
-        );
+        setError(resetError.message.toLowerCase().includes("rate limit")
+          ? "Please wait before requesting another code."
+          : "Unable to send a verification code right now. Please try again.");
         return;
       }
-
       setEmail(normalizedEmail);
+      setCode("");
       setSent(true);
     } catch {
-      setError("Unable to send a reset link right now. Please try again.");
+      setError("Unable to send a verification code right now. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyCode = async () => {
+    setError("");
+    if (!supabase) {
+      setError("App connection is not configured.");
+      return;
+    }
+    const token = code.trim();
+    if (!/^\d{8}$/.test(token)) {
+      setError("Enter the 8-digit verification code from your email.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { error: verifyError } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token,
+        type: "recovery",
+      });
+      if (verifyError) {
+        setError(verifyError.message.toLowerCase().includes("expired")
+          ? "This code has expired. Request a new code."
+          : "The verification code is invalid. Check the code and try again.");
+        return;
+      }
+      router.replace({ pathname: "/reset-password", params: { verified: "1" } });
+    } catch {
+      setError("Unable to verify this code. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -57,12 +82,10 @@ export default function ForgotPassword() {
   return (
     <AuthLayout
       eyebrow="ACCOUNT RECOVERY"
-      title={sent ? "Check your email" : "Forgot your password?"}
-      description={
-        sent
-          ? "If an account exists for this email, a password reset link has been sent. Open the email on this same phone and tap the reset link to return to the app."
-          : "Enter the email address linked to your player account. We will send you a secure password reset link."
-      }
+      title={sent ? "Verify your email" : "Forgot your password?"}
+      description={sent
+        ? "Enter the 8-digit password recovery code sent to your registered email address."
+        : "Enter the email address linked to your player account. We will send an 8-digit password recovery code."}
       footer="Remembered your password?"
       footerAction={t("auth.login")}
       onFooterPress={() => router.replace("/login")}
@@ -74,6 +97,7 @@ export default function ForgotPassword() {
           onChangeText={(value) => {
             setEmail(value);
             setSent(false);
+            setCode("");
             setError("");
           }}
           placeholder={t("auth.emailPlaceholder")}
@@ -84,27 +108,42 @@ export default function ForgotPassword() {
           textContentType="emailAddress"
           autoComplete="email"
           style={s.input}
-          editable={!busy}
-          onSubmitEditing={submit}
+          editable={!busy && !sent}
+          onSubmitEditing={sent ? verifyCode : sendCode}
           returnKeyType="send"
         />
       </View>
-      {error ? (
-        <Text accessibilityRole="alert" style={s.error}>
-          {error}
-        </Text>
-      ) : null}
-      <Button loading={busy} disabled={busy} onPress={submit}>
-        {sent ? "RESEND RESET LINK" : "SEND RESET LINK"}
-      </Button>
       {sent ? (
-        <Button
-          disabled={busy}
-          onPress={() => router.replace("/reset-password")}
-        >
-          I HAVE OPENED THE RESET LINK
-        </Button>
+        <View style={{ gap: 7 }}>
+          <Text style={s.fieldLabel}>8-DIGIT VERIFICATION CODE</Text>
+          <TextInput
+            value={code}
+            onChangeText={(value) => {
+              setCode(value.replace(/\D/g, "").slice(0, 8));
+              setError("");
+            }}
+            placeholder="ENTER 8-DIGIT CODE"
+            placeholderTextColor="#64748B"
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="one-time-code"
+            maxLength={8}
+            style={s.input}
+            editable={!busy}
+            onSubmitEditing={verifyCode}
+            returnKeyType="go"
+          />
+        </View>
       ) : null}
+      {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
+      {!sent ? (
+        <Button loading={busy} disabled={busy} onPress={sendCode}>SEND CODE</Button>
+      ) : (
+        <>
+          <Button loading={busy} disabled={busy} onPress={verifyCode}>VERIFY CODE</Button>
+          <Button disabled={busy} onPress={sendCode}>RESEND CODE</Button>
+        </>
+      )}
     </AuthLayout>
   );
 }

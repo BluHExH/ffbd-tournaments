@@ -164,10 +164,10 @@ export function PlayerProfileSection(){
   try{
    const ready=await beginSensitiveAction("password");
    if(!ready)return;
-   const {error:updateError}=await supabase.auth.updateUser({password:newPassword,currentPassword:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
+   const {error:updateError}=await supabase.auth.updateUser({password:newPassword,current_password:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
    if(updateError)throw updateError;
    setCurrentPassword("");setNewPassword("");setNotice("Password updated successfully.");
-  }catch(cause){setError(cause instanceof Error&&cause.message.includes("currentPassword")?"Current password is incorrect.":cause instanceof Error?cause.message:"Unable to update password.")}
+  }catch(cause){setError(cause instanceof Error&&cause.message.includes("current_password")?"Current password is incorrect.":cause instanceof Error?cause.message:"Unable to update password.")}
   finally{setBusy(false)}
  };
 
@@ -187,7 +187,7 @@ export function PlayerProfileSection(){
     setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
     setNotice("MFA verified. A verification code has been sent to "+target+".");
    }else{
-    const {error}=await supabase.auth.updateUser({password:newPassword,currentPassword:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
+    const {error}=await supabase.auth.updateUser({password:newPassword,current_password:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
     if(error)throw error;
     setCurrentPassword("");setNewPassword("");setNotice("MFA verified. Password updated successfully.");
    }

@@ -79,7 +79,7 @@ export default function Navbar() {
           >
             {t("nav.download")}
           </Link>
-<button
+          <button
             className="lg:hidden p-1.5 sm:p-2 rounded-lg text-white hover:bg-white/10"
             onClick={() => setOpen(!open)}
             aria-label="Menu"

@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - feature/common-admin-portal
+      - fix/android16-apk-install-compatibility
 
 permissions:
   contents: write
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   build-android-apk:
     name: Build signed Android APK with Gradle
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/common-admin-portal'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/common-admin-portal' || github.ref == 'refs/heads/fix/android16-apk-install-compatibility'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
@@ -124,8 +125,8 @@ jobs:
           from pathlib import Path
 
           # Preserve generated Gradle properties with real newlines before adding optimized settings.
-          # Keep only Android phone ABIs. x86/x86_64 are emulator architectures
-          # and unnecessarily inflate a single universal APK for end users.
+          # Include ARM phone ABIs plus x86_64 so this universal APK can also be
+          # installed and smoke-tested on the Android 16 x86_64 emulator.
           gradle_properties = Path("android/gradle.properties")
           properties = gradle_properties.read_text() if gradle_properties.exists() else ""
           settings = {
@@ -138,7 +139,7 @@ jobs:
                    if not any(line.strip().startswith(key + "=") for key in settings)]
           lines.extend(f"{key}={value}" for key, value in settings.items())
           gradle_properties.write_text("\n".join(lines) + "\n")
-          print("Enabled R8 minification, resource shrinking, disabled PNG crunching for bundled artwork compatibility, and ARM-only APK ABIs.")
+          print("Enabled R8 minification, resource shrinking, disabled PNG crunching for bundled artwork compatibility, and ARM plus x86_64 APK ABIs.")
           PY
 
       - name: Configure reliable Maven mirrors for Gradle plugin resolution
@@ -358,6 +359,7 @@ jobs:
           retention-days: 90
 
       - name: Publish APK to GitHub Releases
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/common-admin-portal'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-gradle-apk-${{ env.APK_SERIAL }}

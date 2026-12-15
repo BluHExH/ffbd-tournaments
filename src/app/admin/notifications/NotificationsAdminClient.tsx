@@ -225,7 +225,7 @@ export function NotificationsAdminClient() {
           </select>
         </label>
 
-        {recipient === "tournament" && (
+{recipient === "tournament" && (
           <label className="block">
             <span className="mb-2 block text-xs font-semibold text-white/60">Select tournament</span>
             <select value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input} required>
@@ -237,36 +237,6 @@ export function NotificationsAdminClient() {
               ))}
             </select>
             <span className="mt-1 block text-[11px] text-white/35">Only players with an active booking in this tournament will receive this notification.</span>
-          </label>
-        )}
-
-        {recipient === "tournament" && (
-          <label className="block">
-            <span className="mb-2 block text-xs font-semibold text-white/60">Select tournament</span>
-            <select value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input} required>
-              <option value="">Choose tournament (e.g. #002)</option>
-              {tournaments.map((tournament) => (
-                <option key={tournament.id} value={tournament.id}>
-                  {tournament.uid} — {tournament.title} ({tournament.category.replaceAll("_", " ")})
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-[11px] text-white/35">Only players with an active booking in this tournament will receive this notification.</span>
-          </label>
-        )}
-
-        {recipient === "tournament" && (
-          <label className="block">
-            <span className="mb-2 block text-xs font-semibold text-white/60">Select tournament</span>
-            <select value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input} required>
-              <option value="">Choose tournament (e.g. #002)</option>
-              {tournaments.map((tournament) => (
-                <option key={tournament.id} value={tournament.id}>
-                  {tournament.uid} — {tournament.title} ({tournament.category.replaceAll("_", " ")})
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-[11px] text-white/35">Only active booked players in this tournament will receive this notification.</span>
           </label>
         )}
 

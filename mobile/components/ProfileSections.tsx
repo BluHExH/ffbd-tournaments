@@ -102,7 +102,7 @@ export function PlayerProfileSection(){
    const requestEmailChange=async()=>{
    if(!supabase||busy)return;
    const target=newEmail.trim().toLowerCase();
-   if(!target||!/^\\S+@\\S+\\.\\S+$/.test(target)){setError("Enter a valid new email address.");return}
+   if(!target||!/^\S+@\S+\.\S+$/.test(target)){setError("Enter a valid new email address.");return}
    if(target===email.toLowerCase()){setError("This is already your current email address.");return}
    setError("");setNotice("");setBusy(true);
    try{
@@ -117,7 +117,7 @@ export function PlayerProfileSection(){
   const confirmEmailChange=async()=>{
    if(!supabase||!pendingEmail||busy)return;
    const token=emailCode.trim();
-   if(!/^\\d{8}$/.test(token)){setError("Enter the 8-digit code sent to your current email address.");return}
+   if(!/^\d{8}$/.test(token)){setError("Enter the 8-digit code sent to your current email address.");return}
    setError("");setNotice("");setBusy(true);
    try{
     const {data,error}=await supabase.functions.invoke("account-security-update",{body:{action:"change_email",newEmail:pendingEmail,token}});

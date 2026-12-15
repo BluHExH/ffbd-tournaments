@@ -16,9 +16,19 @@ export default async function AdminTournamentsPage() {
     .order("start_at", { ascending: true });
 
   const rows = tournaments ?? [];
-  const effectiveStatus = (item: { status: string; start_at: string }) => item.status === "upcoming" && new Date(item.start_at).getTime() <= Date.now() ? "live" : item.status;
-  const liveCount = rows.filter((item) => effectiveStatus(item) === "live").length;
-  const upcomingCount = rows.filter((item) => effectiveStatus(item) === "upcoming").length;
+  const { data: activeParticipants } = await supabase
+    .from("tournament_participants")
+    .select("tournament_id")
+    .in("status", ["registered", "confirmed"]);
+  const activePlayerCounts = new Map<string, number>();
+  for (const participant of activeParticipants ?? []) {
+    activePlayerCounts.set(
+      participant.tournament_id,
+      (activePlayerCounts.get(participant.tournament_id) ?? 0) + 1
+    );
+  }
+  const liveCount = rows.filter((item) => item.status === "live").length;
+  const upcomingCount = rows.filter((item) => item.status === "upcoming").length;
 
   return (
     <main className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 xl:px-9">
@@ -87,14 +97,15 @@ export default async function AdminTournamentsPage() {
                     <p className="mt-1 text-[10px] text-white/30 md:hidden">{String(item.category || "br_match").replaceAll("_", " ").toUpperCase()} · {item.mode} · {formatBDT(item.prize_pool)}</p>
                   </div>
                   <div className="hidden text-xs text-white/45 md:col-span-2 md:block">{String(item.category || "br_match").replaceAll("_", " ").toUpperCase()} · {item.mode}</div>
-                  <div className="md:col-span-1"><StatusBadge status={effectiveStatus(item)} /></div>
+                  <div className="md:col-span-1"><StatusBadge status={item.status} /></div>
                   <div className="hidden text-xs font-semibold text-white/65 md:col-span-2 md:block">{formatBDT(item.prize_pool)}</div>
-                  <div className="hidden text-xs text-white/45 md:col-span-1 md:block">{item.slots_filled}/{item.slots}</div>
+                  <div className="hidden text-xs text-white/45 md:col-span-1 md:block">{activePlayerCounts.get(item.id) ?? 0}/{item.slots}</div>
                   <div className="flex items-center justify-end gap-2 md:col-span-2">
                     <Link href={`/admin/tournaments/${item.id}/edit`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 text-xs font-semibold text-white/60 transition hover:border-[#FF5C00]/30 hover:bg-[#FF5C00]/[0.06] hover:text-white">
                       <Pencil className="h-3.5 w-3.5" /> Edit <ArrowUpRight className="h-3 w-3 opacity-40" />
                     </Link>
-                    {effectiveStatus(item) !== "ended" ? <EndTournamentButton id={item.id} title={item.title} /> : null}
+                    <Link href={`/admin/registrations?tournamentId=${item.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-sky-400/20 px-2.5 text-xs font-semibold text-sky-300 transition hover:bg-sky-400/10">Players</Link>
+                    {item.status !== "ended" ? <EndTournamentButton id={item.id} title={item.title} /> : null}
                     <DeleteTournamentButton id={item.id} title={item.title} />
                   </div>
                 </div>

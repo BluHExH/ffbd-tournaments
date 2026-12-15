@@ -40,8 +40,10 @@ const emptyForm: FormValues = {
 
 export function RegistrationAdminClient({
   tournaments,
+  initialTournamentId = "",
 }: {
   tournaments: Tournament[];
+  initialTournamentId?: string;
 }) {
   const [db] = useState(() => createClient());
   const [rows, setRows] = useState<Registration[]>([]);
@@ -53,7 +55,7 @@ export function RegistrationAdminClient({
   const [values, setValues] = useState<FormValues>(emptyForm);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [filterTournament, setFilterTournament] = useState("");
+  const [filterTournament, setFilterTournament] = useState(initialTournamentId);
 
   const load = useCallback(async () => {
     setLoading(true);

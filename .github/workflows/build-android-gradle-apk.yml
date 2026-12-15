@@ -62,6 +62,25 @@ jobs:
         run: |
           node -e "const e=require('./eas.json').build.preview.env; for (const [k,v] of Object.entries(e)) console.log(k+'='+v)" >> "$GITHUB_ENV"
 
+      - name: Set monotonic Android version code
+        working-directory: mobile
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "app.json";
+          const config = JSON.parse(fs.readFileSync(path, "utf8"));
+          const versionCode = Number(process.env.ANDROID_VERSION_CODE);
+          if (!Number.isSafeInteger(versionCode) || versionCode < 1 || versionCode > 2100000000) {
+            throw new Error("Invalid Android versionCode: " + process.env.ANDROID_VERSION_CODE);
+          }
+          config.expo.android ??= {};
+          config.expo.android.versionCode = versionCode;
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + "\\n");
+          console.log("Android versionCode set to " + versionCode);
+          NODE
+
       - name: Generate padded Android launcher icon
         run: |
           python -m pip install --quiet Pillow

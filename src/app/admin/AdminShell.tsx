@@ -26,6 +26,7 @@ import { AdminLogoutButton } from "./AdminLogoutButton";
 const primaryLinks = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
+  { href: "/admin/notifications", label: "Notifications & Reminders", icon: Bell },
 ];
 
 const managementLinks = [
@@ -37,7 +38,6 @@ const managementLinks = [
   { href: "/admin/settings", label: "Website Settings", icon: Settings2 },
   { href: "/admin/homepage-stats", label: "Homepage Stats", icon: Settings2 },
   { href: "/admin/homepage-banners", label: "Homepage Banners", icon: Images },
-  { href: "/admin/notifications", label: "Player Notifications", icon: Bell },
   { href: "/admin/homepage-teams", label: "Homepage Teams", icon: Trophy },
   { href: "/admin/homepage-payouts", label: "Homepage Payouts", icon: CreditCard },
 ];

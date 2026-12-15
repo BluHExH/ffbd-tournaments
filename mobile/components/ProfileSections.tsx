@@ -1,11 +1,10 @@
 import {useCallback,useEffect,useState} from "react";
-import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import {router} from "expo-router";
 import {ActivityIndicator,Alert,Image,Linking,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {TranslatedText as Text} from "@/components/TranslatedText";
-import {Card,Heading,Muted,Subheading,Button} from "@/components/UI";
+import {Card,Heading,Muted,Subheading,Button,CopyButton} from "@/components/UI";
 import {Screen} from "@/components/Screen";
 import {supabase} from "@/lib/supabase";
 import {theme} from "@/lib/theme";
@@ -38,7 +37,7 @@ function decodeBase64ToBytes(value:string):Uint8Array{
 export function PlayerProfileSection(){
  const {t}=useLanguage();
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const [userId,setUserId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");
+ const [userId,setUserId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");const [mfaVisible,setMfaVisible]=useState(false),[mfaCode,setMfaCode]=useState(""),[mfaFactorId,setMfaFactorId]=useState(""),[mfaChallengeId,setMfaChallengeId]=useState(""),[mfaFactorType,setMfaFactorType]=useState<"totp"|"phone">("totp"),[mfaPendingAction,setMfaPendingAction]=useState<"email"|"password"|null>(null);
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   setLoading(true);
@@ -100,17 +99,38 @@ export function PlayerProfileSection(){
   finally{setBusy(false)}
  };
 
+ const beginSensitiveAction=async(action:"email"|"password")=>{
+  if(!supabase)return false;
+  const assurance=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(assurance.error)throw assurance.error;
+  if(assurance.data.currentLevel==="aal2"||assurance.data.nextLevel!=="aal2")return true;
+  const factors=await supabase.auth.mfa.listFactors();
+  if(factors.error)throw factors.error;
+  const factor=factors.data.totp.find(item=>item.status==="verified")??factors.data.phone.find(item=>item.status==="verified");
+  if(!factor)throw new Error("Your account requires MFA, but no verified MFA method is available. Sign in again or contact support.");
+  const challenge=await supabase.auth.mfa.challenge({factorId:factor.id});
+  if(challenge.error)throw challenge.error;
+  setMfaFactorId(factor.id);setMfaChallengeId(challenge.data.id);setMfaFactorType(factor.factor_type==="phone"?"phone":"totp");
+  setMfaPendingAction(action);setMfaCode("");setMfaVisible(true);
+  setNotice(factor.factor_type==="phone"?"A verification code was sent to your registered phone.":"Open your authenticator app and enter its current code.");
+  return false;
+ };
+
  const requestEmailChange=async()=>{
   if(!supabase||busy)return;
   const target=newEmail.trim().toLowerCase();
-  if(!target||!/^\S+@\S+\.\S+$/.test(target)){setError("Enter a valid new email address.");return}
+  if(!target||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)){setError("Enter a valid new email address.");return}
   if(target===email.toLowerCase()){setError("This is already your current email address.");return}
   setError("");setNotice("");setBusy(true);
-  const {error}=await supabase.auth.updateUser({email:target});
-  setBusy(false);
-  if(error){setError(error.message);return}
-  setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
-  setNotice("A verification code has been sent. Check the inbox for "+target+".");
+  try{
+   const ready=await beginSensitiveAction("email");
+   if(!ready)return;
+   const {error}=await supabase.auth.updateUser({email:target});
+   if(error)throw error;
+   setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
+   setNotice("A verification code has been sent. Check the inbox for "+target+".");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to start email change.")}
+  finally{setBusy(false)}
  };
 
  const confirmEmailChange=async()=>{
@@ -141,12 +161,49 @@ export function PlayerProfileSection(){
   if(newPassword.length<8){setError("New password must contain at least 8 characters.");return}
   if(newPassword===currentPassword){setError("Your new password must be different from the current password.");return}
   setError("");setNotice("");setBusy(true);
-  const {error:signInError}=await supabase.auth.signInWithPassword({email,password:currentPassword});
-  if(signInError){setBusy(false);setError("Current password is incorrect.");return}
-  const {error:updateError}=await supabase.auth.updateUser({password:newPassword});
-  setBusy(false);
-  if(updateError){setError(updateError.message);return}
-  setCurrentPassword("");setNewPassword("");setNotice("Password updated successfully.");
+  try{
+   const ready=await beginSensitiveAction("password");
+   if(!ready)return;
+   const {error:updateError}=await supabase.auth.updateUser({password:newPassword,current_password:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
+   if(updateError)throw updateError;
+   setCurrentPassword("");setNewPassword("");setNotice("Password updated successfully.");
+  }catch(cause){setError(cause instanceof Error&&cause.message.includes("current_password")?"Current password is incorrect.":cause instanceof Error?cause.message:"Unable to update password.")}
+  finally{setBusy(false)}
+ };
+
+ const verifyMfaAndContinue=async()=>{
+  if(!supabase||busy||!mfaPendingAction)return;
+  if(!/^\d{6}$/.test(mfaCode.trim())){setError("Enter the 6-digit authenticator code.");return}
+  setError("");setNotice("");setBusy(true);
+  try{
+   const {error:verifyError}=await supabase.auth.mfa.verify({factorId:mfaFactorId,challengeId:mfaChallengeId,code:mfaCode.trim()});
+   if(verifyError)throw verifyError;
+   const action=mfaPendingAction;
+   setMfaVisible(false);setMfaPendingAction(null);setMfaCode("");
+   if(action==="email"){
+    const target=newEmail.trim().toLowerCase();
+    const {error}=await supabase.auth.updateUser({email:target});
+    if(error)throw error;
+    setPendingEmail(target);setEmailCode("");setEmailCodeVisible(true);
+    setNotice("MFA verified. A verification code has been sent to "+target+".");
+   }else{
+    const {error}=await supabase.auth.updateUser({password:newPassword,current_password:currentPassword} as Parameters<typeof supabase.auth.updateUser>[0]);
+    if(error)throw error;
+    setCurrentPassword("");setNewPassword("");setNotice("MFA verified. Password updated successfully.");
+   }
+  }catch(cause){setError(cause instanceof Error?cause.message:"MFA verification failed.")}
+  finally{setBusy(false)}
+ };
+
+ const resendMfaChallenge=async()=>{
+  if(!supabase||!mfaFactorId||busy)return;
+  setError("");setNotice("");setBusy(true);
+  try{
+   const {data,error}=await supabase.auth.mfa.challenge({factorId:mfaFactorId});
+   if(error)throw error;
+   setMfaChallengeId(data.id);setMfaCode("");setNotice(mfaFactorType==="phone"?"A new MFA code was sent.":"Enter the latest code from your authenticator app.");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to start a new MFA challenge.")}
+  finally{setBusy(false)}
  };
 
  return <Screen onRefresh={load}><BackLink/><Muted>PLAYER ACCOUNT</Muted><Heading>My Profile</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<>
@@ -170,6 +227,13 @@ export function PlayerProfileSection(){
     <Button loading={busy} onPress={resendEmailCode}>RESEND CODE</Button>
    </>}
   </Card>
+  {mfaVisible?<Card>
+   <Subheading>Additional security verification</Subheading>
+   <Muted>{mfaFactorType==="phone"?"Enter the 6-digit code sent to your registered phone.":"Enter the current 6-digit code from your authenticator app."}</Muted>
+   <TextInput style={s.input} value={mfaCode} onChangeText={value=>setMfaCode(value.replace(/\D/g,"").slice(0,6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ENTER MFA CODE" placeholderTextColor={theme.muted}/>
+   <Button loading={busy} onPress={verifyMfaAndContinue}>VERIFY & CONTINUE</Button>
+   <Button loading={busy} onPress={resendMfaChallenge}>SEND NEW CODE</Button>
+  </Card>:null}
   <Card>
    <Subheading>Change password</Subheading>
    <TextInput style={s.input} value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry autoCapitalize="none" textContentType="password" placeholder="ENTER YOUR CURRENT PASSWORD" placeholderTextColor={theme.muted}/>
@@ -182,13 +246,12 @@ export function PlayerProfileSection(){
 type MatchRow={id:string;tournament_id:string;display_name:string;team_name:string|null;game_uid:string|null;status:string;created_at:string;tournaments:{title:string;slug:string;status:string;start_at:string}|null};
 export function MyMatchesSection(){
  const {t:translate}=useLanguage();
- const [rows,setRows]=useState<MatchRow[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[rooms,setRooms]=useState<Record<string,{room_id:string|null;room_password:string|null}>>({}),[copiedRoom,setCopiedRoom]=useState<string|null>(null);
+ const [rows,setRows]=useState<MatchRow[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[rooms,setRooms]=useState<Record<string,{room_id:string|null;room_password:string|null}>>({});
  const load=useCallback(async()=>{if(!supabase){setLoading(false);return}const {data:user}=await supabase.auth.getUser();if(!user.user){setError(translate("match.signIn"));setLoading(false);return}const {data,error}=await supabase.from("tournament_participants").select("id,tournament_id,display_name,team_name,game_uid,status,created_at,tournaments(title,slug,status,start_at)").eq("user_id",user.user.id).order("created_at",{ascending:false});if(error)setError(error.message);setRows((data??[]) as unknown as MatchRow[]);setLoading(false)},[translate]);
  useEffect(()=>{void load()},[load]);
  const reveal=async(id:string)=>{if(!supabase)return;setError("");const {data,error}=await supabase.rpc("get_my_tournament_room",{p_tournament_id:id});if(error){setError(error.message);return}const row=Array.isArray(data)?data[0]:data;setRooms(v=>({...v,[id]:row??{room_id:null,room_password:null}}))};
- const copyRoom=async(value:string|null,key:string)=>{if(!value)return;try{await Clipboard.setStringAsync(value);setCopiedRoom(key)}catch{setError("Could not copy room details.")}};
  const now=Date.now();
- return <Screen onRefresh={load}><Muted>{translate("match.center").toUpperCase()}</Muted><Heading>{translate("match.title")}</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=>{const t=row.tournaments;const ended=!!t&&t.status==="ended";const live=!!t&&!ended&&(t.status==="live"||(t.status==="upcoming"&&new Date(t.start_at).getTime()<=now));const upcoming=!!t&&!ended&&t.status==="upcoming"&&new Date(t.start_at).getTime()>now;return <Card key={row.id}><View style={s.between}><Subheading>{t?.title??"Tournament"}</Subheading><Text style={[s.status,{color:statusColor(ended?"ended":live?"live":row.status)}]}>{ended?"ENDED":live?"LIVE":upcoming?"UPCOMING":row.status.toUpperCase()}</Text></View><Muted>{row.display_name}{row.team_name?" · "+row.team_name:""}{row.game_uid?" · UID "+row.game_uid:""}</Muted><Muted>Start: {t?date(t.start_at):"Schedule pending"}</Muted>{t?<Button onPress={()=>void reveal(row.tournament_id)}>{translate("match.viewRoom")}</Button>:null}{rooms[row.tournament_id]?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[row.tournament_id].room_id||"Not published"}</Text>{rooms[row.tournament_id].room_id?<Pressable onPress={()=>void copyRoom(rooms[row.tournament_id].room_id,row.id+":room")}><Text style={{color:theme.accent,fontSize:10,fontWeight:"900"}}>{copiedRoom===row.id+":room"?"COPIED":"COPY ROOM ID"}</Text></Pressable>:null}<Text style={s.roomText}>Password: {rooms[row.tournament_id].room_password||"Not published"}</Text>{rooms[row.tournament_id].room_password?<Pressable onPress={()=>void copyRoom(rooms[row.tournament_id].room_password,row.id+":password")}><Text style={{color:theme.accent,fontSize:10,fontWeight:"900"}}>{copiedRoom===row.id+":password"?"COPIED":"COPY PASSWORD"}</Text></Pressable>:null}</View>:null}</Card>}) : <Card><Muted>{translate("match.empty")}</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+ return <Screen onRefresh={load}><Muted>{translate("match.center").toUpperCase()}</Muted><Heading>{translate("match.title")}</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=>{const t=row.tournaments;const ended=!!t&&t.status==="ended";const live=!!t&&!ended&&(t.status==="live"||(t.status==="upcoming"&&new Date(t.start_at).getTime()<=now));const upcoming=!!t&&!ended&&t.status==="upcoming"&&new Date(t.start_at).getTime()>now;return <Card key={row.id}><View style={s.between}><Subheading>{t?.title??"Tournament"}</Subheading><Text style={[s.status,{color:statusColor(ended?"ended":live?"live":row.status)}]}>{ended?"ENDED":live?"LIVE":upcoming?"UPCOMING":row.status.toUpperCase()}</Text></View><Muted>{row.display_name}{row.team_name?" · "+row.team_name:""}{row.game_uid?" · UID "+row.game_uid:""}</Muted><Muted>Start: {t?date(t.start_at):"Schedule pending"}</Muted>{t?<Button onPress={()=>void reveal(row.tournament_id)}>{translate("match.viewRoom")}</Button>:null}{rooms[row.tournament_id]?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[row.tournament_id].room_id||"Not published"}</Text>{rooms[row.tournament_id].room_id?<CopyButton compact value={rooms[row.tournament_id].room_id ?? ""} label="COPY ROOM ID" copiedLabel="COPIED" onError={()=>setError("Could not copy room details.")}/>:null}<Text style={s.roomText}>Password: {rooms[row.tournament_id].room_password||"Not published"}</Text>{rooms[row.tournament_id].room_password?<CopyButton compact value={rooms[row.tournament_id].room_password ?? ""} label="COPY PASSWORD" copiedLabel="COPIED" onError={()=>setError("Could not copy room details.")}/>:null}</View>:null}</Card>}) : <Card><Muted>{translate("match.empty")}</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
 
 type ResultRow={id:string;participant_name:string;team_name:string|null;rank:number;kills:number;points:number;prize_amount:number;tournaments:{title:string}|null};
@@ -210,7 +273,7 @@ export function TopPlayersSection(){
 
 export function InviteFriendsSection(){
  const {language}=useLanguage();
- const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0),[copied,setCopied]=useState(false);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0);
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   const {data:user}=await supabase.auth.getUser();
@@ -230,8 +293,7 @@ export function InviteFriendsSection(){
   const message=language==="bn"?"BANGLAR TOURNAMENTS-এ যোগ দিয়ে Free Fire টুর্নামেন্ট খেলুন!\nরেফারেল কোড: "+code+"\nঅ্যাপ খুলুন: banglartournaments://register?ref="+code+"\nডাউনলোড: https://ffbd-tournaments.vercel.app/download":"Join BANGLAR TOURNAMENTS and play Free Fire tournaments!\nReferral Code: "+code+"\nOpen app: banglartournaments://register?ref="+code+"\nDownload: https://ffbd-tournaments.vercel.app/download";
   await Share.share({message});
  };
- const copy=async()=>{if(!code)return;await Clipboard.setStringAsync(code);setCopied(true)};
- return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>{language==="bn"?"আপনার রেফারেল কোড":"Your Referral Code"}</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><Button onPress={()=>void copy()}>{copied?"COPIED":"COPY CODE"}</Button></View><Button onPress={()=>void invite()}>{language==="bn"?"ইনভাইট লিংক শেয়ার করুন":"SHARE INVITE LINK"}</Button></Card><Card><Muted>{language==="bn"?"রেফারেল থেকে পাওয়া পুরস্কার আপনার মোট ওয়ালেট ব্যালেন্সে যোগ হবে। এই টাকা সরাসরি তোলা যাবে না; টুর্নামেন্টে ব্যবহার করে জিতলে জেতার টাকা হিসেবে উত্তোলন করা যাবে।":"Referral rewards are included in your total wallet balance. They cannot be withdrawn directly; spend them on a tournament and win to make the resulting winnings withdrawable."}</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+ return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>{language==="bn"?"আপনার রেফারেল কোড":"Your Referral Code"}</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><CopyButton value={code} label="COPY CODE" copiedLabel="COPIED"/></View><Button onPress={()=>void invite()}>{language==="bn"?"ইনভাইট লিংক শেয়ার করুন":"SHARE INVITE LINK"}</Button></Card><Card><Muted>{language==="bn"?"রেফারেল থেকে পাওয়া পুরস্কার আপনার মোট ওয়ালেট ব্যালেন্সে যোগ হবে। এই টাকা সরাসরি তোলা যাবে না; টুর্নামেন্টে ব্যবহার করে জিতলে জেতার টাকা হিসেবে উত্তোলন করা যাবে।":"Referral rewards are included in your total wallet balance. They cannot be withdrawn directly; spend them on a tournament and win to make the resulting winnings withdrawable."}</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
 
 
@@ -306,7 +368,7 @@ export function AddMoneySection(){
  };
  return <Screen onRefresh={load}><BackLink/><Muted>{language==="bn"?"ওয়ালেটে টাকা যোগ করুন":"WALLET TOP-UP"}</Muted><Heading>{language==="bn"?"Add Money":"Add Money"}</Heading>
   <Card><Subheading>{language==="bn"?"পেমেন্ট পদ্ধতি নির্বাচন করুন":"Choose payment method"}</Subheading><WalletMethodPicker value={method} onChange={setMethod}/>
-   <View style={s.room}><Text style={s.roomText}>{language==="bn"?"এই নম্বরে টাকা পাঠান":"SEND MONEY TO"} · {method}</Text><View style={s.between}><Text selectable style={s.roomText}>{accounts[method]||"Admin has not configured this number yet."}</Text>{accounts[method]?<Button onPress={()=>void Clipboard.setStringAsync(accounts[method])}>COPY</Button>:null}</View></View>
+   <View style={s.room}><Text style={s.roomText}>{language==="bn"?"এই নম্বরে টাকা পাঠান":"SEND MONEY TO"} · {method}</Text><View style={s.between}><Text selectable style={s.roomText}>{accounts[method]||"Admin has not configured this number yet."}</Text>{accounts[method]?<CopyButton value={accounts[method]} label="COPY" copiedLabel="COPIED"/>:null}</View></View>
    <TextInput style={s.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Amount (BDT)" placeholderTextColor={theme.muted}/>
    <TextInput style={s.input} value={sender} onChangeText={setSender} keyboardType="phone-pad" placeholder="Your sender number" placeholderTextColor={theme.muted}/>
    <TextInput style={s.input} value={reference} onChangeText={setReference} autoCapitalize="characters" placeholder="Transaction ID" placeholderTextColor={theme.muted}/>

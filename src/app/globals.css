@@ -307,3 +307,25 @@ textarea {
     max-width: 100%;
   }
 }
+
+
+/* Responsive control sizing: allow button labels to wrap on narrow screens. */
+@media (max-width: 640px) {
+  .btn {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .btn > svg { flex: 0 0 auto; }
+
+  .flex > .btn { min-width: 0; }
+
+  .card-dark .btn { flex: 1 1 auto; }
+
+  .grid > *,
+  .flex > * { min-width: 0; }
+}

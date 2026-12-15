@@ -165,7 +165,7 @@ export function PlayerProfileSection(){
    <TextInput style={s.input} value={newEmail} onChangeText={setNewEmail} editable={!emailCodeVisible} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" placeholder={t("auth.newEmailPlaceholder")} placeholderTextColor={theme.muted}/>
    {!emailCodeVisible?<Button loading={busy} onPress={requestEmailChange}>SEND VERIFICATION CODE</Button>:<>
     <Muted>Enter the 6-digit code sent to {pendingEmail}</Muted>
-    <TextInput style={s.input} value={emailCode} onChangeText={value=>setEmailCode(value.replace(/\\D/g,"").slice(0,6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ENTER CONFIRMATION CODE" placeholderTextColor={theme.muted}/>
+    <TextInput style={s.input} value={emailCode} onChangeText={value=>setEmailCode(value.replace(/\D/g,"").slice(0,6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ENTER CONFIRMATION CODE" placeholderTextColor={theme.muted}/>
     <Button loading={busy} onPress={confirmEmailChange}>CONFIRM CODE & UPDATE EMAIL</Button>
     <Button loading={busy} onPress={resendEmailCode}>RESEND CODE</Button>
    </>}

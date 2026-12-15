@@ -105,6 +105,18 @@ export function TournamentForm({
       if (key === "title" && mode === "create") {
         next.slug = slugify(String(value));
       }
+      // Reopening an ended tournament by moving its start time into the
+      // future should also restore Upcoming status, otherwise every client
+      // correctly keeps registration closed for an "ended" tournament.
+      if (
+        key === "startAt" &&
+        mode === "edit" &&
+        initial?.status === "ended" &&
+        prev.status === "ended" &&
+        new Date(String(value)).getTime() > Date.now()
+      ) {
+        next.status = "upcoming";
+      }
       return next;
     });
   }
@@ -260,6 +272,11 @@ export function TournamentForm({
             <select value={form.status} onChange={(e) => update("status", e.target.value as TournamentStatus)} className={inputCls}>
               {STATUSES.map((s) => (<option key={s} value={s}>{s}</option>))}
             </select>
+            {initial?.status === "ended" ? (
+              <p className="mt-1 text-xs text-amber-300">
+                Moving the start time to a future date automatically reopens this tournament as Upcoming.
+              </p>
+            ) : null}
           </Field>
         </div>
         <div className="grid sm:grid-cols-2 gap-4">

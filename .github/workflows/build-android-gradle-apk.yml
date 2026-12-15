@@ -320,4 +320,4 @@ jobs:
           prerelease: true
           make_latest: false
           files: mobile/artifacts/${{ env.APK_NAME }}
-
+# Rebuild requested after latest mobile account-security and keyboard fixes.

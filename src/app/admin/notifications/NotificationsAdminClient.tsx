@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Bell, Loader2, Send } from "lucide-react";
 
-type Player = { user_id: string; username: string };\ntype Tournament = { id: string; uid: string; title: string; category: string; status: string };
+type Player = { user_id: string; username: string };
+type Tournament = { id: string; uid: string; title: string; category: string; status: string };
 
 type SendResult = {
   savedFor: number;
@@ -15,7 +16,9 @@ type SendResult = {
 
 export function NotificationsAdminClient() {
   const [db] = useState(() => createClient());
-  const [players, setPlayers] = useState<Player[]>([]);\n  const [tournaments, setTournaments] = useState<Tournament[]>([]);\n  const [tournamentId, setTournamentId] = useState("");
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [tournamentId, setTournamentId] = useState("");
   const [recipient, setRecipient] = useState("all");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [title, setTitle] = useState("");
@@ -29,14 +32,15 @@ export function NotificationsAdminClient() {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const { data, error: loadError } = await db
-        .from("player_profiles")
-        .select("user_id,username")
-        .order("username")
-        .limit(1000);
+      const [{ data, error: loadError }, { data: tournamentRows, error: tournamentError }] = await Promise.all([
+        db.from("player_profiles").select("user_id,username").order("username").limit(1000),
+        db.from("tournaments").select("id,uid,title,category,status").is("deleted_at", null).order("start_at", { ascending: true }).limit(1000),
+      ]);
       if (!active) return;
       if (loadError) setError(loadError.message);
+      if (tournamentError) setError(tournamentError.message);
       setPlayers((data ?? []) as Player[]);
+      setTournaments((tournamentRows ?? []) as Tournament[]);
       setLoading(false);
     };
     void load();
@@ -55,7 +59,12 @@ export function NotificationsAdminClient() {
       return;
     }
 
-    if (recipient === "tournament" && !tournamentId) {\n      setError("Select a tournament first.");\n      return;\n    }\n\n    if (recipient === "selected" && selectedRecipients.length === 0) {
+    if (recipient === "tournament" && !tournamentId) {
+      setError("Select a tournament first.");
+      return;
+    }
+
+    if (recipient === "selected" && selectedRecipients.length === 0) {
       setError("Select at least one player.");
       return;
     }
@@ -85,6 +94,7 @@ export function NotificationsAdminClient() {
         {
           body: {
             recipient: recipient === "selected" ? selectedRecipients : recipient,
+            tournamentId: recipient === "tournament" ? tournamentId : undefined,
             title: title.trim(),
             message: message.trim(),
             notificationType: kind,
@@ -204,7 +214,8 @@ export function NotificationsAdminClient() {
             onChange={(e) => setRecipient(e.target.value)}
             className={input}
           >
-            <option value="all">All registered accounts</option>\n            <option value="tournament">Players booked in a tournament</option>
+            <option value="all">All registered accounts</option>
+            <option value="tournament">Players booked in a tournament</option>
             <option value="selected">Selected players</option>
             {players.map((p) => (
               <option key={p.user_id} value={p.user_id}>
@@ -214,7 +225,37 @@ export function NotificationsAdminClient() {
           </select>
         </label>
 
-        {recipient === "tournament" && (\n          <label className="block">\n            <span className="mb-2 block text-xs font-semibold text-white/60">Select tournament</span>\n            <select value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input} required>\n              <option value="">Choose tournament (e.g. #002)</option>\n              {tournaments.map((tournament) => (\n                <option key={tournament.id} value={tournament.id}>\n                  {tournament.uid} — {tournament.title} ({tournament.category.replaceAll("_", " ")})\n                </option>\n              ))}\n            </select>\n            <span className="mt-1 block text-[11px] text-white/35">Only players with an active booking in this tournament will receive this notification.</span>\n          </label>\n        )}\n\n        {recipient === "selected" && (
+        {recipient === "tournament" && (
+          <label className="block">
+            <span className="mb-2 block text-xs font-semibold text-white/60">Select tournament</span>
+            <select value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input} required>
+              <option value="">Choose tournament (e.g. #002)</option>
+              {tournaments.map((tournament) => (
+                <option key={tournament.id} value={tournament.id}>
+                  {tournament.uid} — {tournament.title} ({tournament.category.replaceAll("_", " ")})
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-[11px] text-white/35">Only players with an active booking in this tournament will receive this notification.</span>
+          </label>
+        )}
+
+        {recipient === "tournament" && (
+          <label className="block">
+            <span className="mb-2 block text-xs font-semibold text-white/60">Select tournament</span>
+            <select value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input} required>
+              <option value="">Choose tournament (e.g. #002)</option>
+              {tournaments.map((tournament) => (
+                <option key={tournament.id} value={tournament.id}>
+                  {tournament.uid} — {tournament.title} ({tournament.category.replaceAll("_", " ")})
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-[11px] text-white/35">Only players with an active booking in this tournament will receive this notification.</span>
+          </label>
+        )}
+
+        {recipient === "selected" && (
           <label className="block">
             <span className="mb-2 block text-xs font-semibold text-white/60">
               Select players ({selectedRecipients.length} selected)

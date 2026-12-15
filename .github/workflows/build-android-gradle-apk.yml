@@ -132,10 +132,14 @@ jobs:
           path = Path("android/settings.gradle")
           text = path.read_text()
 
-          # Java 17 is installed explicitly in CI; Foojay auto-resolution is unnecessary.
-          # Its resolver pulls Gson from Maven Central and can fail under CI rate limits.
-          text, removed = re.subn(
-              r'^\\s*id\\s*\\(?[\"\']org\\.gradle\\.toolchains\\.foojay-resolver-convention[\"\']\\)?\\s*version\\s*\\(?[\"\']0\\.5\\.0[\"\']\\)?\\s*;?\\s*
+          # Java 17 is installed explicitly in CI, so Foojay toolchain auto-resolution is unnecessary.
+          lines = [
+              line for line in text.splitlines()
+              if "org.gradle.toolchains.foojay-resolver-convention" not in line
+          ]
+          text = "\n".join(lines) + "\n"
+
+          match = re.search(r"pluginManagement\\s*\\{", text)
           if not match:
               raise SystemExit("Generated settings.gradle has no pluginManagement block")
 
@@ -165,11 +169,12 @@ jobs:
               "maven-central.storage-download.googleapis.com",
               "maven.aliyun.com/repository/central",
           )
-
-          lines = [line for line in plugin_block.splitlines()
-                   if not any(host in line for host in mirror_hosts)]
-          plugin_block = "\n".join(lines)
-          repositories = re.search(r"repositories\s*\{", plugin_block)
+          plugin_lines = [
+              line for line in plugin_block.splitlines()
+              if not any(host in line for host in mirror_hosts)
+          ]
+          plugin_block = "\n".join(plugin_lines)
+          repositories = re.search(r"repositories\\s*\\{", plugin_block)
 
           if repositories:
               insert_at = repositories.end()
@@ -192,9 +197,6 @@ jobs:
           if "gradlePluginPortal()" not in final_text[match.start():]:
               raise SystemExit("Gradle Plugin Portal repository was not preserved")
           print("Configured Maven Central mirrors before Gradle Plugin Portal.")
-          for line in final_text.splitlines():
-              if any(host in line for host in mirror_hosts) or "gradlePluginPortal()" in line:
-                  print(line.strip())
           PY
 
       - name: Verify Maven mirrors serve the blocked Gson dependency
@@ -310,183 +312,4 @@ jobs:
           prerelease: true
           make_latest: false
           files: mobile/artifacts/${{ env.APK_NAME }}
-,
-              '', text, flags=re.MULTILINE
-          )
-          print(f\"Removed {removed} optional Foojay resolver declaration(s).\")
 
-          match = re.search(r"pluginManagement\s*\{", text)
-          if not match:
-              raise SystemExit("Generated settings.gradle has no pluginManagement block")
-
-          depth = 1
-          index = match.end()
-          block_end = None
-          while index < len(text):
-              if text[index] == "{":
-                  depth += 1
-              elif text[index] == "}":
-                  depth -= 1
-                  if depth == 0:
-                      block_end = index
-                      break
-              index += 1
-          if block_end is None:
-              raise SystemExit("Could not find the end of pluginManagement block")
-
-          plugin_block = text[match.end():block_end]
-          mirrors = """
-                  maven { url "https://maven-central-eu.storage-download.googleapis.com/maven2/" }
-                  maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
-                  maven { url "https://maven.aliyun.com/repository/central" }
-          """
-          mirror_hosts = (
-              "maven-central-eu.storage-download.googleapis.com",
-              "maven-central.storage-download.googleapis.com",
-              "maven.aliyun.com/repository/central",
-          )
-
-          lines = [line for line in plugin_block.splitlines()
-                   if not any(host in line for host in mirror_hosts)]
-          plugin_block = "\n".join(lines)
-          repositories = re.search(r"repositories\s*\{", plugin_block)
-
-          if repositories:
-              insert_at = repositories.end()
-              plugin_block = plugin_block[:insert_at] + "\n" + mirrors + plugin_block[insert_at:]
-          else:
-              plugin_block += """
-              repositories {
-          """ + mirrors + """
-                  gradlePluginPortal()
-              }
-          """
-
-          text = text[:match.end()] + plugin_block + text[block_end:]
-          path.write_text(text)
-
-          final_text = path.read_text()
-          for host in mirror_hosts:
-              if host not in final_text:
-                  raise SystemExit("Mirror missing from generated settings.gradle: " + host)
-          if "gradlePluginPortal()" not in final_text[match.start():]:
-              raise SystemExit("Gradle Plugin Portal repository was not preserved")
-          print("Configured Maven Central mirrors before Gradle Plugin Portal.")
-          for line in final_text.splitlines():
-              if any(host in line for host in mirror_hosts) or "gradlePluginPortal()" in line:
-                  print(line.strip())
-          PY
-
-      - name: Verify Maven mirrors serve the blocked Gson dependency
-        working-directory: mobile
-        run: |
-          set -euo pipefail
-          artifact="com/google/code/gson/gson/2.9.1/gson-2.9.1.pom"
-          reachable=0
-          for base in "https://maven-central-eu.storage-download.googleapis.com/maven2" "https://maven-central.storage-download.googleapis.com/maven2" "https://maven.aliyun.com/repository/central"; do
-            if curl --fail --silent --show-error --location --retry 2 --retry-all-errors "$base/$artifact" -o /dev/null; then
-              echo "Gson dependency reachable: $base"
-              reachable=1
-            else
-              echo "::warning::Mirror unavailable: $base"
-            fi
-          done
-          if [ "$reachable" -ne 1 ]; then
-            echo "::error::No configured Maven mirror can serve gson:2.9.1."
-            exit 1
-          fi
-
-      - name: Configure release signing
-        working-directory: mobile
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-
-          path = Path("android/app/build.gradle")
-          text = path.read_text()
-          if "signingConfigs {" not in text or "buildTypes {" not in text:
-              raise SystemExit("Unexpected Expo-generated Gradle layout; refusing to create an incorrectly signed APK.")
-
-          signing = """
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
-                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-                  }
-              }
-
-          """
-          text = text.replace("    buildTypes {", signing + "    buildTypes {", 1)
-          build_types = text.find("    buildTypes {")
-          if build_types < 0:
-              raise SystemExit("Could not locate buildTypes in generated Gradle file.")
-          before, after = text[:build_types], text[build_types:]
-          release_start = after.find("release {")
-          debug_signing = after.find("signingConfig signingConfigs.debug", release_start)
-          if release_start < 0 or debug_signing < 0:
-              raise SystemExit("Could not configure release signing in generated Gradle file; refusing an unsigned/debug-signed release.")
-          after = after[:debug_signing] + "signingConfig signingConfigs.release" + after[debug_signing + len("signingConfig signingConfigs.debug"):]
-          text = before + after
-          path.write_text(text)
-          PY
-
-      - name: Build release APK
-        working-directory: mobile/android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          chmod +x gradlew
-          for attempt in 1 2 3; do
-            echo "Gradle build attempt ${attempt}/3"
-            if ./gradlew --no-daemon :app:assembleRelease; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 30))
-              echo "Gradle dependency/build request failed; retrying in ${delay}s."
-              sleep "$delay"
-            fi
-          done
-          echo "Gradle build failed after 3 attempts."
-          exit 1
-
-      - name: Verify APK signature and package
-        working-directory: mobile
-        run: |
-          set -euo pipefail
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
-          test -x "$APKSIGNER"
-          "$APKSIGNER" verify --verbose "$APK"
-          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
-          test -x "$AAPT"
-          PACKAGE_ID="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
-          if [ "$PACKAGE_ID" != "com.banglartournaments.app" ]; then
-            echo "::error::Unexpected APK package ID: $PACKAGE_ID"
-            exit 1
-          fi
-          echo "Verified Android package ID: $PACKAGE_ID"
-          mkdir -p artifacts
-          APK_NAME="BANGLAR-TOURNAMENTS-APK-${APK_SERIAL}.apk"
-          cp "$APK" "artifacts/$APK_NAME"
-          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
-          ls -lh "artifacts/$APK_NAME"
-
-      - name: Publish APK to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-gradle-apk-${{ env.APK_SERIAL }}
-          name: "Android Gradle APK build #${{ env.APK_SERIAL }}"
-          prerelease: true
-          make_latest: false
-          files: mobile/artifacts/${{ env.APK_NAME }}

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Bell, Loader2, Send } from "lucide-react";
 
-type Player = { user_id: string; username: string };
+type Player = { user_id: string; username: string };\ntype Tournament = { id: string; uid: string; title: string; category: string; status: string };
 
 type SendResult = {
   savedFor: number;
@@ -15,7 +15,7 @@ type SendResult = {
 
 export function NotificationsAdminClient() {
   const [db] = useState(() => createClient());
-  const [players, setPlayers] = useState<Player[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);\n  const [tournaments, setTournaments] = useState<Tournament[]>([]);\n  const [tournamentId, setTournamentId] = useState("");
   const [recipient, setRecipient] = useState("all");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [title, setTitle] = useState("");
@@ -55,7 +55,7 @@ export function NotificationsAdminClient() {
       return;
     }
 
-    if (recipient === "selected" && selectedRecipients.length === 0) {
+    if (recipient === "tournament" && !tournamentId) {\n      setError("Select a tournament first.");\n      return;\n    }\n\n    if (recipient === "selected" && selectedRecipients.length === 0) {
       setError("Select at least one player.");
       return;
     }
@@ -168,7 +168,7 @@ export function NotificationsAdminClient() {
         >
           <p className="font-bold">Notification request completed</p>
           <p className="mt-2">
-            In-app saved for {notice.savedFor} accounts · {notice.pushTokens}{" "}
+            In-app saved for {notice.savedFor} booked players · {notice.pushTokens}{" "}
             registered devices · {notice.acceptedByPushService} accepted by Expo
             Push Service · {notice.failedPushes} push errors.
           </p>
@@ -204,7 +204,7 @@ export function NotificationsAdminClient() {
             onChange={(e) => setRecipient(e.target.value)}
             className={input}
           >
-            <option value="all">All registered accounts</option>
+            <option value="all">All registered accounts</option>\n            <option value="tournament">Players booked in a tournament</option>
             <option value="selected">Selected players</option>
             {players.map((p) => (
               <option key={p.user_id} value={p.user_id}>
@@ -214,7 +214,7 @@ export function NotificationsAdminClient() {
           </select>
         </label>
 
-        {recipient === "selected" && (
+        {recipient === "tournament" && (\n          <label className="block">\n            <span className="mb-2 block text-xs font-semibold text-white/60">Select tournament</span>\n            <select value={tournamentId} onChange={(e) => setTournamentId(e.target.value)} className={input} required>\n              <option value="">Choose tournament (e.g. #002)</option>\n              {tournaments.map((tournament) => (\n                <option key={tournament.id} value={tournament.id}>\n                  {tournament.uid} — {tournament.title} ({tournament.category.replaceAll("_", " ")})\n                </option>\n              ))}\n            </select>\n            <span className="mt-1 block text-[11px] text-white/35">Only players with an active booking in this tournament will receive this notification.</span>\n          </label>\n        )}\n\n        {recipient === "selected" && (
           <label className="block">
             <span className="mb-2 block text-xs font-semibold text-white/60">
               Select players ({selectedRecipients.length} selected)

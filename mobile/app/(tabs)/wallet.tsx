@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
-import {ActivityIndicator} from "react-native";
+import {ActivityIndicator,Pressable,View} from "react-native";
+import {router} from "expo-router";
 import {Button,Card,Heading,Muted} from "@/components/UI";
 import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Screen} from "@/components/Screen";
@@ -31,6 +32,10 @@ export default function Wallet(){
    {loading?<ActivityIndicator/>:<Heading>{money(balance)}</Heading>}
    <Button onPress={()=>void load()} disabled={loading}>{language==="bn"?"রিফ্রেশ":"REFRESH"}</Button>
   </Card>
+  <View style={{flexDirection:"row",gap:10}}>
+   <Pressable onPress={()=>router.push("/profile/add-money" as never)} style={{flex:1,minHeight:48,alignItems:"center",justifyContent:"center",borderRadius:12,backgroundColor:"#FF5C00",paddingHorizontal:10}}><Text style={{color:"#fff",fontWeight:"900"}}>{language==="bn"?"Add Money":"ADD MONEY"}</Text></Pressable>
+   <Pressable onPress={()=>router.push("/profile/withdraw" as never)} style={{flex:1,minHeight:48,alignItems:"center",justifyContent:"center",borderRadius:12,borderWidth:1,borderColor:"#FF5C00",paddingHorizontal:10}}><Text style={{color:"#FF8A45",fontWeight:"900"}}>{language==="bn"?"Withdraw":"WITHDRAW"}</Text></Pressable>
+  </View>
   {error?<Text style={{color:"#FCA5A5"}}>{error}</Text>:null}
  </Screen>;
 }

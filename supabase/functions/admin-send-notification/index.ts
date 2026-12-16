@@ -128,10 +128,25 @@ Deno.serve(async (request: Request) => {
       if (typeof tournamentId !== "string" || !/^[0-9a-f-]{36}$/i.test(tournamentId)) {
         return json({ error: "Select a valid tournament" }, 400);
       }
-      const { data: tournament, error: tournamentError } = await service
-        .from("tournaments").select("id,uid,title").eq("id", tournamentId).maybeSingle();
-      if (tournamentError) return json({ error: "Unable to verify tournament" }, 503);
-      if (!tournament) return json({ error: "Tournament not found" }, 404);
+      // Verify the selected tournament with the caller's authenticated admin
+      // client. The admin UI loads this same row through that client; using the
+      // service client here caused false verification failures when the project's
+      // server-side key configuration differed from the browser API key.
+      const { data: tournament, error: tournamentError } = await userClient
+        .from("tournaments")
+        .select("id,uid,title")
+        .eq("id", tournamentId)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (tournamentError) {
+        console.error("Tournament notification verification failed", {
+          code: tournamentError.code,
+          message: tournamentError.message,
+          details: tournamentError.details,
+        });
+        return json({ error: "Unable to verify tournament: " + tournamentError.message }, 503);
+      }
+      if (!tournament) return json({ error: "Tournament not found or no longer available" }, 404);
 
       const bookedUsers = new Set<string>();
       let offset = 0;

@@ -26,7 +26,7 @@ type Audit = {
 const money = (paisa: number) => "৳" + (Number(paisa || 0) / 100).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 
-export function PlayerAccountControls() {
+export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
   const [db] = useState(() => createClient());
   const [search, setSearch] = useState("");
   const [players, setPlayers] = useState<Player[]>([]);
@@ -46,7 +46,7 @@ export function PlayerAccountControls() {
     setSelected(player);
     setError("");
     const [wallet, history] = await Promise.all([
-      db.from("wallet_accounts").select("referral_balance_paisa").eq("user_id", player.user_id).maybeSingle(),
+      mode === "referral" ? db.from("wallet_accounts").select("referral_balance_paisa").eq("user_id", player.user_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       db.from("player_account_audit").select("*").eq("player_user_id", player.user_id).order("created_at", { ascending: false }).limit(20),
     ]);
     if (wallet.error || history.error) {
@@ -55,7 +55,7 @@ export function PlayerAccountControls() {
     }
     setReferralBalance(Number(wallet.data?.referral_balance_paisa ?? 0));
     setAudit((history.data ?? []) as Audit[]);
-  }, [db]);
+  }, [db, mode]);
 
   const searchPlayers = useCallback(async () => {
     const query = search.trim();
@@ -161,9 +161,9 @@ export function PlayerAccountControls() {
     <section className="space-y-5 rounded-2xl border border-[#FF7130]/20 bg-[#121C2E] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF7130]">Player security & finance</p>
-          <h2 className="font-heading text-xl font-bold text-white">Referral Balance & Account Control</h2>
-          <p className="mt-1 text-sm text-white/45">Search a player to adjust non-withdrawable referral funds or suspend account access.</p>
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF7130]">{mode === "referral" ? "Referral management" : "Player security"}</p>
+          <h2 className="font-heading text-xl font-bold text-white">{mode === "referral" ? "Player Referral Balance" : "Player Ban / Unban"}</h2>
+          <p className="mt-1 text-sm text-white/45">{mode === "referral" ? "Search a player to review and adjust non-withdrawable referral funds." : "Search a player to temporarily or permanently suspend or restore account access."}</p>
         </div>
         <ShieldCheck className="h-6 w-6 text-[#FF7130]" />
       </div>
@@ -184,16 +184,16 @@ export function PlayerAccountControls() {
           <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05]"><UserRound className="h-5 w-5 text-white/60" /></div><div className="min-w-0"><h3 className="truncate text-base font-bold text-white">{selected.username}</h3><p className="break-all text-[10px] text-white/35">{selected.user_id}</p></div></div>
           <button onClick={() => void loadSelected(selected)} disabled={busy} className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-white/60"><RefreshCw className="h-3.5 w-3.5" />Refresh</button>
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0B1221]/70 p-4">
+        <div className="grid gap-4">
+          {mode === "referral" && <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0B1221]/70 p-4">
             <div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-[#FF9A66]" /><h3 className="text-sm font-bold text-white">Referral Balance Control</h3></div>
             <p className="text-2xl font-black text-white">{money(referralBalance)}</p>
             <p className="text-xs text-white/40">This balance can be used for tournament entry only. It is not withdrawable.</p>
             <input value={amount} onChange={(event) => setAmount(event.target.value)} type="number" step="0.01" placeholder="Adjustment amount (e.g. 10 or -5)" className="h-10 w-full rounded-lg border border-white/10 bg-[#121C2E] px-3 text-sm text-white outline-none placeholder:text-white/25" />
             <textarea value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} rows={2} placeholder="Reason for adding or deducting referral balance" className="w-full rounded-lg border border-white/10 bg-[#121C2E] px-3 py-2 text-sm text-white outline-none placeholder:text-white/25" />
             <button onClick={() => void adjustReferral()} disabled={busy} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#FF5C00] px-3 text-sm font-bold text-white disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Apply Referral Adjustment</button>
-          </div>
-          <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0B1221]/70 p-4">
+          </div>}
+          {mode === "ban" && <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0B1221]/70 p-4">
             <div className="flex items-center gap-2"><Ban className="h-4 w-4 text-red-300" /><h3 className="text-sm font-bold text-white">Ban / Unban Player</h3></div>
             <div className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${isCurrentlyBanned ? "bg-red-400/10 text-red-300" : "bg-emerald-400/10 text-emerald-300"}`}>{isCurrentlyBanned ? "BANNED" : selected.account_status === "banned" ? "BAN EXPIRED" : "ACTIVE"}</span>{selected.account_status === "banned" && <span className="text-[10px] text-white/35">{banExpiry}</span>}</div>
             {isCurrentlyBanned ? <>
@@ -205,7 +205,7 @@ export function PlayerAccountControls() {
               <button onClick={() => void changeBan(true)} disabled={busy} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-red-500/15 px-3 text-sm font-bold text-red-300 disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}Ban Player</button>
             </>}
             <p className="text-[10px] leading-relaxed text-white/35">Ban blocks new sign-ins and player actions. Existing access tokens may remain valid until expiry, but protected database actions are denied immediately.</p>
-          </div>
+          </div>}
         </div>
         <div className="overflow-hidden rounded-xl border border-white/[0.08]">
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3"><h3 className="text-sm font-bold text-white">Player Account Audit History</h3><span className="text-[10px] text-white/35">{audit.length} records</span></div>

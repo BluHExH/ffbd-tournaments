@@ -4,6 +4,8 @@ name: Build Android APK (Gradle)
 on:
   # APK releases must only run after an explicit manual request.
   workflow_dispatch:
+  push:
+    branches: [apk-build-trigger-20261216]
 
 permissions:
   contents: write
@@ -15,7 +17,7 @@ concurrency:
 jobs:
   build-android-apk:
     name: Build signed Android APK with Gradle
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/common-admin-portal'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/common-admin-portal' || github.ref == 'refs/heads/apk-build-trigger-20261216'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository

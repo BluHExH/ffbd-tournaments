@@ -6,6 +6,7 @@ import { BRAND } from "@/lib/brand";
 import {
   FacebookIcon,
   TelegramIcon,
+  WhatsAppIcon,
 } from "@/components/SocialIcons";
 
 export default function Footer() {
@@ -23,6 +24,12 @@ export default function Footer() {
       href: BRAND.social.telegram,
       label: "Telegram",
       color: "hover:text-[#26A5E4] hover:border-[#26A5E4]/50 hover:bg-[#26A5E4]/10",
+    },
+    {
+      icon: WhatsAppIcon,
+      href: BRAND.social.whatsapp,
+      label: "WhatsApp",
+      color: "hover:text-[#25D366] hover:border-[#25D366]/50 hover:bg-[#25D366]/10",
     },
   ];
 
@@ -106,6 +113,16 @@ export default function Footer() {
                   className="hover:text-[#FF5C00] transition-colors"
                 >
                   Facebook Page
+                </a>
+              </li>
+              <li>
+                <a
+                  href={BRAND.social.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#25D366] transition-colors"
+                >
+                  WhatsApp Group
                 </a>
               </li>
             </ul>

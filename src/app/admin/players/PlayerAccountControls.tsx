@@ -156,8 +156,6 @@ export function PlayerAccountControls() {
     setNotice(banned ? "Player account banned. Sign-in and player actions are blocked." : "Player account unbanned.");
     setBanReason("");
     await searchPlayers();
-    const refreshed = players.find((player) => player.user_id === selected.user_id);
-    if (refreshed) await loadSelected(refreshed);
   }
 
   const isCurrentlyBanned = selected?.account_status === "banned" &&

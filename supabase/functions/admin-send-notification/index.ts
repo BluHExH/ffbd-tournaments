@@ -151,14 +151,29 @@ Deno.serve(async (request: Request) => {
       const bookedUsers = new Set<string>();
       let offset = 0;
       while (true) {
-        const { data: participants, error: participantError } = await service
+        // Read bookings with the authenticated AAL2 admin session. The
+        // tournament_participants_admin_aal2_read RLS policy explicitly grants
+        // this access to verified admins, avoiding dependence on a separately
+        // configured service-role/secret key for recipient discovery.
+        const { data: participants, error: participantError } = await userClient
           .from("tournament_participants")
           .select("user_id")
           .eq("tournament_id", tournamentId)
           .in("status", ["registered", "confirmed"])
           .not("user_id", "is", null)
           .range(offset, offset + 999);
-        if (participantError) return json({ error: "Unable to load booked players for this tournament" }, 503);
+        if (participantError) {
+          console.error("Unable to load booked tournament players", {
+            code: participantError.code,
+            message: participantError.message,
+            details: participantError.details,
+            hint: participantError.hint,
+            tournamentId,
+          });
+          return json({
+            error: "Unable to load booked players for this tournament: " + participantError.message,
+          }, 503);
+        }
         for (const participant of participants ?? []) {
           if (participant.user_id) bookedUsers.add(participant.user_id);
         }

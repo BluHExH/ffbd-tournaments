@@ -2,6 +2,14 @@
 -- The new player still receives their welcome reward immediately after signup.
 BEGIN;
 
+UPDATE public.website_settings
+SET description = CASE key
+  WHEN 'referral_inviter_reward_bdt' THEN 'Non-withdrawable BDT reward credited to the inviter after the referred player completes their first approved wallet deposit.'
+  WHEN 'referral_referred_reward_bdt' THEN 'Non-withdrawable BDT welcome reward credited to the referred player after successful signup.'
+  ELSE description
+END
+WHERE key IN ('referral_inviter_reward_bdt', 'referral_referred_reward_bdt');
+
 CREATE OR REPLACE FUNCTION public.create_player_profile_for_new_user()
 RETURNS trigger
 LANGUAGE plpgsql

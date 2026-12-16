@@ -21,6 +21,24 @@ function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+async function setAuthBan(userId: string, banDuration: string): Promise<{ ok: boolean; status: number; message?: string }> {
+  // Use the Auth Admin REST endpoint directly. The supabase-js admin wrapper
+  // can load Node process polyfills that trigger Deno.core.runMicrotasks
+  // runtime errors in the hosted Edge Runtime during shutdown.
+  const response = await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+    method: "PUT",
+    headers: {
+      apikey: secretKey,
+      Authorization: `Bearer ${secretKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ ban_duration: banDuration }),
+  });
+  if (response.ok) return { ok: true, status: response.status };
+  const message = (await response.text()).slice(0, 500);
+  return { ok: false, status: response.status, message };
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -80,12 +98,16 @@ Deno.serve(async (request: Request) => {
       });
       if (dbError) return json({ error: dbError.message }, 400);
 
-      const { error: authError } = await service.auth.admin.updateUserById(body.userId, {
-        ban_duration: selected.auth,
-      });
-      if (authError) {
-        console.error("Player DB ban was saved but Supabase Auth ban failed", { code: authError.status, message: authError.message });
-        return json({ error: "Database ban is active, but Supabase sign-in restriction could not be applied. Retry the ban action or check Auth service configuration." }, 503);
+      const authResult = await setAuthBan(body.userId, selected.auth);
+      if (!authResult.ok) {
+        console.error("Player DB ban was saved but Supabase Auth ban failed", {
+          status: authResult.status,
+          message: authResult.message,
+        });
+        return json({
+          error: "Database ban is active, but Supabase sign-in restriction could not be applied. Retry the ban action.",
+          authStatus: authResult.status,
+        }, 503);
       }
       return json({ success: true, status: "banned", banUntil, authBanApplied: true });
     }
@@ -95,10 +117,16 @@ Deno.serve(async (request: Request) => {
         p_user_id: body.userId, p_banned: false, p_reason: "Admin restored account access", p_ban_until: null,
       });
       if (dbError) return json({ error: dbError.message }, 400);
-      const { error: authError } = await service.auth.admin.updateUserById(body.userId, { ban_duration: "none" });
-      if (authError) {
-        console.error("Player DB unban was saved but Supabase Auth unban failed", { code: authError.status, message: authError.message });
-        return json({ error: "Database access is restored, but Supabase Auth still has a ban. Retry Unban to finish restoring sign-in." }, 503);
+      const authResult = await setAuthBan(body.userId, "none");
+      if (!authResult.ok) {
+        console.error("Player DB unban was saved but Supabase Auth unban failed", {
+          status: authResult.status,
+          message: authResult.message,
+        });
+        return json({
+          error: "Database access is restored, but Supabase Auth still has a ban. Retry Unban to finish restoring sign-in.",
+          authStatus: authResult.status,
+        }, 503);
       }
       return json({ success: true, status: "active", authBanApplied: true });
     }

@@ -54,19 +54,24 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.player_profiles AS profile
-    WHERE profile.user_id = p_user_id
-      AND (
-        profile.account_status = 'active'
-        OR (
-          profile.account_status = 'banned'
-          AND profile.ban_until IS NOT NULL
-          AND profile.ban_until <= now()
+  SELECT CASE
+    WHEN p_user_id IS NULL
+      OR (p_user_id IS DISTINCT FROM auth.uid() AND NOT public.is_admin_aal2())
+    THEN false
+    ELSE EXISTS (
+      SELECT 1
+      FROM public.player_profiles AS profile
+      WHERE profile.user_id = p_user_id
+        AND (
+          profile.account_status = 'active'
+          OR (
+            profile.account_status = 'banned'
+            AND profile.ban_until IS NOT NULL
+            AND profile.ban_until <= now()
+          )
         )
-      )
-  );
+    )
+  END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.is_player_account_active(uuid) FROM PUBLIC, anon;

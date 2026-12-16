@@ -124,13 +124,15 @@ DECLARE
   v_table text;
 BEGIN
   FOREACH v_table IN ARRAY ARRAY[
+    'player_profiles',
     'wallet_accounts',
     'wallet_transactions',
     'wallet_deposit_requests',
     'wallet_withdrawal_requests',
     'tournament_participants',
     'tournament_payments',
-    'player_push_tokens'
+    'player_push_tokens',
+    'user_presence'
   ]
   LOOP
     EXECUTE format('DROP TRIGGER IF EXISTS guard_banned_player_write ON public.%I', v_table);
@@ -541,6 +543,23 @@ BEGIN
   VALUES (v_user_id, p_token, p_platform, now())
   ON CONFLICT (expo_push_token) DO UPDATE
     SET user_id = EXCLUDED.user_id, platform = EXCLUDED.platform, updated_at = now();
+END;
+$function$;
+
+
+CREATE OR REPLACE FUNCTION public.touch_my_presence(p_platform text DEFAULT 'unknown')
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE v_user_id uuid := auth.uid();
+BEGIN
+  IF v_user_id IS NULL THEN RETURN; END IF;
+  PERFORM public.assert_current_player_account_active();
+  INSERT INTO public.user_presence(user_id,last_seen_at,platform)
+  VALUES (v_user_id,now(),CASE WHEN p_platform IN ('android','ios','web') THEN p_platform ELSE 'unknown' END)
+  ON CONFLICT (user_id) DO UPDATE SET last_seen_at = now(), platform = EXCLUDED.platform;
 END;
 $function$;
 

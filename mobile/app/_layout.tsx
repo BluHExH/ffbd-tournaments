@@ -254,7 +254,7 @@ function AuthGate({ children }: PropsWithChildren) {
       return;
     }
     let active = true;
-    const validateSession = async (session: Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]) => {
+    const validateSession = async (session: { user: { id: string } } | null) => {
       if (!active) return;
       if (!session) {
         setHasSession(false);

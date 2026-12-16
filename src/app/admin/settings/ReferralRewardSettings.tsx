@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw, Save } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -15,7 +15,7 @@ export function ReferralRewardSettings() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     const { data, error: loadError } = await db.from("website_settings")
@@ -28,9 +28,9 @@ export function ReferralRewardSettings() {
       setReferred(String(values.referral_referred_reward_bdt ?? DEFAULTS.referral_referred_reward_bdt));
     }
     setLoading(false);
-  }
+  }, [db]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   async function save() {
     const inviterAmount = Number(inviter);

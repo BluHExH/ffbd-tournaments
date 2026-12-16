@@ -47,7 +47,7 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
     setError("");
     const [wallet, history] = await Promise.all([
       mode === "referral" ? db.from("wallet_accounts").select("referral_balance_paisa").eq("user_id", player.user_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-      db.from("player_account_audit").select("*").eq("player_user_id", player.user_id).order("created_at", { ascending: false }).limit(20),
+      db.from("player_account_audit").select("*").eq("player_user_id", player.user_id).in("action_type", mode === "referral" ? ["referral_credit", "referral_debit"] : ["ban", "unban"]).order("created_at", { ascending: false }).limit(20),
     ]);
     if (wallet.error || history.error) {
       setError(wallet.error?.message || history.error?.message || "Unable to load player controls.");

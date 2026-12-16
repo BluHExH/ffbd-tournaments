@@ -44,12 +44,12 @@ export function ReferralRewardSettings() {
     setError("");
     setNotice("");
     const { error: saveError } = await db.from("website_settings").upsert([
-      { key: "referral_inviter_reward_bdt", value: String(inviterAmount), description: "BDT reward credited to the inviter for each successful referred signup. Non-withdrawable." },
-      { key: "referral_referred_reward_bdt", value: String(referredAmount), description: "BDT welcome reward credited to the newly referred player after a successful signup. Non-withdrawable." },
+      { key: "referral_inviter_reward_bdt", value: String(inviterAmount), description: "Non-withdrawable BDT reward credited to the inviter after the referred player completes their first approved wallet deposit." },
+      { key: "referral_referred_reward_bdt", value: String(referredAmount), description: "Non-withdrawable BDT welcome reward credited to the referred player after successful signup." },
     ], { onConflict: "key" });
     setSaving(false);
     if (saveError) setError(saveError.message);
-    else setNotice("Referral rewards updated. These amounts apply to future successful referred signups only.");
+    else setNotice("Referral rewards updated. New referred players receive their reward at signup; inviters receive theirs after the first approved deposit.");
   }
 
   const input = "mt-2 w-full rounded-xl border border-white/10 bg-[#0B1221] px-4 py-3 text-lg font-bold text-white outline-none focus:border-[#FF7130]";
@@ -69,17 +69,17 @@ export function ReferralRewardSettings() {
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <label className="block rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
           <span className="text-sm font-semibold text-white">Inviter reward</span>
-          <span className="mt-1 block text-xs text-white/40">Amount paid to the existing user who shared the code.</span>
+          <span className="mt-1 block text-xs text-white/40">Paid once only, after the referred player completes their first approved wallet deposit. Pending or rejected deposits do not qualify.</span>
           <input className={input} type="number" min="0" max="100000" step="0.01" value={inviter} onChange={(e) => setInviter(e.target.value)} disabled={loading || saving}/>
         </label>
         <label className="block rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
           <span className="text-sm font-semibold text-white">New referred player reward</span>
-          <span className="mt-1 block text-xs text-white/40">Welcome reward paid to the new account that used a valid referral code.</span>
+          <span className="mt-1 block text-xs text-white/40">Welcome reward paid immediately to the new account after using a valid referral code at signup.</span>
           <input className={input} type="number" min="0" max="100000" step="0.01" value={referred} onChange={(e) => setReferred(e.target.value)} disabled={loading || saving}/>
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-white/40">Referral rewards are non-withdrawable. Changes affect new signups only; existing rewards are not recalculated.</p>
+        <p className="text-xs text-white/40">Both rewards are non-withdrawable. Changes apply to new referred signups only; existing referral rewards are not recalculated.</p>
         <button type="button" onClick={() => void save()} disabled={loading || saving} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#FF5C00] px-5 text-sm font-bold text-white disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>} Save Referral Rewards</button>
       </div>
     </div>

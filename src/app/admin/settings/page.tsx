@@ -1,5 +1,3 @@
-"use client";
-
 import { requireAdmin } from "@/lib/admin/auth";
 import { AdminDataManager } from "../AdminDataManager";
 import { ReferralRewardSettings } from "./ReferralRewardSettings";

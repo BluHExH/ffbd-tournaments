@@ -113,6 +113,9 @@ export function NotificationsAdminClient() {
         } catch {
           /* ignore */
         }
+        if (/Unable to verify tournament/i.test(detail)) {
+          detail = "The selected tournament could not be verified by the notification service. Refresh the page and select it again. If this continues, contact support with the tournament UID.";
+        }
         if (/Failed to send|not found|404|FunctionsFetchError/i.test(detail)) {
           detail +=
             " — Deploy Edge Function admin-send-notification in Supabase and set the service role / secret key for the function.";

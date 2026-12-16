@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Ban, CheckCircle2, Clock3, Loader2, RefreshCw, Search, ShieldCheck, UserRound, Wallet } from "lucide-react";
+import { Ban, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, UserRound, Wallet } from "lucide-react";
 
 type Player = {
   user_id: string;
@@ -24,13 +24,7 @@ type Audit = {
   metadata: Record<string, unknown>;
 };
 const money = (paisa: number) => "৳" + (Number(paisa || 0) / 100).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const durations = [
-  { value: "1h", label: "1 hour" },
-  { value: "24h", label: "24 hours" },
-  { value: "7d", label: "7 days" },
-  { value: "30d", label: "30 days" },
-  { value: "permanent", label: "Permanent" },
-];
+
 
 export function PlayerAccountControls() {
   const [db] = useState(() => createClient());
@@ -95,11 +89,12 @@ export function PlayerAccountControls() {
     setLoading(false);
   }, [db, loadSelected, search]);
 
+  const selectedUserId = selected?.user_id;
   useEffect(() => {
-    if (!selected) return;
-    const current = players.find((player) => player.user_id === selected.user_id);
+    if (!selectedUserId) return;
+    const current = players.find((player) => player.user_id === selectedUserId);
     if (current) setSelected(current);
-  }, [players, selected?.user_id]);
+  }, [players, selectedUserId]);
 
   async function adjustReferral() {
     if (!selected) return;

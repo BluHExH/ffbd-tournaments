@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.admin-send-notification]
 verify_jwt = true
+
+[functions.admin-manage-player-account]
+verify_jwt = true

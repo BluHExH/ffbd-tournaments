@@ -16,6 +16,8 @@ import {
   Swords,
   Settings2,
   ShieldCheck,
+  Gift,
+  UserX,
   Menu,
   X,
   ExternalLink,
@@ -31,6 +33,8 @@ const primaryLinks = [
 const managementLinks = [
   { href: "/admin/registrations", label: "Players & Registrations", icon: Users },
   { href: "/admin/players", label: "Player Accounts", icon: Users },
+  { href: "/admin/referrals", label: "Referral Control", icon: Gift },
+  { href: "/admin/player-bans", label: "Ban / Unban Players", icon: UserX },
   { href: "/admin/payments", label: "Tournament Payments", icon: CreditCard },
   { href: "/admin/wallet", label: "Player Wallet", icon: WalletCards },
   { href: "/admin/matches", label: "Matches & Results", icon: Swords },

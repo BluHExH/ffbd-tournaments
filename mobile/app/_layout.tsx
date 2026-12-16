@@ -249,7 +249,8 @@ function AuthGate({ children }: PropsWithChildren) {
   }, [router, segments]);
 
   useEffect(() => {
-    if (!supabase) {
+    const db = supabase;
+    if (!db) {
       setHasSession(false);
       return;
     }
@@ -263,7 +264,7 @@ function AuthGate({ children }: PropsWithChildren) {
 
       // Check the authoritative account status whenever a session is restored,
       // signed in, refreshed, or the app returns to the foreground.
-      const { data: profile, error } = await supabase
+      const { data: profile, error } = await db
         .from("player_profiles")
         .select("account_status,ban_until")
         .eq("user_id", session.user.id)
@@ -273,7 +274,7 @@ function AuthGate({ children }: PropsWithChildren) {
       const stillBanned = !error && profile?.account_status === "banned" &&
         (!profile.ban_until || new Date(profile.ban_until).getTime() > Date.now());
       if (stillBanned) {
-        await supabase.auth.signOut({ scope: "local" });
+        await db.auth.signOut({ scope: "local" });
         if (!active) return;
         setHasSession(false);
         Alert.alert(
@@ -289,12 +290,12 @@ function AuthGate({ children }: PropsWithChildren) {
     };
 
     const refreshSessionStatus = async () => {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await db.auth.getSession();
       await validateSession(data.session);
     };
 
     void refreshSessionStatus();
-    const { data: listener } = supabase.auth.onAuthStateChange(
+    const { data: listener } = db.auth.onAuthStateChange(
       (_event, session) => {
         // Defer Supabase reads until after the auth callback releases its lock.
         setTimeout(() => { void validateSession(session); }, 0);

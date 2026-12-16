@@ -6,6 +6,7 @@ import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Linking,
   StyleSheet,
@@ -253,17 +254,59 @@ function AuthGate({ children }: PropsWithChildren) {
       return;
     }
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) setHasSession(Boolean(data.session));
-    });
+    const validateSession = async (session: Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]) => {
+      if (!active) return;
+      if (!session) {
+        setHasSession(false);
+        return;
+      }
+
+      // Check the authoritative account status whenever a session is restored,
+      // signed in, refreshed, or the app returns to the foreground.
+      const { data: profile, error } = await supabase
+        .from("player_profiles")
+        .select("account_status,ban_until")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (!active) return;
+      const stillBanned = !error && profile?.account_status === "banned" &&
+        (!profile.ban_until || new Date(profile.ban_until).getTime() > Date.now());
+      if (stillBanned) {
+        await supabase.auth.signOut({ scope: "local" });
+        if (!active) return;
+        setHasSession(false);
+        Alert.alert(
+          "Account suspended",
+          "Your account has been suspended by the tournament administration. Please contact support for assistance."
+        );
+        return;
+      }
+
+      // If the status lookup is temporarily unavailable, keep the existing
+      // session; database-side guards still deny all protected player actions.
+      setHasSession(true);
+    };
+
+    const refreshSessionStatus = async () => {
+      const { data } = await supabase.auth.getSession();
+      await validateSession(data.session);
+    };
+
+    void refreshSessionStatus();
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        if (active) setHasSession(Boolean(session));
+        // Defer Supabase reads until after the auth callback releases its lock.
+        setTimeout(() => { void validateSession(session); }, 0);
       }
     );
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshSessionStatus();
+    });
     return () => {
       active = false;
       listener.subscription.unsubscribe();
+      appState.remove();
     };
   }, []);
 

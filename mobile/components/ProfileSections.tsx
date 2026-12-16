@@ -219,15 +219,20 @@ export function TopPlayersSection(){
 export function InviteFriendsSection(){
  const {language}=useLanguage();
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[code,setCode]=useState(""),[count,setCount]=useState(0);
+ const [inviterReward,setInviterReward]=useState(10),[referredReward,setReferredReward]=useState(5);
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   const {data:user}=await supabase.auth.getUser();
   if(!user.user){setError("Sign in to invite friends.");setLoading(false);return}
-  const [profile,rewards]=await Promise.all([
+  const [profile,rewards,settings]=await Promise.all([
    supabase.from("player_profiles").select("referral_code").eq("user_id",user.user.id).maybeSingle(),
-   supabase.from("referral_rewards").select("id",{count:"exact",head:true}).eq("inviter_user_id",user.user.id)
+   supabase.from("referral_rewards").select("id",{count:"exact",head:true}).eq("inviter_user_id",user.user.id),
+   supabase.from("website_settings").select("key,value").in("key",["referral_inviter_reward_bdt","referral_referred_reward_bdt"])
   ]);
-  if(profile.error||rewards.error)setError(profile.error?.message||rewards.error?.message||"Unable to load referral details.");
+  if(profile.error||rewards.error||settings.error)setError(profile.error?.message||rewards.error?.message||settings.error?.message||"Unable to load referral details.");
+  const configured=Object.fromEntries((settings.data??[]).map((row:{key:string;value:string})=>[row.key,Number(row.value)]));
+  setInviterReward(Number.isFinite(configured.referral_inviter_reward_bdt)?configured.referral_inviter_reward_bdt:10);
+  setReferredReward(Number.isFinite(configured.referral_referred_reward_bdt)?configured.referral_referred_reward_bdt:5);
   setCode(profile.data?.referral_code??"");
   setCount(rewards.count??0);
   setLoading(false);
@@ -235,12 +240,11 @@ export function InviteFriendsSection(){
  useEffect(()=>{void load()},[load]);
  const invite=async()=>{
   if(!code)return;
-  const message=language==="bn"?"BANGLAR TOURNAMENTS-এ যোগ দিয়ে Free Fire টুর্নামেন্ট খেলুন!\nরেফারেল কোড: "+code+"\nঅ্যাপ খুলুন: banglartournaments://register?ref="+code+"\nডাউনলোড: https://ffbd-tournaments.vercel.app/download":"Join BANGLAR TOURNAMENTS and play Free Fire tournaments!\nReferral Code: "+code+"\nOpen app: banglartournaments://register?ref="+code+"\nDownload: https://ffbd-tournaments.vercel.app/download";
+  const message=language==="bn"?"BANGLAR TOURNAMENTS-এ যোগ দিয়ে Free Fire টুর্নামেন্ট খেলুন!\\nরেফারেল কোড: "+code+"\\nঅ্যাপ খুলুন: banglartournaments://register?ref="+code+"\\nডাউনলোড: https://ffbd-tournaments.vercel.app/download":"Join BANGLAR TOURNAMENTS and play Free Fire tournaments!\\nReferral Code: "+code+"\\nOpen app: banglartournaments://register?ref="+code+"\\nDownload: https://ffbd-tournaments.vercel.app/download";
   await Share.share({message});
  };
- return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>{language==="bn"?"আপনার রেফারেল কোড":"Your Referral Code"}</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><CopyButton value={code} label="COPY CODE" copiedLabel="COPIED"/></View><Button onPress={()=>void invite()}>{language==="bn"?"ইনভাইট লিংক শেয়ার করুন":"SHARE INVITE LINK"}</Button></Card><Card><Muted>{language==="bn"?"রেফারেল থেকে পাওয়া পুরস্কার আপনার মোট ওয়ালেট ব্যালেন্সে যোগ হবে। এই টাকা সরাসরি তোলা যাবে না; টুর্নামেন্টে ব্যবহার করে জিতলে জেতার টাকা হিসেবে উত্তোলন করা যাবে।":"Referral rewards are included in your total wallet balance. They cannot be withdrawn directly; spend them on a tournament and win to make the resulting winnings withdrawable."}</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+ return <Screen onRefresh={load}><BackLink/><Muted>COMMUNITY REWARDS</Muted><Heading>Invite Friends</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<><Card><Muted>SUCCESSFUL INVITES</Muted><Heading>{count}</Heading><Muted>Every eligible friend is counted once after account creation.</Muted></Card><Card><Subheading>{language==="bn"?"আপনার রেফারেল কোড":"Your Referral Code"}</Subheading><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Text selectable style={{color:"#fff",fontSize:22,fontWeight:"900",letterSpacing:2,flex:1}}>{code||"Generating..."}</Text><CopyButton value={code} label="COPY CODE" copiedLabel="COPIED"/></View><Button onPress={()=>void invite()}>{language==="bn"?"ইনভাইট লিংক শেয়ার করুন":"SHARE INVITE LINK"}</Button></Card><Card><Subheading>{language==="bn"?"রেফারেল পুরস্কার":"Referral Rewards"}</Subheading><View style={s.between}><Text style={s.historyTitle}>{language==="bn"?"আপনার বন্ধু ইনভাইট করলে আপনি পাবেন":"You receive for inviting a friend"}</Text><Text style={s.prize}>৳{inviterReward}</Text></View><View style={s.between}><Text style={s.historyTitle}>{language==="bn"?"আপনার কোড ব্যবহার করে নতুন অ্যাকাউন্ট খুললে বন্ধু পাবে":"Your referred friend receives"}</Text><Text style={s.prize}>৳{referredReward}</Text></View><Muted>{language==="bn"?"সফল রেফারেল সাইনআপের পর দুজনের রেফারেল ব্যালেন্সে পুরস্কার যোগ হবে। এই টাকা সরাসরি Withdraw করা যাবে না; Tournament Entry Fee-তে ব্যবহার করা যাবে।":"After a successful signup with your code, both rewards are credited to the referral balance. Referral funds cannot be withdrawn directly; they can be used for tournament entry fees."}</Muted></Card></>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
-
 
 type WalletRequestRow={id:string;amount_paisa:number;payment_method:string;status:string;created_at:string};
 type WalletMethod="bKash"|"Nagad"|"Rocket";

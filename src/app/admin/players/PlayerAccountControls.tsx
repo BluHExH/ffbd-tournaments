@@ -14,6 +14,7 @@ type Player = {
 };
 type Audit = {
   id: string;
+  admin_user_id: string;
   action_type: string;
   amount_paisa: number | null;
   previous_referral_balance_paisa: number | null;
@@ -215,7 +216,7 @@ export function PlayerAccountControls() {
         </div>
         <div className="overflow-hidden rounded-xl border border-white/[0.08]">
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3"><h3 className="text-sm font-bold text-white">Player Account Audit History</h3><span className="text-[10px] text-white/35">{audit.length} records</span></div>
-          {!audit.length ? <p className="p-5 text-center text-xs text-white/35">No account adjustments or ban history yet.</p> : <div className="divide-y divide-white/[0.06]">{audit.map((entry) => <div key={entry.id} className="flex flex-wrap items-start justify-between gap-3 p-3"><div className="min-w-0"><p className="text-xs font-bold text-white">{entry.action_type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-white/45">{entry.reason}</p><p className="mt-1 text-[10px] text-white/30">{new Date(entry.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</p></div><div className="text-right text-xs text-white/55">{entry.amount_paisa ? <><p className={entry.amount_paisa > 0 ? "text-emerald-300" : "text-red-300"}>{entry.amount_paisa > 0 ? "+" : ""}{money(entry.amount_paisa)}</p><p className="mt-1 text-[10px] text-white/30">{money(Number(entry.previous_referral_balance_paisa || 0))} → {money(Number(entry.new_referral_balance_paisa || 0))}</p></> : entry.metadata?.ban_until ? <p>Until {new Date(String(entry.metadata.ban_until)).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</p> : null}</div></div>)}</div>}
+          {!audit.length ? <p className="p-5 text-center text-xs text-white/35">No account adjustments or ban history yet.</p> : <div className="divide-y divide-white/[0.06]">{audit.map((entry) => <div key={entry.id} className="flex flex-wrap items-start justify-between gap-3 p-3"><div className="min-w-0"><p className="text-xs font-bold text-white">{entry.action_type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-white/45">{entry.reason}</p><p className="mt-1 text-[10px] text-white/30">{new Date(entry.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} · Admin {entry.admin_user_id.slice(0, 8)}</p></div><div className="text-right text-xs text-white/55">{entry.amount_paisa ? <><p className={entry.amount_paisa > 0 ? "text-emerald-300" : "text-red-300"}>{entry.amount_paisa > 0 ? "+" : ""}{money(entry.amount_paisa)}</p><p className="mt-1 text-[10px] text-white/30">{money(Number(entry.previous_referral_balance_paisa || 0))} → {money(Number(entry.new_referral_balance_paisa || 0))}</p></> : entry.metadata?.ban_until ? <p>Until {new Date(String(entry.metadata.ban_until)).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</p> : null}</div></div>)}</div>}
         </div>
       </div>}
       {busy && <p className="flex items-center gap-2 text-xs text-white/40"><Loader2 className="h-3.5 w-3.5 animate-spin" />Saving secure account changes…</p>}

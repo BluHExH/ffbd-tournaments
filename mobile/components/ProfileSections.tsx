@@ -37,7 +37,7 @@ function decodeBase64ToBytes(value:string):Uint8Array{
 export function PlayerProfileSection(){
  const {t}=useLanguage();
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const [userId,setUserId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");
+ const [userId,setUserId]=useState("");const [publicPlayerId,setPublicPlayerId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   setLoading(true);
@@ -45,11 +45,11 @@ export function PlayerProfileSection(){
   if(error||!data.user){setError("Please sign in to edit your profile.");setLoading(false);return}
   setUserId(data.user.id);setEmail(data.user.email??"");setNewEmail(data.user.email??"");
   const [profile,privateProfile]=await Promise.all([
-   supabase.from("player_profiles").select("username,game_uid,avatar_url").eq("user_id",data.user.id).maybeSingle(),
+   supabase.from("player_profiles").select("username,game_uid,avatar_url,public_player_id").eq("user_id",data.user.id).maybeSingle(),
    supabase.from("player_private_profiles").select("phone_number").eq("user_id",data.user.id).maybeSingle()
   ]);
   if(profile.error||privateProfile.error)setError(profile.error?.message||privateProfile.error?.message||"Unable to load profile.");
-  setUsername(profile.data?.username??"");setGameUid(profile.data?.game_uid??"");setAvatarUrl(profile.data?.avatar_url??"");setPhone(privateProfile.data?.phone_number??"");setLoading(false);
+  setPublicPlayerId(profile.data?.public_player_id!=null?String(profile.data.public_player_id).padStart(8,"0"):"");setUsername(profile.data?.username??"");setGameUid(profile.data?.game_uid??"");setAvatarUrl(profile.data?.avatar_url??"");setPhone(privateProfile.data?.phone_number??"");setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
 
@@ -160,7 +160,7 @@ export function PlayerProfileSection(){
 
 return <Screen onRefresh={load}><BackLink/><Muted>PLAYER ACCOUNT</Muted><Heading>My Profile</Heading>{loading?<ActivityIndicator color={theme.accent}/>:<>
   <Card>
-   <Subheading>Personal details</Subheading><Muted>Signed in as {email}</Muted>
+   <Subheading>Personal details</Subheading><Muted>Signed in as {email}</Muted><Muted>PLAYER ID: {publicPlayerId||"Loading…"}</Muted>
    <TextInput style={s.input} value={username} onChangeText={setUsername} placeholder={t("profile.usernamePlaceholder")} placeholderTextColor={theme.muted}/>
    <TextInput style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t("profile.phonePlaceholder")} placeholderTextColor={theme.muted}/>
    <TextInput style={s.input} value={gameUid} onChangeText={setGameUid} placeholder={t("profile.uidPlaceholder")} placeholderTextColor={theme.muted}/>
@@ -388,7 +388,7 @@ export function WithdrawSection(){
   <Card><Muted>{language==="bn"?"উত্তোলনযোগ্য জেতার টাকা":"AVAILABLE TO WITHDRAW"}</Muted><Heading>{loading?"…":money(available)}</Heading><Muted>{language==="bn"?"জমা বা রেফারেল টাকা তোলা যাবে না। টুর্নামেন্টে জিতে পাওয়া টাকা থেকেই উত্তোলন করা যাবে।":"Deposits and referral rewards cannot be withdrawn. Only verified tournament winnings are withdrawable."}</Muted></Card>
   <Card><Subheading>{language==="bn"?"উইথড্র অনুরোধ":"WITHDRAWAL REQUEST"}</Subheading><WalletMethodPicker value={method} onChange={setMethod}/>
    <TextInput style={s.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Amount (minimum ৳100)" placeholderTextColor={theme.muted}/>
-   <TextInput style={s.input} value={recipient} onChangeText={setRecipient} keyboardType="phone-pad" placeholder="bKash / Nagad / Rocket number" placeholderTextColor={theme.muted}/>
+   <TextInput style={s.input} value={recipient} onChangeText={setRecipient} keyboardType="phone-pad" placeholder={`Enter your ${method} number`} placeholderTextColor={theme.muted}/>
    <Button loading={busy} disabled={available<10000} onPress={()=>void submit()}>{language==="bn"?"উইথড্র অনুরোধ পাঠান":"REQUEST WITHDRAWAL"}</Button>
   </Card>
   {error?<Text style={s.error}>{error}</Text>:null}{notice?<Text style={s.success}>{notice}</Text>:null}
@@ -452,6 +452,10 @@ export function RulesSection(){
  const [rules,setRules]=useState(language==="bn"?defaultBn:defaultEn);
  useEffect(()=>{let active=true;const load=async()=>{if(!supabase)return;const key=language==="bn"?"platform_rules_bn":"platform_rules";const {data}=await supabase.from("website_settings").select("value").eq("key",key).maybeSingle();if(active)setRules(data?.value||(language==="bn"?defaultBn:defaultEn))};void load();return()=>{active=false}},[language]);
  return <Screen><Muted>{language==="bn"?"ন্যায্য খেলাই প্রথম":"FAIR PLAY FIRST"}</Muted><Heading>{language==="bn"?"সব নিয়ম":"All Rules"}</Heading><Card>{rules.split(/\n+/).filter(Boolean).map((rule,i)=><Text key={i} style={s.rule}>{i+1}. {rule}</Text>)}</Card></Screen>;
+}
+
+export function SupportSection(){
+ return <Screen><BackLink/><Muted>HELP & COMMUNITY</Muted><Heading>Support</Heading><Card><Subheading>Need help?</Subheading><Muted>Contact the BANGLAR TOURNAMENTS team through any of our official channels.</Muted><Button onPress={()=>void Linking.openURL(BRAND.social.facebook)}>OPEN FACEBOOK</Button><Button onPress={()=>void Linking.openURL(BRAND.social.telegram)}>CONTACT ON TELEGRAM</Button><Button onPress={()=>void Linking.openURL(BRAND.social.whatsapp)}>JOIN WHATSAPP SUPPORT</Button></Card></Screen>;
 }
 
 export function DeveloperSection(){

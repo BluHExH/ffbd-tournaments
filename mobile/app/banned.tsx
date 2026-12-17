@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 import { TranslatedText as Text } from "@/components/TranslatedText";
 import { theme } from "@/lib/theme";
+import { supabase } from "@/lib/supabase";
 
 type BanNotice = { reason?: string; banUntil?: string | null; savedAt?: string };
 
@@ -19,6 +20,7 @@ function formatRemaining(milliseconds: number) {
 }
 
 export default function BannedScreen() {
+  const [creatingAccount, setCreatingAccount] = useState(false);
   const [notice, setNotice] = useState<BanNotice | null>(null);
   const [now, setNow] = useState(Date.now());
   const [loading, setLoading] = useState(true);
@@ -67,8 +69,22 @@ export default function BannedScreen() {
           <Text style={styles.timer}>{expiry === null ? "PERMANENT" : expired ? "00h 00m 00s" : formatRemaining(remaining ?? 0)}</Text>
           {expiry !== null && <Text style={styles.until}>Ends: {new Date(expiry).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} (Bangladesh time)</Text>}
         </View>
-        <Pressable style={styles.primary} onPress={() => router.replace("/register")}>
-          <Text style={styles.primaryText}>CREATE NEW ACCOUNT</Text>
+        <Pressable
+          style={styles.primary}
+          disabled={creatingAccount}
+          onPress={async () => {
+            if (creatingAccount) return;
+            setCreatingAccount(true);
+            try {
+              await supabase?.auth.signOut({ scope: "local" });
+              await SecureStore.deleteItemAsync("player_ban_notice").catch(() => {});
+              router.replace("/register");
+            } finally {
+              setCreatingAccount(false);
+            }
+          }}
+        >
+          <Text style={styles.primaryText}>{creatingAccount ? "PLEASE WAIT…" : "CREATE NEW ACCOUNT"}</Text>
         </Pressable>
         <Pressable style={styles.secondary} onPress={() => router.replace("/login")}>
           <Text style={styles.secondaryText}>TRY SIGNING IN</Text>

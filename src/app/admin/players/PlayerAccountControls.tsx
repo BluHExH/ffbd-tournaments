@@ -141,7 +141,7 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
   async function changeBan(banned: boolean) {
     if (!selected) return;
     if (selected.user_id === currentUserId) {
-      setError("You cannot ban or unban your own administrator account. Search for another player's ID.");
+      setError("You cannot ban or unban your own administrator account. Search for another player&apos;s ID.");
       return;
     }
     if (banned && banReason.trim().length < 5) {

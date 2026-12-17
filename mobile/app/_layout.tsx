@@ -275,7 +275,11 @@ function AuthGate({ children }: PropsWithChildren) {
         .maybeSingle();
 
       if (!active) return;
-      const stillBanned = !error && profile?.account_status === "banned" &&
+      // Never treat a failed profile request as an unban. Keep the current gate
+      // state and let the foreground poll retry when connectivity returns.
+      if (error) return;
+
+      const stillBanned = profile?.account_status === "banned" &&
         (!profile.ban_until || new Date(profile.ban_until).getTime() > Date.now());
       if (stillBanned) {
         const notice = {
@@ -287,7 +291,8 @@ function AuthGate({ children }: PropsWithChildren) {
         if (!active) return;
         setIsBanned(true);
         setHasSession(false);
-        await db.auth.signOut({ scope: "local" });
+        // Keep the authenticated session while the ban screen is shown.
+        // This allows an admin unban to restore the same account automatically.
         return;
       }
 

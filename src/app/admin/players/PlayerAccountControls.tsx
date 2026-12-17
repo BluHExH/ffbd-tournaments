@@ -6,6 +6,7 @@ import { Ban, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, UserRound, 
 
 type Player = {
   user_id: string;
+  public_player_id: number;
   username: string;
   game_uid: string | null;
   account_status: "active" | "banned";
@@ -65,12 +66,16 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
     }
     setLoading(true); setError(""); setNotice("");
     const pattern = "%" + query.replace(/[,%()]/g, "") + "%";
+    const selectFields = "user_id,public_player_id,username,game_uid,account_status,ban_reason,ban_until";
     const requests = [
-      db.from("player_profiles").select("user_id,username,game_uid,account_status,ban_reason,ban_until").ilike("username", pattern).limit(20),
-      db.from("player_profiles").select("user_id,username,game_uid,account_status,ban_reason,ban_until").ilike("game_uid", pattern).limit(20),
+      db.from("player_profiles").select(selectFields).ilike("username", pattern).limit(20),
+      db.from("player_profiles").select(selectFields).ilike("game_uid", pattern).limit(20),
     ];
+    if (/^\d{8}$/.test(query)) {
+      requests.push(db.from("player_profiles").select(selectFields).eq("public_player_id", Number(query)).limit(1));
+    }
     if (/^[0-9a-f-]{36}$/i.test(query)) {
-      requests.push(db.from("player_profiles").select("user_id,username,game_uid,account_status,ban_reason,ban_until").eq("user_id", query).limit(1));
+      requests.push(db.from("player_profiles").select(selectFields).eq("user_id", query).limit(1));
     }
     const results = await Promise.all(requests);
     const failed = results.find((result) => result.error);
@@ -168,12 +173,12 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
         <ShieldCheck className="h-6 w-6 text-[#FF7130]" />
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void searchPlayers(); }} placeholder="Search username, Free Fire UID or account UUID" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0B1221] px-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#FF7130]/50" />
+        <input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void searchPlayers(); }} placeholder="Search 8-digit Player ID, username, Free Fire UID or account UUID" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0B1221] px-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#FF7130]/50" />
         <button onClick={() => void searchPlayers()} disabled={loading || busy} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#FF5C00] px-4 text-sm font-bold text-white disabled:opacity-50"><Search className="h-4 w-4" />Search</button>
       </div>
       {players.length > 1 && <div className="max-h-52 overflow-y-auto rounded-xl border border-white/10">
         {players.map((player) => <button key={player.user_id} onClick={() => void loadSelected(player)} className={`flex w-full items-center justify-between gap-3 border-b border-white/[0.06] px-3 py-3 text-left last:border-0 hover:bg-white/[0.04] ${selected?.user_id === player.user_id ? "bg-[#FF5C00]/10" : ""}`}>
-          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-white">{player.username}</span><span className="block truncate text-[10px] text-white/35">{player.game_uid || "No game UID"} · {player.user_id}</span></span>
+          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-white">{player.username}</span><span className="block truncate text-[10px] text-white/35">Player ID: {String(player.public_player_id).padStart(8, "0")} · {player.game_uid || "No game UID"}</span></span>
           <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${player.account_status === "banned" ? "bg-red-400/10 text-red-300" : "bg-emerald-400/10 text-emerald-300"}`}>{player.account_status}</span>
         </button>)}
       </div>}
@@ -181,7 +186,7 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
       {notice && <p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-300">{notice}</p>}
       {selected && <div className="space-y-5 border-t border-white/[0.08] pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05]"><UserRound className="h-5 w-5 text-white/60" /></div><div className="min-w-0"><h3 className="truncate text-base font-bold text-white">{selected.username}</h3><p className="break-all text-[10px] text-white/35">{selected.user_id}</p></div></div>
+          <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05]"><UserRound className="h-5 w-5 text-white/60" /></div><div className="min-w-0"><h3 className="truncate text-base font-bold text-white">{selected.username}</h3><p className="text-[10px] text-[#FF9A66]">Player ID: {String(selected.public_player_id).padStart(8, "0")}</p></div></div>
           <button onClick={() => void loadSelected(selected)} disabled={busy} className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-white/60"><RefreshCw className="h-3.5 w-3.5" />Refresh</button>
         </div>
         <div className="grid gap-4">

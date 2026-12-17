@@ -314,8 +314,14 @@ function AuthGate({ children }: PropsWithChildren) {
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") void refreshSessionStatus();
     });
+    // Poll the authoritative ban state while the app is open so an admin ban
+    // ejects an already-authenticated player without requiring an app restart.
+    const statusInterval = setInterval(() => {
+      if (AppState.currentState === "active") void refreshSessionStatus();
+    }, 10_000);
     return () => {
       active = false;
+      clearInterval(statusInterval);
       listener.subscription.unsubscribe();
       appState.remove();
     };

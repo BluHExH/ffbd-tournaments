@@ -1,12 +1,12 @@
 import appIcon from "../banglar-tournaments-app-icon.png";
 import { useEffect, useState, type PropsWithChildren } from "react";
 import { AppState, Platform } from "react-native";
+import * as SecureStore from "expo-secure-store";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   StyleSheet,
@@ -220,6 +220,7 @@ function isRecoveryUrl(url: string | null | undefined): boolean {
 
 function AuthGate({ children }: PropsWithChildren) {
   const [hasSession, setHasSession] = useState<boolean | null>(null);
+  const [isBanned, setIsBanned] = useState(false);
   const router = useRouter();
   const segments = useSegments();
 
@@ -258,6 +259,9 @@ function AuthGate({ children }: PropsWithChildren) {
     const validateSession = async (session: { user: { id: string } } | null) => {
       if (!active) return;
       if (!session) {
+        const savedBan = await SecureStore.getItemAsync("player_ban_notice").catch(() => null);
+        if (!active) return;
+        setIsBanned(Boolean(savedBan));
         setHasSession(false);
         return;
       }
@@ -266,7 +270,7 @@ function AuthGate({ children }: PropsWithChildren) {
       // signed in, refreshed, or the app returns to the foreground.
       const { data: profile, error } = await db
         .from("player_profiles")
-        .select("account_status,ban_until")
+        .select("account_status,ban_until,ban_reason")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
@@ -274,18 +278,24 @@ function AuthGate({ children }: PropsWithChildren) {
       const stillBanned = !error && profile?.account_status === "banned" &&
         (!profile.ban_until || new Date(profile.ban_until).getTime() > Date.now());
       if (stillBanned) {
-        await db.auth.signOut({ scope: "local" });
+        const notice = {
+          reason: profile?.ban_reason || "Account suspended by tournament administration.",
+          banUntil: profile?.ban_until ?? null,
+          savedAt: new Date().toISOString(),
+        };
+        await SecureStore.setItemAsync("player_ban_notice", JSON.stringify(notice));
         if (!active) return;
+        setIsBanned(true);
         setHasSession(false);
-        Alert.alert(
-          "Account suspended",
-          "Your account has been suspended by the tournament administration. Please contact support for assistance."
-        );
+        await db.auth.signOut({ scope: "local" });
         return;
       }
 
-      // If the status lookup is temporarily unavailable, keep the existing
-      // session; database-side guards still deny all protected player actions.
+      // An active account (including an expired timed ban) clears the local
+      // notice so an unbanned player is never trapped on the suspension screen.
+      await SecureStore.deleteItemAsync("player_ban_notice").catch(() => {});
+      if (!active) return;
+      setIsBanned(false);
       setHasSession(true);
     };
 
@@ -304,8 +314,14 @@ function AuthGate({ children }: PropsWithChildren) {
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") void refreshSessionStatus();
     });
+    // Poll the authoritative ban state while the app is open so an admin ban
+    // ejects an already-authenticated player without requiring an app restart.
+    const statusInterval = setInterval(() => {
+      if (AppState.currentState === "active") void refreshSessionStatus();
+    }, 10_000);
     return () => {
       active = false;
+      clearInterval(statusInterval);
       listener.subscription.unsubscribe();
       appState.remove();
     };
@@ -320,20 +336,19 @@ function AuthGate({ children }: PropsWithChildren) {
       first === "register" ||
       first === "forgot-password" ||
       recoveryRoute;
-
     const routeUser = async () => {
-      if (
-        hasSession &&
-        (!first || first === "index" || authRoute) &&
-        !recoveryRoute
-      ) {
+      if (isBanned && first !== "banned" && first !== "register") {
+        router.replace("/banned");
+        return;
+      }
+      if (hasSession && (!first || first === "index" || authRoute) && !recoveryRoute) {
         router.replace("/(tabs)");
         return;
       }
-      if (!hasSession && !authRoute) router.replace("/login");
+      if (!hasSession && !isBanned && !authRoute) router.replace("/login");
     };
     void routeUser();
-  }, [hasSession, segments, router]);
+  }, [hasSession, isBanned, segments, router]);
 
   if (hasSession === null) return <StartupScreen />;
 
@@ -345,7 +360,8 @@ function AuthGate({ children }: PropsWithChildren) {
     first === "forgot-password" ||
     recoveryRoute;
 
-  if ((hasSession && authRoute && !recoveryRoute) || (!hasSession && !authRoute))
+  if (isBanned && first !== "banned" && first !== "register") return <StartupScreen />;
+  if ((hasSession && authRoute && !recoveryRoute) || (!hasSession && !isBanned && !authRoute))
     return <StartupScreen />;
 
   return <>{children}</>;
@@ -369,6 +385,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="login" />
             <Stack.Screen name="register" />
+            <Stack.Screen name="banned" />
             <Stack.Screen name="forgot-password" />
             <Stack.Screen name="reset-password" />
           </Stack>

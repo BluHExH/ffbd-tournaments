@@ -29,8 +29,8 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Phone login is temporarily unavailable." }, 503);
     }
 
-    // Resolve phone to an email only inside the trusted Edge Function. The
-    // database RPC is executable by service_role only and rejects duplicates.
+    // The privileged lookup returns candidate emails only to this server-side function.
+    // Password verification is still performed by Supabase Auth for every candidate.
     const lookup = await fetch(`${url}/rest/v1/rpc/resolve_player_email_for_phone`, {
       method: "POST",
       headers: {
@@ -44,26 +44,45 @@ Deno.serve(async (request: Request) => {
       console.error("Phone login identity lookup failed with status", lookup.status);
       return json({ error: "Phone login is temporarily unavailable." }, 503);
     }
-    const identity = await lookup.json() as { status?: string; email?: string };
-    if (identity.status === "ambiguous") {
-      return json({ error: "This phone number is linked to multiple accounts. Please use email login or contact support." }, 409);
-    }
-    if (identity.status !== "ok" || !identity.email) {
+    const identity = await lookup.json() as { status?: string; email?: string; emails?: string[] };
+    const candidates = (Array.isArray(identity.emails) ? identity.emails : identity.email ? [identity.email] : [])
+      .filter((email): email is string => typeof email === "string" && email.length > 0)
+      .slice(0, 5);
+    if (identity.status === "not_found" || identity.status === "invalid" || candidates.length === 0) {
       return json({ error: "Invalid phone number or password." }, 401);
     }
 
-    // Let Supabase Auth validate the password and issue the normal user session.
-    const auth = await fetch(`${url}/auth/v1/token?grant_type=password`, {
-      method: "POST",
-      headers: { apikey: anonKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: identity.email, password }),
-    });
-    const result = await auth.json().catch(() => ({})) as {
-      access_token?: string; refresh_token?: string; token_type?: string; expires_in?: number;
-    };
-    if (!auth.ok || !result.access_token || !result.refresh_token) {
+    // When legacy data links one phone to multiple accounts, the password selects
+    // the matching account. No email or account data is returned to the client.
+    const matches: Record<string, unknown>[] = [];
+    for (const email of candidates) {
+      const auth = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: { apikey: anonKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const result = await auth.json().catch(() => ({})) as {
+        access_token?: string; refresh_token?: string; token_type?: string; expires_in?: number;
+      };
+      if (auth.ok && result.access_token && result.refresh_token) {
+        matches.push(result);
+        continue;
+      }
+      if (auth.status === 429 || auth.status >= 500) {
+        console.error("Phone login Auth verification temporarily failed with status", auth.status);
+        return json({ error: "Login is temporarily busy. Please wait a moment and try again." }, 503);
+      }
+    }
+
+    if (matches.length > 1) {
+      return json({ error: "More than one account uses this phone and password. Please sign in with your email address." }, 409);
+    }
+    if (matches.length === 0) {
       return json({ error: "Invalid phone number or password. If your email is not confirmed, confirm it and try again." }, 401);
     }
+    const result = matches[0] as {
+      access_token?: string; refresh_token?: string; token_type?: string; expires_in?: number;
+    };
     return json({
       access_token: result.access_token,
       refresh_token: result.refresh_token,

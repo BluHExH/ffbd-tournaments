@@ -95,7 +95,7 @@ export function WalletControlClient() {
   ] : [];
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-7 sm:px-6 sm:py-9 xl:px-9">
-    <header><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FF7130]">Control center / Finance</p><h1 className="font-heading text-3xl font-bold text-white">Wallet Control</h1><p className="mt-2 text-sm text-white/45">Manually add or deduct funds from a player's selected wallet bucket. Every adjustment is recorded in the transaction ledger and admin audit history.</p></header>
+    <header><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FF7130]">Control center / Finance</p><h1 className="font-heading text-3xl font-bold text-white">Wallet Control</h1><p className="mt-2 text-sm text-white/45">Manually add or deduct funds from a player&apos;s selected wallet bucket. Every adjustment is recorded in the transaction ledger and admin audit history.</p></header>
     <section className="rounded-2xl border border-white/[0.08] bg-[#121C2E] p-4 sm:p-6">
       <div className="flex flex-col gap-2 sm:flex-row">
         <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void searchPlayers(); }} placeholder="Search 8-digit Player ID, username, Free Fire UID or UUID" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0B1221] px-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#FF7130]/50"/>

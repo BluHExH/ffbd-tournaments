@@ -346,7 +346,9 @@ function AuthGate({ children }: PropsWithChildren) {
         router.replace("/banned");
         return;
       }
-      if (hasSession && (!first || first === "index" || authRoute) && !recoveryRoute) {
+      if (hasSession && (first === "banned" || !first || first === "index" || authRoute) && !recoveryRoute) {
+        // A successful unban keeps the same auth session. Explicitly leave the
+        // ban route when the authoritative profile check returns active.
         router.replace("/(tabs)");
         return;
       }

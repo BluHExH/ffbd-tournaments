@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.admin-manage-player-account]
 verify_jwt = true
+
+[functions.player-phone-login]
+verify_jwt = false

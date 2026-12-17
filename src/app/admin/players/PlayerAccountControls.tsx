@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Ban, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, UserRound, Wallet } from "lucide-react";
+import { Ban, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, Trash2, UserRound, Wallet } from "lucide-react";
 
 type Player = {
   user_id: string;
@@ -57,7 +57,7 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
     setError("");
     const [wallet, history] = await Promise.all([
       mode === "referral" ? db.from("wallet_accounts").select("referral_balance_paisa").eq("user_id", player.user_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-      db.from("player_account_audit").select("*").eq("player_user_id", player.user_id).in("action_type", mode === "referral" ? ["referral_credit", "referral_debit"] : ["ban", "unban"]).order("created_at", { ascending: false }).limit(20),
+      db.from("player_account_audit").select("*").eq("player_user_id", player.user_id) .in("action_type", mode === "referral" ? ["referral_credit", "referral_debit", "audit_history_cleared"] : ["ban", "unban", "audit_history_cleared"]).order("created_at", { ascending: false }).limit(20),
     ]);
     if (wallet.error || history.error) {
       setError(wallet.error?.message || history.error?.message || "Unable to load player controls.");
@@ -179,6 +179,21 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
     await searchPlayers();
   }
 
+  async function clearAuditHistory() {
+    if (!selected) return;
+    const scopeLabel = mode === "ban" ? "ban / unban" : "referral adjustment";
+    if (!window.confirm(`Clear this player's ${scopeLabel} audit history from this view? A permanent admin audit record of the clear action will be retained.`)) return;
+    setBusy(true); setError(""); setNotice("");
+    const { data, error: clearError } = await db.rpc("admin_clear_player_account_audit", {
+      p_user_id: selected.user_id,
+      p_scope: mode,
+    });
+    setBusy(false);
+    if (clearError) { setError(clearError.message); return; }
+    setNotice(`Cleared ${Number(data?.deleted_count ?? 0)} history record(s). The clear action itself remains audited.`);
+    await loadSelected(selected);
+  }
+
   const isCurrentlyBanned = selected?.account_status === "banned" &&
     (!selected.ban_until || new Date(selected.ban_until).getTime() > Date.now());
   const banExpiry = useMemo(() => selected?.ban_until ? new Date(selected.ban_until).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" }) : "Permanent", [selected?.ban_until]);
@@ -236,8 +251,8 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
           </div>}
         </div>
         <div className="overflow-hidden rounded-xl border border-white/[0.08]">
-          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3"><h3 className="text-sm font-bold text-white">Player Account Audit History</h3><span className="text-[10px] text-white/35">{audit.length} records</span></div>
-          {!audit.length ? <p className="p-5 text-center text-xs text-white/35">No account adjustments or ban history yet.</p> : <div className="divide-y divide-white/[0.06]">{audit.map((entry) => <div key={entry.id} className="flex flex-wrap items-start justify-between gap-3 p-3"><div className="min-w-0"><p className="text-xs font-bold text-white">{entry.action_type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-white/45">{entry.reason}</p><p className="mt-1 text-[10px] text-white/30">{new Date(entry.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} · Admin {entry.admin_user_id.slice(0, 8)}</p></div><div className="text-right text-xs text-white/55">{entry.amount_paisa ? <><p className={entry.amount_paisa > 0 ? "text-emerald-300" : "text-red-300"}>{entry.amount_paisa > 0 ? "+" : ""}{money(entry.amount_paisa)}</p><p className="mt-1 text-[10px] text-white/30">{money(Number(entry.previous_referral_balance_paisa || 0))} → {money(Number(entry.new_referral_balance_paisa || 0))}</p></> : entry.metadata?.ban_until ? <p>Until {new Date(String(entry.metadata.ban_until)).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</p> : null}</div></div>)}</div>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3"><div><h3 className="text-sm font-bold text-white">Player Account Audit History</h3><span className="text-[10px] text-white/35">{audit.length} records</span></div><button type="button" onClick={() => void clearAuditHistory()} disabled={busy || !audit.some((entry) => entry.action_type !== "audit_history_cleared")} className="inline-flex h-8 items-center gap-2 rounded-lg border border-red-400/20 px-3 text-xs font-semibold text-red-300 hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-40"><Trash2 className="h-3.5 w-3.5"/>Clear history</button></div>
+          {!audit.length ? <p className="p-5 text-center text-xs text-white/35">No account adjustments or ban history yet.</p> : <div className="divide-y divide-white/[0.06]">{audit.map((entry) => <div key={entry.id} className="flex flex-wrap items-start justify-between gap-3 p-3"><div className="min-w-0"><p className="text-xs font-bold text-white">{entry.action_type === "audit_history_cleared" ? "Audit history cleared" : entry.action_type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-white/45">{entry.reason}</p>{entry.action_type === "audit_history_cleared" && <p className="mt-1 text-[10px] text-amber-300/70">Removed {String(entry.metadata?.deleted_count ?? 0)} record(s) · {String(entry.metadata?.scope ?? "history")}</p>}<p className="mt-1 text-[10px] text-white/30">{new Date(entry.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} · Admin {entry.admin_user_id.slice(0, 8)}</p></div><div className="text-right text-xs text-white/55">{entry.amount_paisa ? <><p className={entry.amount_paisa > 0 ? "text-emerald-300" : "text-red-300"}>{entry.amount_paisa > 0 ? "+" : ""}{money(entry.amount_paisa)}</p><p className="mt-1 text-[10px] text-white/30">{money(Number(entry.previous_referral_balance_paisa || 0))} → {money(Number(entry.new_referral_balance_paisa || 0))}</p></> : entry.metadata?.ban_until ? <p>Until {new Date(String(entry.metadata.ban_until)).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</p> : null}</div></div>)}</div>}
         </div>
       </div>}
       {busy && <p className="flex items-center gap-2 text-xs text-white/40"><Loader2 className="h-3.5 w-3.5 animate-spin" />Saving secure account changes…</p>}

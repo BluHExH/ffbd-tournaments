@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Plus, Pencil, Search, Trophy, ArrowUpRight } from "lucide-react";
+import { Plus, Pencil, Trophy, ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT } from "@/lib/utils";
 import { DeleteTournamentButton } from "./DeleteTournamentButton";
+import { AdminRefreshButton } from "../AdminRefreshButton";
 import { EndTournamentButton } from "./EndTournamentButton";
 import { requireAdmin } from "@/lib/admin/auth";
 
@@ -58,8 +59,9 @@ export default async function AdminTournamentsPage() {
             <h2 className="font-heading text-lg font-bold text-white">All tournaments</h2>
             <p className="mt-0.5 text-xs text-white/35">{rows.length} tournament records</p>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-xs text-white/30">
-            <Search className="h-3.5 w-3.5" /> Full list
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-white/35 sm:inline">Showing all records</span>
+            <AdminRefreshButton />
           </div>
         </div>
 

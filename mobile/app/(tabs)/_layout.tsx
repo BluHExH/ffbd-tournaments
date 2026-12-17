@@ -52,8 +52,8 @@ export default function TabLayout() {
 
 const supportStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#07110B" },
-  layer: { position: "absolute", right: 14, bottom: 78, alignItems: "flex-end" },
-  actions: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10, marginRight: 2 },
+  layer: { position: "absolute", right: 14, bottom: 78, flexDirection: "row-reverse", alignItems: "center" },
+  actions: { flexDirection: "row", alignItems: "center", gap: 9, marginRight: 10 },
   main: { width: 54, height: 54, borderRadius: 27, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "rgba(255,255,255,.9)", elevation: 10, shadowColor: "#000", shadowOpacity: .3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   social: { width: 43, height: 43, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "rgba(255,255,255,.9)", elevation: 8 },
 });

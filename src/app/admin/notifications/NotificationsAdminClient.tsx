@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Bell, Loader2, Send } from "lucide-react";
+import { Bell, Loader2, RefreshCw, Send } from "lucide-react";
 
 type Player = { user_id: string; username: string };
 type Tournament = { id: string; uid: string; title: string; category: string; status: string };
@@ -29,25 +29,24 @@ export function NotificationsAdminClient() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<SendResult | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const [{ data, error: loadError }, { data: tournamentRows, error: tournamentError }] = await Promise.all([
-        db.from("player_profiles").select("user_id,username").order("username").limit(1000),
-        db.from("tournaments").select("id,uid,title,category,status").is("deleted_at", null).order("start_at", { ascending: true }).limit(1000),
-      ]);
-      if (!active) return;
-      if (loadError) setError(loadError.message);
-      if (tournamentError) setError(tournamentError.message);
-      setPlayers((data ?? []) as Player[]);
-      setTournaments((tournamentRows ?? []) as Tournament[]);
-      setLoading(false);
-    };
-    void load();
-    return () => {
-      active = false;
-    };
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const [{ data, error: loadError }, { data: tournamentRows, error: tournamentError }] = await Promise.all([
+      db.from("player_profiles").select("user_id,username").order("username").limit(1000),
+      db.from("tournaments").select("id,uid,title,category,status").is("deleted_at", null).order("start_at", { ascending: true }).limit(1000),
+    ]);
+    if (loadError || tournamentError) {
+      setError(loadError?.message || tournamentError?.message || "Unable to refresh notification recipients.");
+    }
+    if (!loadError) setPlayers((data ?? []) as Player[]);
+    if (!tournamentError) setTournaments((tournamentRows ?? []) as Tournament[]);
+    setLoading(false);
   }, [db]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -153,7 +152,8 @@ export function NotificationsAdminClient() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-      <div className="mb-7">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FF7130]">
           Control center / Community
         </p>
@@ -164,6 +164,10 @@ export function NotificationsAdminClient() {
           Send an in-app alert and a phone push notification to one account or
           every registered account.
         </p>
+        </div>
+        <button type="button" onClick={() => void load()} disabled={loading || sending} className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 px-4 text-sm text-white/65 disabled:opacity-50">
+          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+        </button>
       </div>
 
       {error && (

@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 import { TranslatedText as Text } from "@/components/TranslatedText";
 import { theme } from "@/lib/theme";
+import { supabase } from "@/lib/supabase";
 
 type BanNotice = { reason?: string; banUntil?: string | null; savedAt?: string };
 
@@ -45,6 +46,18 @@ export default function BannedScreen() {
   const remaining = expiry === null ? null : Math.max(0, expiry - now);
   const expired = remaining !== null && remaining <= 0;
 
+  const leaveBanScreenForRegistration = async () => {
+    await supabase?.auth.signOut({ scope: "local" }).catch(() => {});
+    await SecureStore.deleteItemAsync("player_ban_notice").catch(() => {});
+    router.replace("/register");
+  };
+
+  const leaveBanScreenForLogin = async () => {
+    await supabase?.auth.signOut({ scope: "local" }).catch(() => {});
+    await SecureStore.deleteItemAsync("player_ban_notice").catch(() => {});
+    router.replace("/login");
+  };
+
   return (
     <View style={styles.screen}>
       {loading ? <ActivityIndicator color={theme.accent} size="large" /> : <>
@@ -67,10 +80,10 @@ export default function BannedScreen() {
           <Text style={styles.timer}>{expiry === null ? "PERMANENT" : expired ? "00h 00m 00s" : formatRemaining(remaining ?? 0)}</Text>
           {expiry !== null && <Text style={styles.until}>Ends: {new Date(expiry).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} (Bangladesh time)</Text>}
         </View>
-        <Pressable style={styles.primary} onPress={() => router.replace("/register")}>
+        <Pressable style={styles.primary} onPress={() => { void leaveBanScreenForRegistration(); }}>
           <Text style={styles.primaryText}>CREATE NEW ACCOUNT</Text>
         </Pressable>
-        <Pressable style={styles.secondary} onPress={() => router.replace("/login")}>
+        <Pressable style={styles.secondary} onPress={() => { void leaveBanScreenForLogin(); }}>
           <Text style={styles.secondaryText}>TRY SIGNING IN</Text>
         </Pressable>
       </>}

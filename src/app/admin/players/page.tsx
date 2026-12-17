@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin/auth";
 import { AdminDataManager } from "../AdminDataManager";
+import { PrivatePlayerContactClient } from "./PrivatePlayerContactClient";
 
 export default async function PlayersPage() {
   await requireAdmin();
@@ -11,9 +12,6 @@ export default async function PlayersPage() {
       {key:"game_uid",label:"Free Fire UID"},
       {key:"avatar_url",label:"Profile Image URL"}
     ]}/>
-    <AdminDataManager title="Private Player Contact" description="Restricted admin view of player phone numbers. These details are not exposed publicly." table="player_private_profiles" primaryKey="user_id" orderBy="updated_at" allowCreate={false} allowDelete={false} fields={[
-      {key:"user_id",label:"User ID",readOnly:true,required:true},
-      {key:"phone_number",label:"Phone Number"}
-    ]}/>
+    <PrivatePlayerContactClient />
   </div>;
 }

@@ -13,8 +13,11 @@ export default function Login(){
  const submit=async()=>{
   setError("");
   if(!supabase){setError(t("auth.errorConfig"));return}
-  if(!email.trim()||!password){setError(t("auth.errorRequired"));return}
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())){setError(t("auth.errorEmail"));return}
+  if(!identifier.trim()||!password){setError(t("auth.errorRequired"));return}
+  const value=identifier.trim();
+  const isPhone=/^01[3-9]\d{8}$/.test(value);
+  const isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  if(!isPhone&&!isEmail){setError("Enter a valid email or Bangladesh mobile number (01XXXXXXXXX).");return}
   setBusy(true);
   try{
    if(isPhone){

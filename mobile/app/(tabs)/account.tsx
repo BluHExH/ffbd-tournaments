@@ -24,6 +24,7 @@ export default function Account(){
  const [email,setEmail]=useState<string|null>(null);
  const [username,setUsername]=useState<string|null>(null);
  const [avatarUrl,setAvatarUrl]=useState<string|null>(null);
+ const [publicPlayerId,setPublicPlayerId]=useState<string|null>(null);
 
 
  const load=useCallback(async()=>{
@@ -31,10 +32,11 @@ export default function Account(){
   const {data}=await supabase.auth.getUser();
   setEmail(data.user?.email??null);
   if(data.user){
-   const {data:profile}=await supabase.from("player_profiles").select("username,avatar_url").eq("user_id",data.user.id).maybeSingle();
+   const {data:profile}=await supabase.from("player_profiles").select("username,avatar_url,public_player_id").eq("user_id",data.user.id).maybeSingle();
    setUsername(profile?.username?.trim()||null);
    setAvatarUrl(profile?.avatar_url||null);
-  }else{setUsername(null);setAvatarUrl(null)}
+   setPublicPlayerId(profile?.public_player_id!=null?String(profile.public_player_id).padStart(8,"0"):null);
+  }else{setUsername(null);setAvatarUrl(null);setPublicPlayerId(null)}
  },[]);
  useEffect(()=>{
   if(!supabase)return;
@@ -48,7 +50,7 @@ export default function Account(){
   setEmail(null);
   setUsername(null);
   setAvatarUrl(null);
-
+  setPublicPlayerId(null);
  };
 
  const groups:{title:string;items:MenuItem[]}[]=[
@@ -70,6 +72,7 @@ export default function Account(){
    {label:t("profile.rules"),icon:"document-text-outline",section:"rules",description:t("profile.rulesDesc")},
    {label:t("profile.developer"),icon:"code-slash-outline",section:"developer",description:t("profile.developerDesc")},
    {label:t("profile.notifications"),icon:"notifications-outline",section:"notifications",description:t("profile.noticeDesc")},
+   {label:"Support",icon:"headset-outline",section:"support",description:"Facebook, Telegram and WhatsApp support"},
   ]}
  ];
 
@@ -85,6 +88,7 @@ export default function Account(){
     <View style={styles.profileCopy}>
      <Subheading>{email?(username??"Username not set"):t("profile.welcome")}</Subheading>
      <Muted>{email??t("profile.signInHint")}</Muted>
+     {publicPlayerId?<Text style={{color:theme.accent,fontSize:11,fontWeight:"900",marginTop:3}}>PLAYER ID: {publicPlayerId}</Text>:null}
     </View>
    </View>
 

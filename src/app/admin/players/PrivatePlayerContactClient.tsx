@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2, RefreshCw, Search } from "lucide-react";
 
@@ -19,7 +19,7 @@ export function PrivatePlayerContactClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -37,9 +37,9 @@ export function PrivatePlayerContactClient() {
       setRows((data ?? []) as Contact[]);
     }
     setLoading(false);
-  }
+  }, [db]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();

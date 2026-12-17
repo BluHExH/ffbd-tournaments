@@ -2,7 +2,9 @@ name: Build Android APK (Gradle)
 # Build the latest mobile source from main or the legacy feature branch.
 
 on:
-  # APK releases must only run after an explicit manual request.
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:

@@ -32,6 +32,7 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
   const [search, setSearch] = useState("");
   const [players, setPlayers] = useState<Player[]>([]);
   const [selected, setSelected] = useState<Player | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [referralBalance, setReferralBalance] = useState(0);
   const [audit, setAudit] = useState<Audit[]>([]);
   const [amount, setAmount] = useState("");
@@ -42,6 +43,14 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void db.auth.getUser().then(({ data }) => {
+      if (active) setCurrentUserId(data.user?.id ?? null);
+    });
+    return () => { active = false; };
+  }, [db]);
 
   const loadSelected = useCallback(async (player: Player) => {
     setSelected(player);
@@ -131,6 +140,10 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
 
   async function changeBan(banned: boolean) {
     if (!selected) return;
+    if (selected.user_id === currentUserId) {
+      setError("You cannot ban or unban your own administrator account. Search for another player's ID.");
+      return;
+    }
     if (banned && banReason.trim().length < 5) {
       setError("Write a ban reason of at least 5 characters.");
       return;
@@ -150,7 +163,15 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
     });
     setBusy(false);
     if (invokeError) {
-      setError(data?.error || invokeError.message || "Unable to update player account status.");
+      let message = data?.error || invokeError.message || "Unable to update player account status.";
+      const context = (invokeError as { context?: unknown }).context;
+      if (context instanceof Response) {
+        try {
+          const payload = await context.clone().json() as { error?: string; message?: string };
+          message = payload.error || payload.message || message;
+        } catch { /* Keep the SDK error when the response has no JSON body. */ }
+      }
+      setError(message);
       return;
     }
     setNotice(banned ? "Player account banned. Sign-in and player actions are blocked." : "Player account unbanned.");
@@ -161,6 +182,7 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
   const isCurrentlyBanned = selected?.account_status === "banned" &&
     (!selected.ban_until || new Date(selected.ban_until).getTime() > Date.now());
   const banExpiry = useMemo(() => selected?.ban_until ? new Date(selected.ban_until).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" }) : "Permanent", [selected?.ban_until]);
+  const selfTarget = mode === "ban" && selected?.user_id === currentUserId;
 
   return (
     <section className="space-y-5 rounded-2xl border border-[#FF7130]/20 bg-[#121C2E] p-4 sm:p-6">
@@ -177,9 +199,9 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
         <button onClick={() => void searchPlayers()} disabled={loading || busy} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#FF5C00] px-4 text-sm font-bold text-white disabled:opacity-50"><Search className="h-4 w-4" />Search</button>
       </div>
       {players.length > 1 && <div className="max-h-52 overflow-y-auto rounded-xl border border-white/10">
-        {players.map((player) => <button key={player.user_id} onClick={() => void loadSelected(player)} className={`flex w-full items-center justify-between gap-3 border-b border-white/[0.06] px-3 py-3 text-left last:border-0 hover:bg-white/[0.04] ${selected?.user_id === player.user_id ? "bg-[#FF5C00]/10" : ""}`}>
+        {players.map((player) => <button key={player.user_id} onClick={() => void loadSelected(player)} disabled={mode === "ban" && player.user_id === currentUserId} className={`flex w-full items-center justify-between gap-3 border-b border-white/[0.06] px-3 py-3 text-left last:border-0 hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-50 ${selected?.user_id === player.user_id ? "bg-[#FF5C00]/10" : ""}`}>
           <span className="min-w-0"><span className="block truncate text-sm font-semibold text-white">{player.username}</span><span className="block truncate text-[10px] text-white/35">Player ID: {String(player.public_player_id).padStart(8, "0")} · {player.game_uid || "No game UID"}</span></span>
-          <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${player.account_status === "banned" ? "bg-red-400/10 text-red-300" : "bg-emerald-400/10 text-emerald-300"}`}>{player.account_status}</span>
+          <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${mode === "ban" && player.user_id === currentUserId ? "bg-amber-400/10 text-amber-200" : player.account_status === "banned" ? "bg-red-400/10 text-red-300" : "bg-emerald-400/10 text-emerald-300"}`}>{mode === "ban" && player.user_id === currentUserId ? "YOUR ADMIN ACCOUNT" : player.account_status}</span>
         </button>)}
       </div>}
       {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-300">{error}</p>}
@@ -200,14 +222,15 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
           </div>}
           {mode === "ban" && <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0B1221]/70 p-4">
             <div className="flex items-center gap-2"><Ban className="h-4 w-4 text-red-300" /><h3 className="text-sm font-bold text-white">Ban / Unban Player</h3></div>
+            {selfTarget && <p className="rounded-lg border border-amber-300/20 bg-amber-300/10 p-3 text-xs text-amber-100">This is your administrator account. You cannot ban or unban your own account. Search for another player's ID.</p>}
             <div className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${isCurrentlyBanned ? "bg-red-400/10 text-red-300" : "bg-emerald-400/10 text-emerald-300"}`}>{isCurrentlyBanned ? "BANNED" : selected.account_status === "banned" ? "BAN EXPIRED" : "ACTIVE"}</span>{selected.account_status === "banned" && <span className="text-[10px] text-white/35">{banExpiry}</span>}</div>
             {isCurrentlyBanned ? <>
               <p className="text-xs text-white/45">Reason: {selected.ban_reason || "—"}</p>
-              <button onClick={() => void changeBan(false)} disabled={busy} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 text-sm font-bold text-emerald-300 disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}Unban Player</button>
+              <button onClick={() => void changeBan(false)} disabled={busy || selfTarget} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 text-sm font-bold text-emerald-300 disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}Unban Player</button>
             </> : <>
               <select value={duration} onChange={(event) => setDuration(event.target.value)} className="h-10 w-full rounded-lg border border-white/10 bg-[#121C2E] px-3 text-sm text-white"><option value="1h">1 hour</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="permanent">Permanent</option></select>
               <textarea value={banReason} onChange={(event) => setBanReason(event.target.value)} rows={2} placeholder="Ban reason / cheating evidence summary (required)" className="w-full rounded-lg border border-white/10 bg-[#121C2E] px-3 py-2 text-sm text-white outline-none placeholder:text-white/25" />
-              <button onClick={() => void changeBan(true)} disabled={busy} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-red-500/15 px-3 text-sm font-bold text-red-300 disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}Ban Player</button>
+              <button onClick={() => void changeBan(true)} disabled={busy || selfTarget} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-red-500/15 px-3 text-sm font-bold text-red-300 disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}Ban Player</button>
             </>}
             <p className="text-[10px] leading-relaxed text-white/35">Ban blocks new sign-ins and player actions. Existing access tokens may remain valid until expiry, but protected database actions are denied immediately.</p>
           </div>}

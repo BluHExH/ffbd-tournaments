@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, RefreshCw, Trash2, XCircle } from "lucide-react";
 
 type AdminNotification = { id: string; title: string; body: string; notification_type: string; related_id: string | null; read_at: string | null; created_at: string; };
 
@@ -30,6 +30,7 @@ export function WalletAdminClient() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [clearingAlerts, setClearingAlerts] = useState(false);
 
   const loadNotifications = useCallback(async () => {
     const { data, error: notificationError } = await db.from("admin_notifications").select("*").order("created_at", { ascending: false }).limit(50);
@@ -57,6 +58,17 @@ export function WalletAdminClient() {
       .subscribe();
     return () => { void db.removeChannel(channel); };
   }, [db, load, loadNotifications]);
+
+  async function clearAdminAlerts() {
+    if (!adminNotifications.length || clearingAlerts) return;
+    if (!window.confirm("Clear all admin alerts? This only removes alert notifications. Deposit and withdrawal requests will remain unchanged.")) return;
+    setClearingAlerts(true); setError(""); setNotice("");
+    const { error: clearError } = await db.from("admin_notifications").delete().not("id", "is", null);
+    setClearingAlerts(false);
+    if (clearError) { setError(clearError.message); return; }
+    setAdminNotifications([]);
+    setNotice("Admin alerts cleared. Wallet requests were not changed.");
+  }
 
   async function markNotificationRead(id: string) {
     const { error: updateError } = await db.from("admin_notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
@@ -109,9 +121,9 @@ export function WalletAdminClient() {
     {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-300">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-300">{notice}</p>}
     <section className="overflow-hidden rounded-2xl border border-[#FF7130]/20 bg-[#121C2E]">
-      <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-4">
         <div><h2 className="font-heading text-lg font-bold text-white">Admin alerts</h2><p className="mt-1 text-xs text-white/40">{adminNotifications.filter((item) => !item.read_at).length} unread · New deposit requests appear here automatically</p></div>
-        <span className="rounded-full bg-[#FF5C00]/10 px-3 py-1 text-xs font-bold text-[#FF9A66]">Live alerts</span>
+        <div className="flex items-center gap-2"><span className="rounded-full bg-[#FF5C00]/10 px-3 py-1 text-xs font-bold text-[#FF9A66]">Live alerts</span><button type="button" onClick={() => void clearAdminAlerts()} disabled={!adminNotifications.length || clearingAlerts} className="inline-flex h-9 items-center gap-2 rounded-lg border border-red-400/20 px-3 text-xs font-semibold text-red-300 hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-40"><Trash2 className="h-3.5 w-3.5"/>{clearingAlerts ? "Clearing…" : "Clear alerts"}</button></div>
       </div>
       {adminNotifications.length === 0 ? <p className="p-6 text-center text-sm text-white/40">No admin alerts yet. New wallet deposit requests will appear here.</p> : <div className="divide-y divide-white/[0.06]">
         {adminNotifications.map((item) => <article key={item.id} className={`flex flex-wrap items-start justify-between gap-3 p-4 ${item.read_at ? "opacity-60" : "bg-[#FF5C00]/[0.035]"}`}>

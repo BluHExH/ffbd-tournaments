@@ -68,18 +68,6 @@ async function isAdmin(userId: string, authorization: string): Promise<boolean> 
   return Array.isArray(rows) && rows.some((row) => row?.id === userId);
 }
 
-async function isTargetAdmin(userId: string): Promise<boolean> {
-  const url = new URL("/rest/v1/admins", supabaseUrl);
-  url.searchParams.set("id", `eq.${userId}`);
-  url.searchParams.set("select", "id");
-  const response = await fetch(url, {
-    headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}`, Accept: "application/json" },
-  });
-  if (!response.ok) throw new Error(`Target account verification failed: ${await readError(response)}`);
-  const rows = await response.json();
-  return Array.isArray(rows) && rows.some((row) => row?.id === userId);
-}
-
 async function setDatabaseBan(
   userId: string,
   banned: boolean,
@@ -142,10 +130,6 @@ Deno.serve(async (request: Request) => {
     }
     if (body.userId === user.id) {
       return json({ error: "You cannot suspend your own administrator account" }, 400);
-    }
-
-    if (await isTargetAdmin(body.userId)) {
-      return json({ error: "Administrator accounts cannot be managed as player accounts" }, 400);
     }
 
     if (body.action === "ban") {

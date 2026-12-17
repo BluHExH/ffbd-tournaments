@@ -286,9 +286,9 @@ function AuthGate({ children }: PropsWithChildren) {
         await SecureStore.setItemAsync("player_ban_notice", JSON.stringify(notice));
         if (!active) return;
         setIsBanned(true);
-        setHasSession(false);
-        await db.auth.signOut({ scope: "local" });
-        return;
+        // Keep the authenticated session intact while showing the ban gate.
+        // This lets an admin unban the player and restores their account
+        // automatically on the next status poll, without another login.
       }
 
       // An active account (including an expired timed ban) clears the local

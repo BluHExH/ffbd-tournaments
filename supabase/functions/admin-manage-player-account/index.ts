@@ -1,5 +1,3 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.86.0?target=deno";
-
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY") ?? (() => {
@@ -17,14 +15,34 @@ const headers = {
   "Content-Type": "application/json",
   "X-Content-Type-Options": "nosniff",
 };
+
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-async function setAuthBan(userId: string, banDuration: string): Promise<{ ok: boolean; status: number; message?: string }> {
-  // Use the Auth Admin REST endpoint directly. The supabase-js admin wrapper
-  // can load Node process polyfills that trigger Deno.core.runMicrotasks
-  // runtime errors in the hosted Edge Runtime during shutdown.
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(padded), c => c.charCodeAt(0))));
+  } catch {
+    return null;
+  }
+}
+
+async function readError(response: Response): Promise<string> {
+  const raw = await response.text().catch(() => "");
+  try {
+    const parsed = JSON.parse(raw);
+    return String(parsed.msg ?? parsed.message ?? parsed.error_description ?? parsed.error ?? raw).slice(0, 500);
+  } catch {
+    return raw.slice(0, 500) || `HTTP ${response.status}`;
+  }
+}
+
+async function setAuthBan(userId: string, banDuration: string) {
   const response = await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
     method: "PUT",
     headers: {
@@ -35,48 +53,100 @@ async function setAuthBan(userId: string, banDuration: string): Promise<{ ok: bo
     body: JSON.stringify({ ban_duration: banDuration }),
   });
   if (response.ok) return { ok: true, status: response.status };
-  const message = (await response.text()).slice(0, 500);
-  return { ok: false, status: response.status, message };
+  return { ok: false, status: response.status, message: await readError(response) };
+}
+
+async function isAdmin(userId: string, authorization: string): Promise<boolean> {
+  const url = new URL("/rest/v1/admins", supabaseUrl);
+  url.searchParams.set("id", `eq.${userId}`);
+  url.searchParams.set("select", "id");
+  const response = await fetch(url, {
+    headers: { apikey: publicKey, Authorization: authorization, Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`Admin verification failed: ${await readError(response)}`);
+  const rows = await response.json();
+  return Array.isArray(rows) && rows.some((row) => row?.id === userId);
+}
+
+async function isTargetAdmin(userId: string): Promise<boolean> {
+  const url = new URL("/rest/v1/admins", supabaseUrl);
+  url.searchParams.set("id", `eq.${userId}`);
+  url.searchParams.set("select", "id");
+  const response = await fetch(url, {
+    headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}`, Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`Target account verification failed: ${await readError(response)}`);
+  const rows = await response.json();
+  return Array.isArray(rows) && rows.some((row) => row?.id === userId);
+}
+
+async function setDatabaseBan(
+  userId: string,
+  banned: boolean,
+  reason: string,
+  banUntil: string | null,
+  authorization: string,
+) {
+  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/admin_set_player_ban`, {
+    method: "POST",
+    headers: {
+      apikey: publicKey,
+      Authorization: authorization,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      p_user_id: userId,
+      p_banned: banned,
+      p_reason: reason,
+      p_ban_until: banUntil,
+    }),
+  });
+  if (!response.ok) return { ok: false, message: await readError(response) };
+  return { ok: true };
 }
 
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const authorization = request.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ") || !supabaseUrl || !publicKey || !secretKey) {
-    return json({ error: "Authentication required" }, 401);
+
+  const authorization = request.headers.get("Authorization") ?? "";
+  if (!authorization.startsWith("Bearer ") || !supabaseUrl || !publicKey || !secretKey) {
+    return json({ error: "Authentication or server configuration missing" }, 401);
   }
 
   try {
-    const userClient = createClient(supabaseUrl, publicKey, {
-      global: { headers: { Authorization: authorization } },
-      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    // Auth's /user endpoint validates the token signature and session before
+    // we rely on any decoded claims below.
+    const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: publicKey, Authorization: authorization },
     });
-    const { data: { user }, error: userError } = await userClient.auth.getUser();
-    if (userError || !user) return json({ error: "Authentication required" }, 401);
-    const accessToken = authorization.slice("Bearer ".length);
-    const [{ data: admin }, { data: claimsData, error: claimsError }] = await Promise.all([
-      userClient.from("admins").select("id").eq("id", user.id).maybeSingle(),
-      userClient.auth.getClaims(accessToken),
-    ]);
-    if (!admin) return json({ error: "Administrator access required" }, 403);
-    if (claimsError || claimsData?.claims?.aal !== "aal2") {
+    if (!userResponse.ok) return json({ error: "Authentication required" }, 401);
+    const user = await userResponse.json();
+    if (!user?.id) return json({ error: "Authentication required" }, 401);
+
+    const claims = decodeJwtPayload(accessToken);
+    if (!claims || claims.sub !== user.id || claims.aal !== "aal2") {
       return json({ error: "Elevated administrator verification required. Complete MFA verification and try again." }, 403);
+    }
+
+    if (!(await isAdmin(user.id, authorization))) {
+      return json({ error: "Administrator access required" }, 403);
     }
 
     const body = await request.json().catch(() => null) as {
       action?: string; userId?: string; reason?: string; duration?: string;
     } | null;
-    if (!body || !/^[0-9a-f-]{36}$/i.test(body.userId ?? "")) return json({ error: "Select a valid player account" }, 400);
-    if (body.userId === user.id) return json({ error: "You cannot suspend your own administrator account" }, 400);
+    if (!body || !/^[0-9a-f-]{36}$/i.test(body.userId ?? "")) {
+      return json({ error: "Select a valid player account" }, 400);
+    }
+    if (body.userId === user.id) {
+      return json({ error: "You cannot suspend your own administrator account" }, 400);
+    }
 
-    const service = createClient(supabaseUrl, secretKey, {
-      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    });
-    const { data: targetAdmin, error: targetAdminError } = await service.from("admins")
-      .select("id").eq("id", body.userId).maybeSingle();
-    if (targetAdminError) return json({ error: "Unable to verify target account" }, 503);
-    if (targetAdmin) return json({ error: "Administrator accounts cannot be managed as player accounts" }, 400);
+    if (await isTargetAdmin(body.userId)) {
+      return json({ error: "Administrator accounts cannot be managed as player accounts" }, 400);
+    }
 
     if (body.action === "ban") {
       const reason = typeof body.reason === "string" ? body.reason.trim() : "";
@@ -92,17 +162,15 @@ Deno.serve(async (request: Request) => {
       if (reason.length < 5 || reason.length > 500 || !selected) {
         return json({ error: "Provide a valid ban reason and duration" }, 400);
       }
+
       const banUntil = selected.milliseconds ? new Date(Date.now() + selected.milliseconds).toISOString() : null;
-      const { error: dbError } = await userClient.rpc("admin_set_player_ban", {
-        p_user_id: body.userId, p_banned: true, p_reason: reason, p_ban_until: banUntil,
-      });
-      if (dbError) return json({ error: dbError.message }, 400);
+      const dbResult = await setDatabaseBan(body.userId, true, reason, banUntil, authorization);
+      if (!dbResult.ok) return json({ error: dbResult.message }, 400);
 
       const authResult = await setAuthBan(body.userId, selected.auth);
       if (!authResult.ok) {
         console.error("Player DB ban was saved but Supabase Auth ban failed", {
-          status: authResult.status,
-          message: authResult.message,
+          status: authResult.status, message: authResult.message,
         });
         return json({
           error: "Database ban is active, but Supabase sign-in restriction could not be applied. Retry the ban action.",
@@ -113,15 +181,15 @@ Deno.serve(async (request: Request) => {
     }
 
     if (body.action === "unban") {
-      const { error: dbError } = await userClient.rpc("admin_set_player_ban", {
-        p_user_id: body.userId, p_banned: false, p_reason: "Admin restored account access", p_ban_until: null,
-      });
-      if (dbError) return json({ error: dbError.message }, 400);
+      const dbResult = await setDatabaseBan(
+        body.userId, false, "Admin restored account access", null, authorization,
+      );
+      if (!dbResult.ok) return json({ error: dbResult.message }, 400);
+
       const authResult = await setAuthBan(body.userId, "none");
       if (!authResult.ok) {
         console.error("Player DB unban was saved but Supabase Auth unban failed", {
-          status: authResult.status,
-          message: authResult.message,
+          status: authResult.status, message: authResult.message,
         });
         return json({
           error: "Database access is restored, but Supabase Auth still has a ban. Retry Unban to finish restoring sign-in.",

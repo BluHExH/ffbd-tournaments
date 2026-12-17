@@ -222,7 +222,7 @@ export function PlayerAccountControls({ mode }: { mode: "referral" | "ban" }) {
           </div>}
           {mode === "ban" && <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0B1221]/70 p-4">
             <div className="flex items-center gap-2"><Ban className="h-4 w-4 text-red-300" /><h3 className="text-sm font-bold text-white">Ban / Unban Player</h3></div>
-            {selfTarget && <p className="rounded-lg border border-amber-300/20 bg-amber-300/10 p-3 text-xs text-amber-100">This is your administrator account. You cannot ban or unban your own account. Search for another player's ID.</p>}
+            {selfTarget && <p className="rounded-lg border border-amber-300/20 bg-amber-300/10 p-3 text-xs text-amber-100">This is your administrator account. You cannot ban or unban your own account. Search for a different Player ID.</p>}
             <div className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${isCurrentlyBanned ? "bg-red-400/10 text-red-300" : "bg-emerald-400/10 text-emerald-300"}`}>{isCurrentlyBanned ? "BANNED" : selected.account_status === "banned" ? "BAN EXPIRED" : "ACTIVE"}</span>{selected.account_status === "banned" && <span className="text-[10px] text-white/35">{banExpiry}</span>}</div>
             {isCurrentlyBanned ? <>
               <p className="text-xs text-white/45">Reason: {selected.ban_reason || "—"}</p>

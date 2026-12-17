@@ -188,6 +188,8 @@ BEGIN
   IF v_phone IS NULL THEN
     RAISE EXCEPTION 'Enter a valid Bangladesh mobile number in 01XXXXXXXXX format';
   END IF;
+  -- Serialize concurrent attempts for the same normalized phone number.
+  PERFORM pg_advisory_xact_lock(hashtext(v_phone)::bigint);
   IF EXISTS (
     SELECT 1 FROM public.player_private_profiles p
     WHERE p.user_id <> NEW.user_id
@@ -245,8 +247,7 @@ BEGIN
   FROM public.player_private_profiles pp
   JOIN auth.users u ON u.id = pp.user_id
   WHERE public.normalize_bd_phone(pp.phone_number) = public.normalize_bd_phone(p_phone)
-    AND u.email IS NOT NULL
-    AND coalesce(u.banned_until, now() - interval '1 second') < now();
+    AND u.email IS NOT NULL;
   IF v_count = 0 THEN RETURN jsonb_build_object('status','not_found'); END IF;
   IF v_count > 1 THEN RETURN jsonb_build_object('status','ambiguous'); END IF;
   RETURN jsonb_build_object('status','ok','email',v_email);

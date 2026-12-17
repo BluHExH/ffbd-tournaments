@@ -82,7 +82,7 @@ export default function Register(){
 
     <View style={{gap:7}}>
       <Text style={s.fieldLabel}>PHONE NUMBER</Text>
-      <TextInput value={phone} onChangeText={v=>{setPhone(v);setError("");setSuccess("")}} placeholder="+8801XXXXXXXXX" placeholderTextColor="#64748B" autoCapitalize="none" keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" style={s.input}/>
+      <TextInput value={phone} onChangeText={v=>{setPhone(v);setError("");setSuccess("")}} placeholder="01XXXXXXXXX" placeholderTextColor="#64748B" autoCapitalize="none" keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" style={s.input}/>
     </View>
 
     <View style={{gap:7}}>

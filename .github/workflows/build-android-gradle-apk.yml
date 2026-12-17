@@ -1,8 +1,10 @@
 name: Build Android APK (Gradle)
-# Build the latest mobile source from main or the legacy feature branch.
+# APK releases run after an explicit manual request or a merged production fix.
 
 on:
-  # APK releases must only run after an explicit manual request.
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -24,7 +26,6 @@ jobs:
           fetch-depth: 0
 
       # Derive the next APK number from published Gradle APK release tags.
-      # This prevents reusing APK-26 or overwriting an earlier release on later builds.
       - name: Set next APK release serial
         run: |
           set -euo pipefail
@@ -119,10 +120,6 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-
-          # Preserve generated Gradle properties with real newlines before adding optimized settings.
-          # Keep only Android phone ABIs. x86/x86_64 are emulator architectures
-          # and unnecessarily inflate a single universal APK for end users.
           gradle_properties = Path("android/gradle.properties")
           properties = gradle_properties.read_text() if gradle_properties.exists() else ""
           settings = {
@@ -135,7 +132,7 @@ jobs:
                    if not any(line.strip().startswith(key + "=") for key in settings)]
           lines.extend(f"{key}={value}" for key, value in settings.items())
           gradle_properties.write_text("\n".join(lines) + "\n")
-          print("Enabled R8 minification, resource shrinking, disabled PNG crunching for bundled artwork compatibility, and ARM-only APK ABIs.")
+          print("Configured optimized release properties.")
           PY
 
       - name: Configure reliable Maven mirrors for Gradle plugin resolution
@@ -144,21 +141,14 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-
           path = Path("android/settings.gradle")
           text = path.read_text()
-
-          # Java 17 is installed explicitly in CI, so Foojay toolchain auto-resolution is unnecessary.
-          lines = [
-              line for line in text.splitlines()
-              if "org.gradle.toolchains.foojay-resolver-convention" not in line
-          ]
+          lines = [line for line in text.splitlines()
+                   if "org.gradle.toolchains.foojay-resolver-convention" not in line]
           text = "\n".join(lines) + "\n"
-
-          match = re.search(r"pluginManagement\s*\{", text)
+          match = re.search(r"pluginManagement\\s*\\{", text)
           if not match:
               raise SystemExit("Generated settings.gradle has no pluginManagement block")
-
           depth = 1
           index = match.end()
           block_end = None
@@ -173,7 +163,6 @@ jobs:
               index += 1
           if block_end is None:
               raise SystemExit("Could not find the end of pluginManagement block")
-
           plugin_block = text[match.end():block_end]
           mirrors = """
                   maven { url "https://maven-central-eu.storage-download.googleapis.com/maven2/" }
@@ -185,13 +174,10 @@ jobs:
               "maven-central.storage-download.googleapis.com",
               "maven.aliyun.com/repository/central",
           )
-          plugin_lines = [
-              line for line in plugin_block.splitlines()
-              if not any(host in line for host in mirror_hosts)
-          ]
+          plugin_lines = [line for line in plugin_block.splitlines()
+                          if not any(host in line for host in mirror_hosts)]
           plugin_block = "\n".join(plugin_lines)
-          repositories = re.search(r"repositories\s*\{", plugin_block)
-
+          repositories = re.search(r"repositories\\s*\\{", plugin_block)
           if repositories:
               insert_at = repositories.end()
               plugin_block = plugin_block[:insert_at] + "\n" + mirrors + plugin_block[insert_at:]
@@ -202,17 +188,15 @@ jobs:
                   gradlePluginPortal()
               }
           """
-
           text = text[:match.end()] + plugin_block + text[block_end:]
           path.write_text(text)
-
           final_text = path.read_text()
           for host in mirror_hosts:
               if host not in final_text:
-                  raise SystemExit("Mirror missing from generated settings.gradle: " + host)
+                  raise SystemExit("Mirror missing: " + host)
           if "gradlePluginPortal()" not in final_text[match.start():]:
               raise SystemExit("Gradle Plugin Portal repository was not preserved")
-          print("Configured Maven Central mirrors before Gradle Plugin Portal.")
+          print("Configured Maven Central mirrors.")
           PY
 
       - name: Verify Maven mirrors serve the blocked Gson dependency
@@ -243,13 +227,10 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
-
           path = Path("android/app/build.gradle")
           text = path.read_text()
           if "signingConfigs {" not in text or "buildTypes {" not in text:
-              raise SystemExit("Unexpected Expo-generated Gradle layout; refusing to create an incorrectly signed APK.")
-
+              raise SystemExit("Unexpected Expo-generated Gradle layout; refusing incorrectly signed APK.")
           signing = """
               signingConfigs {
                   release {
@@ -263,16 +244,13 @@ jobs:
           """
           text = text.replace("    buildTypes {", signing + "    buildTypes {", 1)
           build_types = text.find("    buildTypes {")
-          if build_types < 0:
-              raise SystemExit("Could not locate buildTypes in generated Gradle file.")
-          before, after = text[:build_types], text[build_types:]
+          after = text[build_types:]
           release_start = after.find("release {")
           debug_signing = after.find("signingConfig signingConfigs.debug", release_start)
           if release_start < 0 or debug_signing < 0:
-              raise SystemExit("Could not configure release signing in generated Gradle file; refusing an unsigned/debug-signed release.")
+              raise SystemExit("Could not configure release signing; refusing an unsigned/debug-signed APK.")
           after = after[:debug_signing] + "signingConfig signingConfigs.release" + after[debug_signing + len("signingConfig signingConfigs.debug"):]
-          text = before + after
-          path.write_text(text)
+          path.write_text(text[:build_types] + after)
           PY
 
       - name: Build release APK
@@ -284,8 +262,6 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
-          # Inject Maven mirrors before settings.gradle resolves settings plugins.
-          # This avoids Maven Central HTTP 429 responses during plugin classpath resolution.
           cat > ../ci-maven-mirrors.init.gradle <<'GRADLE'
           gradle.beforeSettings { settings ->
               settings.pluginManagement.repositories {
@@ -302,7 +278,7 @@ jobs:
             fi
             if [ "$attempt" -lt 3 ]; then
               delay=$((attempt * 30))
-              echo "Gradle dependency/build request failed; retrying in ${delay}s."
+              echo "Gradle build failed; retrying in ${delay}s."
               sleep "$delay"
             fi
           done
@@ -348,4 +324,3 @@ jobs:
           prerelease: true
           make_latest: false
           files: mobile/artifacts/${{ env.APK_NAME }}
-# Rebuild requested after latest mobile account-security and keyboard fixes.

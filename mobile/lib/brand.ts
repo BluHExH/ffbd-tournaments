@@ -6,5 +6,6 @@ export const BRAND = {
   social: {
     facebook: "https://www.facebook.com/share/1HDdCNSahX/",
     telegram: "https://t.me/Mdsakibul1694",
+    whatsapp: "https://chat.whatsapp.com/DrsCXMhnhuI8d6PFreUJwd",
   },
 } as const;

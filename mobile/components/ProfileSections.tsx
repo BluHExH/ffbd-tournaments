@@ -454,6 +454,10 @@ export function RulesSection(){
  return <Screen><Muted>{language==="bn"?"ন্যায্য খেলাই প্রথম":"FAIR PLAY FIRST"}</Muted><Heading>{language==="bn"?"সব নিয়ম":"All Rules"}</Heading><Card>{rules.split(/\n+/).filter(Boolean).map((rule,i)=><Text key={i} style={s.rule}>{i+1}. {rule}</Text>)}</Card></Screen>;
 }
 
+export function SupportSection(){
+ return <Screen><BackLink/><Muted>HELP & COMMUNITY</Muted><Heading>Support</Heading><Card><Subheading>Need help?</Subheading><Muted>Contact the BANGLAR TOURNAMENTS team through any of our official channels.</Muted><Button onPress={()=>void Linking.openURL(BRAND.social.facebook)}>OPEN FACEBOOK</Button><Button onPress={()=>void Linking.openURL(BRAND.social.telegram)}>CONTACT ON TELEGRAM</Button><Button onPress={()=>void Linking.openURL(BRAND.social.whatsapp)}>JOIN WHATSAPP SUPPORT</Button></Card></Screen>;
+}
+
 export function DeveloperSection(){
  return <Screen><Muted>ABOUT THE PLATFORM</Muted><Heading>Developer Profile</Heading><Card><Subheading>{BRAND.name}</Subheading><Muted>Bangladesh Free Fire tournament community platform.</Muted><Button onPress={()=>void Linking.openURL(BRAND.social.facebook)}>OPEN FACEBOOK</Button><Button onPress={()=>void Linking.openURL(BRAND.social.telegram)}>CONTACT ON TELEGRAM</Button></Card></Screen>;
 }

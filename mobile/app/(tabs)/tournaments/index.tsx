@@ -29,7 +29,6 @@ function MatchCard({t,language}:{t:Row;language:string}){
  const pad=(v:number)=>String(v).padStart(2,"0");
  const countdown=remaining<=0?"Starting / Started":days>0?String(days)+"d "+pad(hours)+":"+pad(minutes)+":"+pad(secs):pad(hours)+":"+pad(minutes)+":"+pad(secs);
  const startDate=new Date(t.start_at).toLocaleString(language==="bn"?"bn-BD":"en-GB",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"});
- const free=t.entry_fee===0;
  return <View style={s.card}>
   <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=rules`) as never)} style={s.cardTop}>
    <ImageBackground source={{uri:t.cover||BRAND.cover}} imageStyle={s.image} style={s.cardCover}><View style={s.shade}/><Text style={s.coverUid}>{t.uid}</Text></ImageBackground>

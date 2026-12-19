@@ -5,7 +5,6 @@ import { CalendarDays, Clock3, KeyRound, Trophy, Users } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { formatBDT, cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
-import LiveBadge from "./LiveBadge";
 import CountdownTimer from "./CountdownTimer";
 import { KILL_POINT } from "@/lib/ffRules";
 
@@ -71,7 +70,6 @@ export default function TournamentCard({
             loading="lazy"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" />
-          {t.status === "live" && <div className="absolute bottom-2 left-2"><LiveBadge /></div>}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">

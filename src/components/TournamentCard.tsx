@@ -50,17 +50,17 @@ export default function TournamentCard({
   );
 
   return (
-    <Link
-      href={href}
+    <article
       className={cn(
-        "group block overflow-hidden rounded-2xl border border-white/10 bg-[#101B2D] shadow-[0_12px_32px_rgba(0,0,0,.20)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF5C00]/50 hover:shadow-[0_18px_38px_rgba(0,0,0,.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]",
+        "group relative block overflow-hidden rounded-2xl border border-white/10 bg-[#101B2D] shadow-[0_12px_32px_rgba(0,0,0,.20)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF5C00]/50 hover:shadow-[0_18px_38px_rgba(0,0,0,.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]",
         fluid
           ? "w-full"
           : "min-w-[280px] w-[280px] sm:min-w-[320px] sm:w-[320px] shrink-0",
         className
       )}
-      aria-label={`${title}, ${t.mode}, ${date}`}
     >
+      <Link href={`${href}#rules`} aria-label={`${title}, ${t.mode}, ${date}`} className="absolute inset-0 z-0" />
+      <div className="relative z-10 pointer-events-none">
       <div className="flex gap-3 border-b border-white/10 p-3 sm:p-4">
         <div className="relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-xl bg-[#0B1221] sm:h-[116px] sm:w-[116px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -105,30 +105,30 @@ export default function TournamentCard({
       </div>
 
       <div className="grid grid-cols-2 gap-2 px-3 sm:px-4">
-        <div className="rounded-xl border border-amber-400/20 bg-amber-400/[.06] p-3">
+        <Link href={`${href}#prizes`} className="relative z-20 pointer-events-auto rounded-xl border border-amber-400/20 bg-amber-400/[.06] p-3">
           <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-amber-200/75">
             <Trophy className="h-3.5 w-3.5" /> Prize Pool
           </div>
           <p className="text-lg font-extrabold text-amber-300">{formatBDT(t.prizePool)}</p>
           <p className="mt-0.5 text-[9px] text-white/40">Tap to view prize distribution</p>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-white/[.035] p-3">
+        </Link>
+        <Link href={`${href}#overview`} className="relative z-20 pointer-events-auto rounded-xl border border-white/10 bg-white/[.035] p-3">
           <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-white/65">
             <KeyRound className="h-3.5 w-3.5" /> Room ID &amp; Password
           </div>
           <p className="text-sm font-bold text-white">View Room Details</p>
           <p className="mt-1 text-[9px] text-white/40">Available according to room access</p>
-        </div>
+        </Link>
       </div>
 
       <div className="grid grid-cols-[1fr_1.15fr_auto] items-center gap-2 p-3 sm:p-4">
-        <div className="min-w-0 rounded-xl bg-white/[.045] px-2.5 py-2">
+        <Link href={`${href}#teams`} className="relative z-20 pointer-events-auto min-w-0 rounded-xl bg-white/[.045] px-2.5 py-2">
           <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-white/45">
             <Users className="h-3 w-3" /> Booked Slots
           </div>
           <p className="mt-1 text-sm font-extrabold text-white">{t.slotsFilled}/{t.slots}</p>
           <p className="truncate text-[9px] text-white/40">{isFull ? "Tournament Full" : `${slotsLeft} slots left`}</p>
-        </div>
+        </Link>
         <div className="min-w-0 rounded-xl bg-white/[.045] px-2.5 py-2">
           <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-white/45">
             <Clock3 className="h-3 w-3" /> Starts In
@@ -139,6 +139,7 @@ export default function TournamentCard({
           {isFull || t.status === "ended" ? "View" : tr("common.register")}
         </span>
       </div>
-    </Link>
+      </div>
+    </article>
   );
 }

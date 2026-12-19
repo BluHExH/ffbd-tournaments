@@ -455,7 +455,7 @@ export function RulesSection(){
 }
 
 export function SupportSection(){
- return <Screen><BackLink/><Muted>HELP & COMMUNITY</Muted><Heading>Support</Heading><Card><Subheading>Need help?</Subheading><Muted>Contact the BANGLAR TOURNAMENTS team through any of our official channels.</Muted><Button onPress={()=>void Linking.openURL(BRAND.social.facebook)}>OPEN FACEBOOK</Button><Button onPress={()=>void Linking.openURL(BRAND.social.telegram)}>CONTACT ON TELEGRAM</Button><Button onPress={()=>void Linking.openURL(BRAND.social.whatsapp)}>JOIN WHATSAPP SUPPORT</Button></Card></Screen>;
+ return <Screen><BackLink/><Muted>HELP & COMMUNITY</Muted><Heading>Support</Heading><Card><Subheading>Need help?</Subheading><Muted>Contact the BANGLAR TOURNAMENTS team through any of our official channels.</Muted><Button onPress={()=>void Linking.openURL(BRAND.social.facebook)}>OPEN FACEBOOK</Button><Button onPress={()=>void Linking.openURL(BRAND.social.telegram)}>CONTACT ON TELEGRAM</Button><Button onPress={()=>void Linking.openURL(BRAND.social.whatsapp)}>JOIN WHATSAPP SUPPORT</Button><Button onPress={()=>void Linking.openURL("https://www.youtube.com/@banglaryournament520")}>OPEN YOUTUBE CHANNEL</Button></Card></Screen>;
 }
 
 export function DeveloperSection(){

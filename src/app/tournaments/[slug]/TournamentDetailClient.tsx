@@ -151,16 +151,6 @@ export default function TournamentDetailClient({
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-8">
             <div className="flex flex-wrap gap-2 mb-4">
               {t.status === "live" && <LiveBadge />}
-              {t.status === "upcoming" && (
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  {tr("common.upcoming")}
-                </span>
-              )}
-              {t.status === "ended" && (
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-slate-500/30 text-slate-300 border border-slate-500/40">
-                  {tr("common.ended")}
-                </span>
-              )}
               <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-white/10 text-white/80 border border-white/15">
                 {t.mode}
               </span>
@@ -195,12 +185,10 @@ export default function TournamentDetailClient({
                   {t.entryFee === 0 ? tr("common.free") : formatBDT(t.entryFee)}
                 </span>
               </div>
-              {t.status !== "ended" && (
-                <div>
-                  <div className="text-xs text-white/50 mb-1">Countdown</div>
-                  <CountdownTimer target={t.startAt} className="text-white" />
-                </div>
-              )}
+              <div>
+                <div className="text-xs text-white/50 mb-1">Countdown</div>
+                <CountdownTimer target={t.startAt} className="text-white" />
+              </div>
             </div>
 
             <div className="mt-6 max-w-md">

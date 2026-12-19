@@ -2,13 +2,14 @@ import {useCallback,useEffect,useState} from "react";
 import {router} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
 import {TranslatedText as Text} from "@/components/TranslatedText";
-import {Image,Pressable,StyleSheet,View} from "react-native";
+import {Image,Modal,Pressable,ScrollView,StyleSheet,View} from "react-native";
 import {Button,Card,Heading,Muted,Subheading} from "@/components/UI";
 import {Screen} from "@/components/Screen";
 import {supabase,hasSupabaseConfig} from "@/lib/supabase";
 import {theme} from "@/lib/theme";
 import {LanguageSwitcher,useLanguage} from "@/lib/i18n";
 
+const DEFAULT_HOME_NOTICE="ফ্রি-ফায়ার আইডির নাম গেম থেকে কপি করে দিন।\nক্লাসিক ম্যাচে গাড়ি চালানো যাবে না।\nম্যাচের সময় দেখে জয়েন করবেন। নির্ধারিত সময়ে উপস্থিত না হলে টাকা রিফান্ড দেওয়া হবে না।\nনিয়ম দেখে ম্যাচে জয়েন করবেন।\nউইথড্র প্রতিদিন রাতে দেওয়া হয়।\nদিনে সর্বনিম্ন ৳৫০ এবং সর্বোচ্চ ৳২০০ টাকা উইথড্র করতে পারবেন।\nদিনে ১ বারের বেশি উইথড্র করা যাবে না।";
 type MenuItem={label:string;icon:keyof typeof Ionicons.glyphMap;section:string;description?:string};
 
 function MenuRow({item}:{item:MenuItem}){
@@ -25,6 +26,9 @@ export default function Account(){
  const [username,setUsername]=useState<string|null>(null);
  const [avatarUrl,setAvatarUrl]=useState<string|null>(null);
  const [publicPlayerId,setPublicPlayerId]=useState<string|null>(null);
+ const [noticeTitle,setNoticeTitle]=useState("WELCOME TO BANGLAR TOURNAMENTS");
+ const [noticeBody,setNoticeBody]=useState(DEFAULT_HOME_NOTICE);
+ const [noticeVisible,setNoticeVisible]=useState(false);
 
 
  const load=useCallback(async()=>{
@@ -44,6 +48,19 @@ export default function Account(){
   const {data:sub}=supabase.auth.onAuthStateChange(()=>{void load()});
   return()=>sub.subscription.unsubscribe();
  },[load]);
+ useEffect(()=>{
+  let active=true;
+  const loadNotice=async()=>{
+   if(!supabase)return;
+   const {data,error}=await supabase.from("website_settings").select("key,value").in("key",["home_notice_title","home_notice_body"]);
+   if(!active||error)return;
+   const values=Object.fromEntries((data??[]).map(row=>[row.key,row.value]));
+   if(values.home_notice_title)setNoticeTitle(String(values.home_notice_title));
+   if(values.home_notice_body)setNoticeBody(String(values.home_notice_body));
+  };
+  void loadNotice();
+  return()=>{active=false};
+ },[]);
 
  const logout=async()=>{
   await supabase?.auth.signOut();
@@ -107,8 +124,30 @@ export default function Account(){
   </Card>
 
   <Card>
+   <View style={styles.noticeCardRow}>
+    <View style={styles.iconBox}><Ionicons name="megaphone-outline" size={20} color={theme.accent}/></View>
+    <View style={styles.menuCopy}><Text style={styles.menuTitle}>App Notice</Text><Text style={styles.menuDescription}>Read the latest important app rules and announcements.</Text></View>
+    <Button onPress={()=>setNoticeVisible(true)}>VIEW</Button>
+   </View>
+  </Card>
+
+  <Card>
    <LanguageSwitcher/>
   </Card>
+
+  <Modal visible={noticeVisible} transparent animationType="fade" onRequestClose={()=>setNoticeVisible(false)}>
+   <View style={styles.noticeBackdrop}>
+    <View style={styles.noticeModal}>
+     <View style={styles.noticeHeader}>
+      <View style={styles.noticeIcon}><Ionicons name="megaphone" size={23} color={theme.accent}/></View>
+      <View style={{flex:1}}><Text style={styles.noticeEyebrow}>IMPORTANT NOTICE</Text><Text style={styles.noticeTitle}>{noticeTitle}</Text></View>
+      <Pressable onPress={()=>setNoticeVisible(false)} accessibilityLabel="Close notice"><Ionicons name="close-circle" size={24} color="#94A3B8"/></Pressable>
+     </View>
+     <ScrollView style={{flexGrow:0}} showsVerticalScrollIndicator>{noticeBody.split(/\r?\n/).map((line,index)=>line.trim()?<View key={index} style={styles.noticeLine}><Text style={{color:theme.accent,fontSize:12,fontWeight:"900",marginTop:2}}>▲</Text><Text style={styles.noticeText}>{line.trim()}</Text></View>:null)}</ScrollView>
+     <Pressable onPress={()=>setNoticeVisible(false)} style={styles.noticeClose}><Text style={styles.noticeCloseText}>ঠিক আছে</Text></Pressable>
+    </View>
+   </View>
+  </Modal>
 
   {groups.map(group=><View key={group.title} style={styles.group}>
    <Text style={styles.groupTitle}>{group.title}</Text>
@@ -120,6 +159,17 @@ export default function Account(){
 }
 
 const styles=StyleSheet.create({
+ noticeCardRow:{flexDirection:"row",alignItems:"center",gap:10},
+ noticeBackdrop:{flex:1,backgroundColor:"rgba(0,0,0,.82)",justifyContent:"center",padding:20},
+ noticeModal:{maxHeight:"82%",backgroundColor:"#101B2D",borderRadius:20,borderWidth:1,borderColor:"rgba(255,255,255,.14)",padding:18,gap:14},
+ noticeHeader:{flexDirection:"row",alignItems:"center",gap:11},
+ noticeIcon:{width:42,height:42,borderRadius:14,backgroundColor:"rgba(255,92,0,.14)",alignItems:"center",justifyContent:"center"},
+ noticeEyebrow:{color:theme.accent,fontSize:9,fontWeight:"900",letterSpacing:1.5},
+ noticeTitle:{color:"#fff",fontSize:17,fontWeight:"900",marginTop:3},
+ noticeLine:{flexDirection:"row",alignItems:"flex-start",gap:9,paddingVertical:9,borderTopWidth:1,borderTopColor:"rgba(255,255,255,.07)"},
+ noticeText:{flex:1,color:"#E5EAF2",fontSize:13,lineHeight:21},
+ noticeClose:{minHeight:46,borderRadius:12,backgroundColor:theme.accent,alignItems:"center",justifyContent:"center"},
+ noticeCloseText:{color:"#fff",fontSize:13,fontWeight:"900"},
  profileTop:{flexDirection:"row",alignItems:"center",gap:13},
  avatarImage:{width:54,height:54,borderRadius:27},
  avatar:{width:54,height:54,borderRadius:27,backgroundColor:"rgba(255,92,0,.13)",borderWidth:1,borderColor:"rgba(255,92,0,.35)",alignItems:"center",justifyContent:"center"},

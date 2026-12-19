@@ -46,6 +46,7 @@ type AnyTournament = {
   map?: string;
   cover?: string;
 };
+type RoomCredentials = { room_id: string | null; room_password: string | null };
 type DetailContent = { rules?: unknown; banned_items?: unknown; penalties?: unknown; placement_points?: unknown; prizes?: unknown; schedule?: unknown; organizer_note?: string | null; matches_description?: string | null };
 type Participant = { id: string; display_name: string; team_name?: string | null; game_uid?: string | null; slot_number?: number | null; status: string };
 type ResultRow = { id: string; participant_name: string; team_name?: string | null; rank: number; kills: number; points: number; prize_amount?: number };
@@ -66,6 +67,7 @@ export default function TournamentDetailClient({
   tournament: t,
   related = [],
   content,
+  roomCredentials = null,
   participants = [],
   results = [],
   matches = [],
@@ -73,6 +75,7 @@ export default function TournamentDetailClient({
   tournament: AnyTournament;
   related?: AnyTournament[];
   content?: DetailContent | null;
+  roomCredentials?: RoomCredentials | null;
   participants?: Participant[];
   results?: ResultRow[];
   matches?: MatchRow[];
@@ -330,15 +333,15 @@ export default function TournamentDetailClient({
                     <Lock className="w-4 h-4 text-[#FF5C00]" />
                     {tr("detail.room")}
                   </div>
-                  <p className="text-sm text-white/60">{tr("detail.roomLocked")}</p>
+                  <p className="text-sm text-white/60">{roomCredentials ? "Room credentials are available for your confirmed booking." : tr("detail.roomLocked")}</p>
                   <div className="mt-2 grid grid-cols-2 gap-3">
                     <div className="rounded-xl bg-black/30 border border-white/10 p-3">
                       <div className="text-[10px] uppercase text-white/40 mb-1">Room ID</div>
-                      <div className="font-mono text-white/30 blur-sm select-none">••••••••</div>
+                      <div className="break-all font-mono text-sm text-white">{roomCredentials?.room_id || "Locked"}</div>
                     </div>
                     <div className="rounded-xl bg-black/30 border border-white/10 p-3">
                       <div className="text-[10px] uppercase text-white/40 mb-1">Password</div>
-                      <div className="font-mono text-white/30 blur-sm select-none">••••</div>
+                      <div className="break-all font-mono text-sm text-white">{roomCredentials?.room_password || "Locked"}</div>
                     </div>
                   </div>
                 </div>

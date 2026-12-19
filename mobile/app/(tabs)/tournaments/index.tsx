@@ -68,7 +68,7 @@ function MatchCard({t,language}:{t:Row;language:string}){
   <View style={s.cardBottom}>
    <Pressable onPress={()=>void openModal("teams")} style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></Pressable>
    <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text></View>
-   <Pressable onPress={()=>router.push(("/tournaments/"+t.slug+"?register=1") as never)} style={s.joinPill}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"VIEW":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></Pressable>
+   <Pressable disabled={t.slots_filled>=t.slots||t.status==="ended"} onPress={()=>router.push(("/tournaments/"+t.slug+"?register=1") as never)} style={[s.joinPill,(t.slots_filled>=t.slots||t.status==="ended")&&{opacity:.45}]}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"CLOSED":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></Pressable>
   </View>
 
   <Modal visible={modal!==null} transparent animationType="fade" onRequestClose={()=>setModal(null)}>

@@ -16,6 +16,7 @@ export type TournamentFormData = {
   category: TournamentCategory;
   entryFee: number;
   prizePool: number;
+  perKillReward: number;
   slots: number;
   status: TournamentStatus;
   startAt: string;
@@ -79,6 +80,7 @@ export function TournamentForm({
     category: initial?.category || "br_match",
     entryFee: initial?.entryFee ?? 0,
     prizePool: initial?.prizePool ?? 0,
+    perKillReward: initial?.perKillReward ?? 0,
     slots: initial?.slots ?? 48,
     status: initial?.status || "upcoming",
     startAt: initial?.startAt || new Date(Date.now() + 86400000).toISOString(),
@@ -128,10 +130,12 @@ export function TournamentForm({
     if (
       !Number.isInteger(form.entryFee) ||
       !Number.isInteger(form.prizePool) ||
+      !Number.isInteger(form.perKillReward) ||
+      form.perKillReward < 0 ||
       form.entryFee < 0 ||
       form.prizePool < 0
     ) {
-      return "Entry fee and prize pool must be whole, non-negative BDT amounts.";
+      return "Entry fee, prize pool and per-kill reward must be whole, non-negative BDT amounts.";
     }
     if (!Number.isInteger(form.slots) || form.slots < 1) {
       return "Slots must be at least 1.";
@@ -164,6 +168,7 @@ export function TournamentForm({
       category: form.category,
       entry_fee: Number(form.entryFee) || 0,
       prize_pool: Number(form.prizePool) || 0,
+      per_kill_reward: Number(form.perKillReward) || 0,
       slots: Number(form.slots) || 0,
       status: form.status,
       start_at: new Date(form.startAt).toISOString(),
@@ -283,12 +288,15 @@ export function TournamentForm({
           <Field label="Entry Fee (BDT)">
             <input type="number" min={0} step={1} value={form.entryFee === 0 ? "" : form.entryFee} onChange={(e) => update("entryFee", e.target.value === "" ? 0 : Number(e.target.value))} className={inputCls} />
           </Field>
-          <Field label="Prize Pool (BDT)">
+          <Field label="Total Prize / Prize Pool (BDT)" hint="Same amount shown on tournament card">
             <input type="number" min={0} step={1} value={form.prizePool === 0 ? "" : form.prizePool} onChange={(e) => update("prizePool", e.target.value === "" ? 0 : Number(e.target.value))} className={inputCls} />
           </Field>
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="TotalSlots">
+          <Field label="Per Kill Reward (BDT)">
+            <input type="number" min={0} step={1} value={form.perKillReward === 0 ? "" : form.perKillReward} onChange={(e) => update("perKillReward", e.target.value === "" ? 0 : Number(e.target.value))} className={inputCls} />
+          </Field>
+          <Field label="Total Slots">
             <input type="number" min={1} value={form.slots} onChange={(e) => update("slots", Number(e.target.value))} className={inputCls} />
           </Field>
 

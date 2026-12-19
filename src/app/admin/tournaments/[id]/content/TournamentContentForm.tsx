@@ -15,7 +15,7 @@ const fields = [
   {key:"schedule",label:"Match Schedule (JSON array)",sample:'[{"match":1,"map":"Bermuda","time":"2026-11-15T15:00:00+06:00","status":"scheduled"}]'},
 ] as const;
 
-export function TournamentContentForm({tournamentId,initial}:{tournamentId:string;initial?:Record<string,unknown>|null}) {
+export function TournamentContentForm({tournamentId,prizePool,initial}:{tournamentId:string;prizePool:number;initial?:Record<string,unknown>|null}) {
   const [values,setValues]=useState<Record<string,string>>(()=>Object.fromEntries(fields.map(f=>[f.key,JSON.stringify(initial?.[f.key] ?? JSON.parse(f.sample),null,2)])));
   const [organizerNote,setOrganizerNote]=useState(String(initial?.organizer_note ?? ""));
   const [matchesDescription,setMatchesDescription]=useState(String(initial?.matches_description ?? ""));
@@ -26,13 +26,17 @@ export function TournamentContentForm({tournamentId,initial}:{tournamentId:strin
   async function submit(e:React.FormEvent){e.preventDefault();setSaving(true);setError("");setSaved(false);
     try {const payload:Record<string,unknown>={tournament_id:tournamentId,organizer_note:organizerNote,matches_description:matchesDescription,organizer_note_bn:organizerNoteBn,matches_description_bn:matchesDescriptionBn};
       for(const f of fields){const parsed=JSON.parse(values[f.key]||"[]");if(!Array.isArray(parsed))throw new Error(f.label+" must be a JSON array.");payload[f.key]=parsed;}
+      const prizeRows=payload.prizes as {place?:unknown;amount?:unknown}[];
+      const prizeTotal=prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0);
+      if(prizeRows.some(row=>!String(row.place??"").trim()||!Number.isInteger(Number(row.amount))||Number(row.amount)<0))throw new Error("Each prize row needs a placement and a whole, non-negative BDT amount.");
+      if(prizeTotal!==prizePool)throw new Error("Prize distribution total (৳"+prizeTotal.toLocaleString("en-BD")+") must equal the tournament Prize Pool (৳"+prizePool.toLocaleString("en-BD")+").");
       const {error}=await db.from("tournament_content").upsert(payload,{onConflict:"tournament_id"});
       if(error)throw error;setSaved(true);router.refresh();
     }catch(err){setError(err instanceof Error?err.message:"Could not save tournament content.");}finally{setSaving(false);}
   }
   const cls="w-full rounded-xl border border-white/10 bg-[#0B1221] p-3 font-mono text-xs leading-5 text-white/85 outline-none focus:border-[#FF7130]";
   return <form onSubmit={submit} className="space-y-5">
-    <div className="rounded-xl border border-sky-400/20 bg-sky-400/5 p-4 text-xs leading-5 text-sky-100/70">Edit the content shown inside this tournament&apos;s Rules, Schedule and Prizes tabs. JSON must be valid. The examples show the expected structure.</div>
+    <div className="rounded-xl border border-sky-400/20 bg-sky-400/5 p-4 text-xs leading-5 text-sky-100/70">Edit the content shown inside this tournament. The prize distribution must add up to the configured Prize Pool of ৳{prizePool.toLocaleString("en-BD")}.</div>
     {fields.map(f=><label key={f.key} className="block rounded-xl border border-white/10 bg-white/[0.025] p-4"><span className="mb-2 block text-sm font-semibold text-white">{f.label}</span><textarea required rows={5} className={cls} value={values[f.key]} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/><span className="mt-2 block text-[10px] text-white/35">Example: {f.sample}</span></label>)}
     <label className="block"><span className="mb-2 block text-sm font-semibold text-white">Organizer Note</span><textarea rows={3} className={cls} value={organizerNote} onChange={e=>setOrganizerNote(e.target.value)}/></label>
     <label className="block"><span className="mb-2 block text-sm font-semibold text-white">Organizer Note — Bengali</span><textarea rows={3} className={cls} value={organizerNoteBn} onChange={e=>setOrganizerNoteBn(e.target.value)}/></label>

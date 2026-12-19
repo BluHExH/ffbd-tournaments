@@ -26,7 +26,6 @@ import {
   BANNED,
   PENALTIES,
   PLACEMENT_POINTS,
-  KILL_POINT,
   defaultPrizes,
   defaultSchedule,
 } from "@/lib/ffRules";
@@ -39,6 +38,7 @@ type AnyTournament = {
   mode: string;
   entryFee: number;
   prizePool: number;
+  perKillReward?: number;
   slots: number;
   slotsFilled: number;
   status: string;
@@ -437,7 +437,7 @@ export default function TournamentDetailClient({
                         <tr className="border-t border-white/10 bg-white/5">
                           <td className="px-4 py-2.5">{lang === "bn" ? "প্রতি কিল" : "Per kill"}</td>
                           <td className="px-4 py-2.5 font-semibold text-emerald-400">
-                            +{KILL_POINT}
+                            {formatBDT(t.perKillReward ?? 0)}
                           </td>
                         </tr>
                       </tbody>

@@ -77,6 +77,7 @@ export default async function EditTournamentPage({
             category: t.category,
             entryFee: t.entryFee,
             prizePool: t.prizePool,
+            perKillReward: t.perKillReward,
             slots: t.slots,
             status: t.status,
             startAt: t.startAt,

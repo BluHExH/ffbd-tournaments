@@ -46,7 +46,7 @@ function MatchCard({t,language}:{t:Row;language:string}){
   </View>
   <View style={s.cardBottom}>
    <View style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></View>
-   <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{t.status==="ended"?"Ended":countdown}</Text><Text style={s.bottomHint}>Time until tournament starts</Text></View>
+   <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text><Text style={s.bottomHint}>Time until tournament starts</Text></View>
    <View style={s.joinPill}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"VIEW":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></View>
   </View>
  </Pressable>;
@@ -75,7 +75,7 @@ export default function Tournaments(){
   void refreshBooked();
   return()=>{active=false};
  },[]));
- const filtered=useMemo(()=>{const list=rows.filter(t=>(t.category||"br_match")===category&&t.status!=="ended"&&(!query.trim()||[t.title,t.title_bn,t.mode,t.map,t.uid].some(v=>String(v??"").toLowerCase().includes(query.trim().toLowerCase()))));list.sort((a,b)=>Number(bookedIds.includes(b.id))-Number(bookedIds.includes(a.id))||new Date(a.start_at).getTime()-new Date(b.start_at).getTime());return list},[rows,category,query,bookedIds]);
+ const filtered=useMemo(()=>{const list=rows.filter(t=>(t.category||"br_match")===category&&(!query.trim()||[t.title,t.title_bn,t.mode,t.map,t.uid].some(v=>String(v??"").toLowerCase().includes(query.trim().toLowerCase()))));list.sort((a,b)=>Number(bookedIds.includes(b.id))-Number(bookedIds.includes(a.id))||new Date(a.start_at).getTime()-new Date(b.start_at).getTime());return list},[rows,category,query,bookedIds]);
  const reset=()=>{setQuery("");setVisible(12)};
  const selected=CATEGORIES.find(c=>c.id===category);
  return <Screen onRefresh={load}><Eyebrow>BANGLAR TOURNAMENTS / COMPETE</Eyebrow><Heading>Tournament</Heading>

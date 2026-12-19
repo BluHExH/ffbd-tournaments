@@ -30,7 +30,7 @@ export type TournamentFormData = {
   roomVisible: boolean;
   isHidden: boolean;
   prizes?: { place: string; amount: number }[];
-  rulesBn?: string;
+  rulesBn: string;
 };
 
 const MODES: TournamentMode[] = ["Solo", "Duo", "Squad"];

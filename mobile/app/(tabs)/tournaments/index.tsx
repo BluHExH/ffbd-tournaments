@@ -34,7 +34,7 @@ function MatchCard({t,language}:{t:Row;language:string}){
  return <Pressable onPress={()=>router.push(("/tournaments/"+t.slug) as never)} style={s.card}>
   <View style={s.cardTop}>
    <ImageBackground source={{uri:t.cover||BRAND.cover}} imageStyle={s.image} style={s.cardCover}><View style={s.shade}/><Text style={s.coverUid}>{t.uid}</Text></ImageBackground>
-   <View style={s.cardHeading}><Text style={s.cardEyebrow}>ROOM NAME</Text><Text style={s.cardMode}>{t.mode}</Text><View style={s.dateLine}><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View><Text numberOfLines={1} style={s.cardTournamentTitle}>{language==="bn"?(t.title_bn||t.title):t.title}</Text></View>
+   <View style={s.cardHeading}><Text style={s.cardEyebrow}>ROOM NAME</Text><Text style={s.cardMode}>{t.mode}</Text><View style={s.dateLine}><Text style={s.roomDateLabel}>ROOM DATE</Text><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View><Text numberOfLines={1} style={s.cardTournamentTitle}>{language==="bn"?(t.title_bn||t.title):t.title}</Text></View>
   </View>
   <View style={s.infoBoxes}>
    <View style={s.infoBox}><Text style={s.infoLabel}>TOTAL PRICE</Text><Text style={s.infoValue}>{money(t.entry_fee)}</Text></View>

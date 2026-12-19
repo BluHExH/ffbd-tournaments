@@ -180,7 +180,7 @@ export default function HomePage() {
                 <CountdownTimer target={featured.startAt} className="text-white" />
               )}
             </div>
-            <Link href={`/tournaments/${featured.slug}`} className="btn btn-primary mt-8 inline-flex">
+            <Link href="/download" className="btn btn-primary mt-8 inline-flex">
               {t("common.register")}
             </Link>
           </div>

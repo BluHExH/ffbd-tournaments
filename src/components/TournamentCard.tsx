@@ -18,6 +18,8 @@ type TournamentCardData = {
 type Props = { tournament: TournamentCardData; className?: string; fluid?: boolean };
 type Participant = { id?: string; display_name?: string; team_name?: string | null; slot_number?: number | null; status?: string };
 type Prize = { place: string; amount: number };
+type Penalty = { offense?: { en?: string; bn?: string }; action?: { en?: string; bn?: string } };
+type PlacementPoint = { place: number; points: number };
 
 export default function TournamentCard({ tournament: t, className, fluid = false }: Props) {
   const { lang, t: tr } = useLanguage();
@@ -25,6 +27,9 @@ export default function TournamentCard({ tournament: t, className, fluid = false
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState<string[]>([]);
   const [rules, setRules] = useState<string[]>([]);
+  const [bannedItems, setBannedItems] = useState<string[]>([]);
+  const [penalties, setPenalties] = useState<Penalty[]>([]);
+  const [placementPoints, setPlacementPoints] = useState<PlacementPoint[]>([]);
   const [prizes, setPrizes] = useState<Prize[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [room, setRoom] = useState<{ room_id: string | null; room_password: string | null } | null>(null);
@@ -41,11 +46,15 @@ export default function TournamentCard({ tournament: t, className, fluid = false
     try {
       const db = createClient();
       if (next === "rules" || next === "prizes") {
-        const { data, error } = await db.from("tournament_content").select("rules,rules_bn,prizes").eq("tournament_id", t.id).maybeSingle();
+        const { data, error } = await db.from("tournament_content").select("rules,rules_bn,banned_items,banned_items_bn,penalties,placement_points,prizes").eq("tournament_id", t.id).maybeSingle();
         if (error) throw error;
         if (next === "rules") {
           const raw = lang === "bn" ? data?.rules_bn : data?.rules;
           setRules(Array.isArray(raw) ? raw.map(String) : []);
+          const banned = lang === "bn" ? data?.banned_items_bn : data?.banned_items;
+          setBannedItems(Array.isArray(banned) ? banned.map(String) : []);
+          setPenalties(Array.isArray(data?.penalties) ? data.penalties as Penalty[] : []);
+          setPlacementPoints(Array.isArray(data?.placement_points) ? data.placement_points as PlacementPoint[] : []);
         } else {
           const raw = data?.prizes;
           setPrizes(Array.isArray(raw) ? raw as Prize[] : []);
@@ -118,7 +127,7 @@ export default function TournamentCard({ tournament: t, className, fluid = false
 
       {panel && <section className="border-t border-white/10 bg-black/20 p-4">
         <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-extrabold text-white">{panel === "rules" ? "Tournament Rules" : panel === "prizes" ? "Prize Distribution" : panel === "players" ? "Booked Players" : "Room Credentials"}</h4><button type="button" onClick={() => setPanel(null)} className="text-xs text-white/50">Close</button></div>
-        {loading ? <p className="text-xs text-white/50">Loading...</p> : panel === "rules" ? (rules.length ? <ol className="list-decimal space-y-2 pl-5 text-xs text-white/75">{rules.map((rule, index) => <li key={index}>{rule}</li>)}</ol> : <p className="text-xs text-white/45">Rules have not been added yet.</p>) : panel === "prizes" ? (prizes.length ? <div className="space-y-2">{prizes.map((prize, index) => <div key={index} className="flex justify-between rounded-lg bg-white/5 px-3 py-2 text-xs text-white"><span>{prize.place}</span><b>{formatBDT(Number(prize.amount) || 0)}</b></div>)}</div> : <p className="text-xs text-white/45">Prize distribution has not been added yet.</p>) : panel === "players" ? (participants.length ? <div className="space-y-2">{participants.map((player, index) => <div key={player.id || index} className="flex justify-between gap-3 rounded-lg bg-white/5 px-3 py-2 text-xs text-white"><span>{player.slot_number ? "Slot " + player.slot_number + " · " : ""}{player.display_name || player.team_name || "Player"}</span><span className="text-white/45">{player.status || "Booked"}</span></div>)}</div> : <p className="text-xs text-white/45">No booked players are available to display.</p>) : <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-lg bg-white/5 p-3"><p className="text-white/40">Room ID</p><b className="break-all text-white">{room?.room_id || "Locked"}</b></div><div className="rounded-lg bg-white/5 p-3"><p className="text-white/40">Password</p><b className="break-all text-white">{room?.room_password || "Locked"}</b></div></div>}
+        {loading ? <p className="text-xs text-white/50">Loading...</p> : panel === "rules" ? (<div>{rules.length ? <ol className="list-decimal space-y-2 pl-5 text-xs text-white/75">{rules.map((rule, index) => <li key={index}>{rule}</li>)}</ol> : <p className="text-xs text-white/45">Rules have not been added yet.</p>}{bannedItems.length > 0 && <div className="mt-4"><h5 className="mb-2 text-xs font-bold text-red-300">Banned Items</h5><ul className="list-disc space-y-1 pl-5 text-xs text-white/70">{bannedItems.map((item,index)=><li key={index}>{item}</li>)}</ul></div>}{penalties.length > 0 && <div className="mt-4"><h5 className="mb-2 text-xs font-bold text-white">Penalties</h5><div className="space-y-1">{penalties.map((row,index)=><div key={index} className="flex justify-between gap-3 rounded-lg bg-white/5 px-3 py-2 text-xs"><span className="text-white/75">{row.offense?.[lang] || row.offense?.en || "—"}</span><b className="text-[#FF9A66]">{row.action?.[lang] || row.action?.en || "—"}</b></div>)}</div></div>}{placementPoints.length > 0 && <div className="mt-4"><h5 className="mb-2 text-xs font-bold text-white">Placement Points</h5><div className="grid grid-cols-3 gap-2">{placementPoints.map((row,index)=><div key={index} className="rounded-lg bg-white/5 p-2 text-center text-xs"><span className="text-white/45">#{row.place}</span><b className="block text-white">{row.points} pts</b></div>)}</div></div>}</div>) : panel === "prizes" ? (prizes.length ? <div className="space-y-2">{prizes.map((prize, index) => <div key={index} className="flex justify-between rounded-lg bg-white/5 px-3 py-2 text-xs text-white"><span>{prize.place}</span><b>{formatBDT(Number(prize.amount) || 0)}</b></div>)}</div> : <p className="text-xs text-white/45">Prize distribution has not been added yet.</p>) : panel === "players" ? (participants.length ? <div className="space-y-2">{participants.map((player, index) => <div key={player.id || index} className="flex justify-between gap-3 rounded-lg bg-white/5 px-3 py-2 text-xs text-white"><span>{player.slot_number ? "Slot " + player.slot_number + " · " : ""}{player.display_name || player.team_name || "Player"}</span><span className="text-white/45">{player.status || "Booked"}</span></div>)}</div> : <p className="text-xs text-white/45">No booked players are available to display.</p>) : <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-lg bg-white/5 p-3"><p className="text-white/40">Room ID</p><b className="break-all text-white">{room?.room_id || "Locked"}</b></div><div className="rounded-lg bg-white/5 p-3"><p className="text-white/40">Password</p><b className="break-all text-white">{room?.room_password || "Locked"}</b></div></div>}
       </section>}
     </article>
   );

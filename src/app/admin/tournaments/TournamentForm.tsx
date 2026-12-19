@@ -336,7 +336,7 @@ export function TournamentForm({
             <button type="button" disabled={prizeRows.length===1} onClick={()=>setPrizeRows(rows=>rows.filter((_,i)=>i!==index))} className="h-10 rounded-lg border border-red-400/20 px-3 text-xs font-bold text-red-300 disabled:opacity-30">Remove</button>
           </div>)}
         </div>
-        <button type="button" onClick={()=>setPrizeRows(rows=>[...rows,{place:`${rows.length+1}th Place`,amount:0}])} className="h-10 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-4 text-xs font-bold text-[#FF9A66]">+ Add Prize Position</button>
+        <button type="button" onClick={()=>setPrizeRows(rows=>[...rows,{place:`Position ${rows.length+1}`,amount:0}])} className="h-10 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-4 text-xs font-bold text-[#FF9A66]">+ Add Prize Position</button>
         <p className="text-xs text-white/55">Distributed: ৳{prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0).toLocaleString("en-BD")} / ৳{form.prizePool.toLocaleString("en-BD")}</p>
       </Section>
 

@@ -47,7 +47,7 @@ type AnyTournament = {
   cover?: string;
 };
 type RoomCredentials = { room_id: string | null; room_password: string | null };
-type DetailContent = { rules?: unknown; banned_items?: unknown; penalties?: unknown; placement_points?: unknown; prizes?: unknown; schedule?: unknown; organizer_note?: string | null; matches_description?: string | null };
+type DetailContent = { rules?: unknown; rules_bn?: unknown; banned_items?: unknown; penalties?: unknown; placement_points?: unknown; prizes?: unknown; schedule?: unknown; organizer_note?: string | null; matches_description?: string | null };
 type Participant = { id: string; display_name: string; team_name?: string | null; game_uid?: string | null; slot_number?: number | null; status: string };
 type ResultRow = { id: string; participant_name: string; team_name?: string | null; rank: number; kills: number; points: number; prize_amount?: number };
 type MatchRow = { id: string; match_number: number; map: string; start_at?: string | null; status: string; notes?: string | null };
@@ -97,7 +97,7 @@ export default function TournamentDetailClient({
   const map = t.map || "Bermuda";
   const prizes = Array.isArray(content?.prizes) ? content.prizes as {place:string;amount:number}[] : defaultPrizes(t.prizePool, t.mode);
   const schedule = matches.length ? matches.map(m => ({ match: m.match_number, map: m.map, time: m.start_at || "", status: m.status })) : Array.isArray(content?.schedule) ? content.schedule as {match:number;map:string;time:string;status:string}[] : defaultSchedule(t.startAt, map);
-  const rules = Array.isArray(content?.rules) ? content.rules as string[] : GENERAL_RULES[lang];
+  const rules = lang === "bn" && Array.isArray(content?.rules_bn) && content.rules_bn.length ? content.rules_bn as string[] : Array.isArray(content?.rules) && content.rules.length ? content.rules as string[] : GENERAL_RULES[lang];
   const bannedItems = Array.isArray(content?.banned_items) ? content.banned_items as string[] : BANNED[lang];
   const penalties = Array.isArray(content?.penalties) ? content.penalties as {offense:Record<string,string>;action:Record<string,string>}[] : PENALTIES;
   const placementPoints = Array.isArray(content?.placement_points) ? content.placement_points as {place:number;points:number}[] : PLACEMENT_POINTS;

@@ -25,7 +25,11 @@ export function TournamentContentForm({tournamentId,prizePool,initial}:{tourname
   const router=useRouter(); const [db]=useState(()=>createClient());
   async function submit(e:React.FormEvent){e.preventDefault();setSaving(true);setError("");setSaved(false);
     try {const payload:Record<string,unknown>={tournament_id:tournamentId,organizer_note:organizerNote,matches_description:matchesDescription,organizer_note_bn:organizerNoteBn,matches_description_bn:matchesDescriptionBn};
-      for(const f of fields){const parsed=JSON.parse(values[f.key]||"[]");if(!Array.isArray(parsed))throw new Error(f.label+" must be a JSON array.");payload[f.key]=parsed;}\n      const prizeRows=payload.prizes as {place?:unknown;amount?:unknown}[];\n      const prizeTotal=prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0);\n      if(prizeRows.some(row=>!String(row.place??"").trim()||!Number.isInteger(Number(row.amount))||Number(row.amount)<0))throw new Error("Each prize row needs a placement and a whole, non-negative BDT amount.");\n      if(prizeTotal!==prizePool)throw new Error("Prize distribution total (৳"+prizeTotal.toLocaleString("en-BD")+") must equal the tournament Prize Pool (৳"+prizePool.toLocaleString("en-BD")+").");
+      for(const f of fields){const parsed=JSON.parse(values[f.key]||"[]");if(!Array.isArray(parsed))throw new Error(f.label+" must be a JSON array.");payload[f.key]=parsed;}
+      const prizeRows=payload.prizes as {place?:unknown;amount?:unknown}[];
+      const prizeTotal=prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0);
+      if(prizeRows.some(row=>!String(row.place??"").trim()||!Number.isInteger(Number(row.amount))||Number(row.amount)<0))throw new Error("Each prize row needs a placement and a whole, non-negative BDT amount.");
+      if(prizeTotal!==prizePool)throw new Error("Prize distribution total (৳"+prizeTotal.toLocaleString("en-BD")+") must equal the tournament Prize Pool (৳"+prizePool.toLocaleString("en-BD")+").");
       const {error}=await db.from("tournament_content").upsert(payload,{onConflict:"tournament_id"});
       if(error)throw error;setSaved(true);router.refresh();
     }catch(err){setError(err instanceof Error?err.message:"Could not save tournament content.");}finally{setSaving(false);}

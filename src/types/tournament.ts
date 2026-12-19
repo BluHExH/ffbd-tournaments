@@ -19,6 +19,7 @@ export interface Tournament {
   category: TournamentCategory;
   entryFee: number;
   prizePool: number;
+  perKillReward: number;
   slots: number;
   slotsFilled: number;
   status: TournamentStatus;
@@ -43,6 +44,7 @@ export interface TournamentRow {
   category: TournamentCategory;
   entry_fee: number;
   prize_pool: number;
+  per_kill_reward: number;
   slots: number;
   slots_filled: number;
   status: TournamentStatus;
@@ -78,6 +80,7 @@ export function mapRowToTournament(
     category: row.category || "br_match",
     entryFee: row.entry_fee,
     prizePool: row.prize_pool,
+    perKillReward: row.per_kill_reward ?? 0,
     slots: row.slots,
     slotsFilled: row.slots_filled,
     status: row.status,

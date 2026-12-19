@@ -78,7 +78,7 @@ export default function TournamentDetailClient({
   matches?: MatchRow[];
 }) {
   const { lang, t: tr } = useLanguage();
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("rules");
   const [copied, setCopied] = useState(false);
 
   const title = lang === "bn" && t.titleBn ? t.titleBn : t.title;

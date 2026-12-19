@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Lock,
@@ -83,6 +83,11 @@ export default function TournamentDetailClient({
   const { lang, t: tr } = useLanguage();
   const [tab, setTab] = useState<Tab>("rules");
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const requestedTab = window.location.hash.slice(1) as Tab;
+    if (TABS.includes(requestedTab)) setTab(requestedTab);
+  }, []);
 
   const title = lang === "bn" && t.titleBn ? t.titleBn : t.title;
   const slotsLeft = Math.max(0, t.slots - t.slotsFilled);

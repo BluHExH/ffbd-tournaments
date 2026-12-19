@@ -99,8 +99,8 @@ export function TournamentForm({
   });
 
   const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
-  const [rulesText,setRulesText]=useState((initial?.rules ?? []).join("\\n"));
-  const [rulesBnText,setRulesBnText]=useState((initial?.rulesBn ?? ["Free Fire ID-এর নাম গেম থেকে কপি করে দিন।","ক্লাসিক ম্যাচে গাড়ি চালানো যাবে না।","ম্যাচের সময় দেখে জয়েন করবেন। নির্ধারিত সময়ে উপস্থিত না হলে টাকা ফেরত দেওয়া হবে না।","ম্যাচে জয়েন করার আগে নিয়মগুলো পড়ে নিন।","উইথড্র প্রতিদিন রাতে দেওয়া হয়।","প্রতিদিন সর্বনিম্ন ৫০ টাকা এবং সর্বোচ্চ ২০০ টাকা উইথড্র করতে পারবেন।","দিনে ১ বারের বেশি উইথড্র করা যাবে না।"]).join("\\n"));
+  const [rulesText,setRulesText]=useState((initial?.rules ?? []).join("\n"));
+  const [rulesBnText,setRulesBnText]=useState((initial?.rulesBn ?? ["Free Fire ID-এর নাম গেম থেকে কপি করে দিন।","ক্লাসিক ম্যাচে গাড়ি চালানো যাবে না।","ম্যাচের সময় দেখে জয়েন করবেন। নির্ধারিত সময়ে উপস্থিত না হলে টাকা ফেরত দেওয়া হবে না।","ম্যাচে জয়েন করার আগে নিয়মগুলো পড়ে নিন।","উইথড্র প্রতিদিন রাতে দেওয়া হয়।","প্রতিদিন সর্বনিম্ন ৫০ টাকা এবং সর্বোচ্চ ২০০ টাকা উইথড্র করতে পারবেন।","দিনে ১ বারের বেশি উইথড্র করা যাবে না।"]).join("\n"));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -238,7 +238,7 @@ export function TournamentForm({
       }
 
       if(tournamentId){
-        const {error:prizeError}=await supabase.from("tournament_content").upsert({tournament_id:tournamentId,prizes:prizeRows,rules:rulesText.split("\\n").map(rule=>rule.trim()).filter(Boolean),rules_bn:rulesBnText.split("\\n").map(rule=>rule.trim()).filter(Boolean)},{onConflict:"tournament_id"});
+        const {error:prizeError}=await supabase.from("tournament_content").upsert({tournament_id:tournamentId,prizes:prizeRows,rules:rulesText.split("\n").map(rule=>rule.trim()).filter(Boolean),rules_bn:rulesBnText.split("\n").map(rule=>rule.trim()).filter(Boolean)},{onConflict:"tournament_id"});
         if(prizeError){setError("Tournament saved, but prize distribution failed: "+prizeError.message);setLoading(false);return;}
       }
 

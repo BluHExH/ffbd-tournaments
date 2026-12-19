@@ -6,7 +6,6 @@ import { useLanguage } from "@/context/LanguageContext";
 import { formatBDT, cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 import CountdownTimer from "./CountdownTimer";
-import { KILL_POINT } from "@/lib/ffRules";
 
 type TournamentCardData = {
   id: string;
@@ -17,6 +16,7 @@ type TournamentCardData = {
   mode: string;
   entryFee: number;
   prizePool: number;
+  perKillReward?: number;
   slots: number;
   slotsFilled: number;
   status: string;
@@ -74,31 +74,31 @@ export default function TournamentCard({
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
           <div className="flex items-start justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#FF9A66]">Room Name</span>
+            <span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#FF9A66]">{title}</span>
             {t.status === "live" && <span className="rounded-md bg-red-500/15 px-2 py-1 text-[9px] font-extrabold text-red-300">● LIVE ON YOUTUBE</span> }
           </div>
           <h3 className="line-clamp-2 font-heading text-lg font-extrabold leading-tight text-white sm:text-xl">{t.mode}</h3>
-          <div className="flex flex-col gap-1 text-xs text-white/65"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-white/40">Room Date</span><div className="flex items-start gap-1.5">
+          <div className="flex flex-col gap-1 text-xs text-white/65"><div className="flex items-start gap-1.5">
             <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF8A50]" />
             <span className="min-w-0">{date}</span>
             </div>
           </div>
-          <p className="truncate text-[10px] text-white/35">{title}</p>
+          
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 p-3 sm:p-4">
         <div className="min-w-0 rounded-xl border border-white/10 bg-white/[.035] px-2 py-3 text-center">
-          <p className="text-[9px] font-bold uppercase tracking-wide text-white/45">Total Price</p>
-          <p className="mt-1 truncate text-sm font-extrabold text-white">{isFree ? "৳0" : formatBDT(t.entryFee)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-wide text-white/45">Total Prize</p>
+          <p className="mt-1 truncate text-sm font-extrabold text-white">{formatBDT(t.prizePool)}</p>
         </div>
         <div className="min-w-0 rounded-xl border border-emerald-400/20 bg-emerald-400/[.06] px-2 py-3 text-center">
-          <p className="text-[9px] font-bold uppercase tracking-wide text-white/45">Entry Free</p>
-          <p className="mt-1 truncate text-sm font-extrabold text-emerald-300">{isFree ? "FREE" : "PAID"}</p>
+          <p className="text-[9px] font-bold uppercase tracking-wide text-white/45">Entry Fee</p>
+          <p className="mt-1 truncate text-sm font-extrabold text-emerald-300">{formatBDT(t.entryFee)}</p>
         </div>
         <div className="min-w-0 rounded-xl border border-white/10 bg-white/[.035] px-2 py-3 text-center">
           <p className="text-[9px] font-bold uppercase tracking-wide text-white/45">Per Kill</p>
-          <p className="mt-1 truncate text-sm font-extrabold text-white">+{KILL_POINT} Point</p>
+          <p className="mt-1 truncate text-sm font-extrabold text-white">{formatBDT(t.perKillReward ?? 0)}</p>
         </div>
       </div>
 
@@ -108,7 +108,7 @@ export default function TournamentCard({
             <Trophy className="h-3.5 w-3.5" /> Prize Pool
           </div>
           <p className="text-lg font-extrabold text-amber-300">{formatBDT(t.prizePool)}</p>
-          <p className="mt-0.5 text-[9px] text-white/40">Tap to view prize distribution</p>
+          <p className="mt-0.5 text-[9px] text-white/40">Prize distribution</p>
         </Link>
         <Link href={`${href}#overview`} className="relative z-20 pointer-events-auto rounded-xl border border-white/10 bg-white/[.035] p-3">
           <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-white/65">

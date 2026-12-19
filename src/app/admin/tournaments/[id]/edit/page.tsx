@@ -47,7 +47,7 @@ export default async function EditTournamentPage({
   );
   const { data: tournamentContent, error: contentError } = await supabase
     .from("tournament_content")
-    .select("prizes")
+    .select("prizes,rules_bn")
     .eq("tournament_id", id)
     .maybeSingle();
   if (contentError) throw new Error(contentError.message);
@@ -97,6 +97,7 @@ export default async function EditTournamentPage({
             roomVisible: t.roomVisible ?? false,
             isHidden: Boolean(row.is_hidden),
             prizes: Array.isArray(tournamentContent?.prizes) ? tournamentContent.prizes as {place:string;amount:number}[] : [{place:"1st Place",amount:0}],
+            rulesBn: Array.isArray(tournamentContent?.rules_bn) ? (tournamentContent.rules_bn as string[]).join("\n") : "",
           }}
         />
       </main>

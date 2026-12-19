@@ -7,6 +7,7 @@ import { formatBDT, cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 import LiveBadge from "./LiveBadge";
 import CountdownTimer from "./CountdownTimer";
+import { KILL_POINT } from "@/lib/ffRules";
 
 type TournamentCardData = {
   id: string;
@@ -77,11 +78,6 @@ export default function TournamentCard({
           <div className="flex items-start justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#FF9A66]">Room Name</span>
             {t.status === "live" && <span className="rounded-md bg-red-500/15 px-2 py-1 text-[9px] font-extrabold text-red-300">● LIVE ON YOUTUBE</span> }
-            {t.status === "ended" ? (
-              <span className="rounded-full bg-slate-500/20 px-2 py-1 text-[9px] font-bold uppercase text-slate-300">Ended</span>
-            ) : t.status === "upcoming" ? (
-              <span className="rounded-full bg-sky-500/15 px-2 py-1 text-[9px] font-bold uppercase text-sky-300">Upcoming</span>
-            ) : null}
           </div>
           <h3 className="line-clamp-2 font-heading text-lg font-extrabold leading-tight text-white sm:text-xl">{t.mode}</h3>
           <div className="flex flex-col gap-1 text-xs text-white/65"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-white/40">Room Date</span><div className="flex items-start gap-1.5">
@@ -104,7 +100,7 @@ export default function TournamentCard({
         </div>
         <div className="min-w-0 rounded-xl border border-white/10 bg-white/[.035] px-2 py-3 text-center">
           <p className="text-[9px] font-bold uppercase tracking-wide text-white/45">Per Kill</p>
-          <p className="mt-1 truncate text-sm font-extrabold text-white">+1 Point</p>
+          <p className="mt-1 truncate text-sm font-extrabold text-white">+{KILL_POINT} Point</p>
         </div>
       </div>
 
@@ -137,11 +133,7 @@ export default function TournamentCard({
           <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-white/45">
             <Clock3 className="h-3 w-3" /> Starts In
           </div>
-          {t.status === "ended" ? (
-            <p className="mt-1 text-xs font-bold text-white/65">Tournament Ended</p>
-          ) : (
-            <CountdownTimer target={t.startAt} className="mt-1 block text-sm font-extrabold tabular-nums text-[#FF9A66]" />
-          )}
+          <CountdownTimer target={t.startAt} className="mt-1 block text-sm font-extrabold tabular-nums text-[#FF9A66]" />
         </div>
         <span className="rounded-xl bg-[#FF5C00] px-3 py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-950/30 transition-colors group-hover:bg-[#FF7833]">
           {isFull || t.status === "ended" ? "View" : tr("common.register")}

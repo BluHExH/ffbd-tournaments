@@ -30,6 +30,8 @@ export type TournamentFormData = {
   roomVisible: boolean;
   isHidden: boolean;
   prizes?: { place: string; amount: number }[];
+  rules?: string[];
+  rulesBn?: string[];
 };
 
 const MODES: TournamentMode[] = ["Solo", "Duo", "Squad"];
@@ -97,6 +99,8 @@ export function TournamentForm({
   });
 
   const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
+  const [rulesText,setRulesText]=useState((initial?.rules ?? []).join("\n"));
+  const [rulesBnText,setRulesBnText]=useState((initial?.rulesBn ?? ["Free Fire ID-এর নাম গেম থেকে কপি করে দিন।","ক্লাসিক ম্যাচে গাড়ি চালানো যাবে না।","ম্যাচের সময় দেখে জয়েন করবেন। নির্ধারিত সময়ে উপস্থিত না হলে টাকা ফেরত দেওয়া হবে না।","ম্যাচে জয়েন করার আগে নিয়মগুলো পড়ে নিন।","উইথড্র প্রতিদিন রাতে দেওয়া হয়।","প্রতিদিন সর্বনিম্ন ৫০ টাকা এবং সর্বোচ্চ ২০০ টাকা উইথড্র করতে পারবেন।","দিনে ১ বারের বেশি উইথড্র করা যাবে না।"]).join("\n"));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -234,7 +238,7 @@ export function TournamentForm({
       }
 
       if(tournamentId){
-        const {error:prizeError}=await supabase.from("tournament_content").upsert({tournament_id:tournamentId,prizes:prizeRows},{onConflict:"tournament_id"});
+        const {error:prizeError}=await supabase.from("tournament_content").upsert({tournament_id:tournamentId,prizes:prizeRows,rules:rulesText.split("\n").map(rule=>rule.trim()).filter(Boolean),rules_bn:rulesBnText.split("\n").map(rule=>rule.trim()).filter(Boolean)},{onConflict:"tournament_id"});
         if(prizeError){setError("Tournament saved, but prize distribution failed: "+prizeError.message);setLoading(false);return;}
       }
 
@@ -338,6 +342,16 @@ export function TournamentForm({
         </div>
         <button type="button" onClick={()=>setPrizeRows(rows=>[...rows,{place:`Position ${rows.length+1}`,amount:0}])} className="h-10 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-4 text-xs font-bold text-[#FF9A66]">+ Add Prize Position</button>
         <p className="text-xs text-white/55">Distributed: ৳{prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0).toLocaleString("en-BD")} / ৳{form.prizePool.toLocaleString("en-BD")}</p>
+      </Section>
+
+      <Section title="Tournament Rules — shown during registration">
+        <p className="text-xs leading-5 text-white/45">Add one rule per line. Players will see the rules before completing tournament registration.</p>
+        <Field label="Rules (English)">
+          <textarea rows={5} value={rulesText} onChange={e=>setRulesText(e.target.value)} className={inputCls + " min-h-[120px] resize-y"} placeholder={"Enter one rule per line..."}/>
+        </Field>
+        <Field label="Rules (Bangla)">
+          <textarea rows={7} value={rulesBnText} onChange={e=>setRulesBnText(e.target.value)} className={inputCls + " min-h-[150px] resize-y"} placeholder={"প্রতি লাইনে একটি করে নিয়ম লিখুন..."}/>
+        </Field>
       </Section>
 
       <Section title="Room Details (admin only)">

@@ -86,6 +86,7 @@ export default function TournamentCard({
           <div className="flex flex-col gap-1 text-xs text-white/65"><span className="text-[9px] font-bold uppercase tracking-[.14em] text-white/40">Room Date</span><div className="flex items-start gap-1.5">
             <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF8A50]" />
             <span className="min-w-0">{date}</span>
+            </div>
           </div>
           <p className="truncate text-[10px] text-white/35">{title}</p>
         </div>

@@ -66,7 +66,7 @@ function MatchCard({t,language}:{t:Row;language:string}){
   <View style={s.cardBottom}>
    <Pressable onPress={()=>void openPanel("players")} style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></Pressable>
    <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text></View>
-   <Pressable onPress={()=>void openPanel("rules")} style={s.joinPill}><Text style={s.joinText}>"RULES"</Text><Ionicons name="chevron-down" size={14} color="#fff"/></Pressable>
+   <Pressable onPress={()=>void openPanel("rules")} style={s.joinPill}><Text style={s.joinText}>RULES</Text><Ionicons name="chevron-down" size={14} color="#fff"/></Pressable>
   </View>
   {panel&&<View style={s.inlinePanel}>
    <View style={s.panelHeading}><Text style={s.panelTitle}>{panel==="rules"?"TOURNAMENT RULES":panel==="prizes"?"PRIZE DISTRIBUTION":panel==="players"?"BOOKED PLAYERS":"ROOM CREDENTIALS"}</Text><Pressable onPress={()=>setPanel(null)}><Text style={s.panelClose}>CLOSE</Text></Pressable></View>

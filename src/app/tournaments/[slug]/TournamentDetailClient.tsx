@@ -26,7 +26,6 @@ import {
   BANNED,
   PENALTIES,
   PLACEMENT_POINTS,
-  KILL_POINT,
   defaultPrizes,
   defaultSchedule,
 } from "@/lib/ffRules";
@@ -39,6 +38,7 @@ type AnyTournament = {
   mode: string;
   entryFee: number;
   prizePool: number;
+  perKillReward?: number;
   slots: number;
   slotsFilled: number;
   status: string;

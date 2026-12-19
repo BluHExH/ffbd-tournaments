@@ -19,7 +19,7 @@ type Participant = { id?: string; display_name?: string; team_name?: string | nu
 type Prize = { place: string; amount: number };
 
 export default function TournamentCard({ tournament: t, className, fluid = false }: Props) {
-  const { lang, t: tr } = useLanguage();
+  const { lang } = useLanguage();
   const [panel, setPanel] = useState<"rules" | "prizes" | "players" | "room" | null>(null);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState<string[]>([]);
@@ -112,7 +112,7 @@ export default function TournamentCard({ tournament: t, className, fluid = false
           <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-white/45"><Clock3 className="h-3 w-3" /> Live Countdown</div>
           <CountdownTimer target={t.startAt} className="mt-1 block text-sm font-extrabold tabular-nums text-[#FF9A66]" />
         </div>
-        <button type="button" onClick={() => void togglePanel("rules")} className="rounded-xl bg-[#FF5C00] px-3 py-3 text-xs font-extrabold text-white">"View Rules"</button>
+        <button type="button" onClick={() => void togglePanel("rules")} className="rounded-xl bg-[#FF5C00] px-3 py-3 text-xs font-extrabold text-white">View Rules</button>
       </div>
 
       {panel && <section className="border-t border-white/10 bg-black/20 p-4">

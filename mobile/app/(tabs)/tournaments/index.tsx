@@ -30,26 +30,26 @@ function MatchCard({t,language}:{t:Row;language:string}){
  const countdown=remaining<=0?"Starting / Started":days>0?String(days)+"d "+pad(hours)+":"+pad(minutes)+":"+pad(secs):pad(hours)+":"+pad(minutes)+":"+pad(secs);
  const startDate=new Date(t.start_at).toLocaleString(language==="bn"?"bn-BD":"en-GB",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"});
  const free=t.entry_fee===0;
- return <Pressable onPress={()=>router.push(("/tournaments/"+t.slug) as never)} style={s.card}>
-  <View style={s.cardTop}>
+ return <View style={s.card}>
+  <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=rules`) as never)} style={s.cardTop}>
    <ImageBackground source={{uri:t.cover||BRAND.cover}} imageStyle={s.image} style={s.cardCover}><View style={s.shade}/><Text style={s.coverUid}>{t.uid}</Text></ImageBackground>
    <View style={s.cardHeading}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={s.cardEyebrow}>ROOM NAME</Text>{t.status==="live"?<Text style={s.liveBadge}>● LIVE ON YOUTUBE</Text>:null}</View><Text style={s.cardMode}>{t.mode}</Text><View style={s.dateLine}><Text style={s.roomDateLabel}>ROOM DATE</Text><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View><Text numberOfLines={1} style={s.cardTournamentTitle}>{language==="bn"?(t.title_bn||t.title):t.title}</Text></View>
-  </View>
+  </Pressable>
   <View style={s.infoBoxes}>
    <View style={s.infoBox}><Text style={s.infoLabel}>TOTAL PRICE</Text><Text style={s.infoValue}>{money(t.entry_fee)}</Text></View>
    <View style={[s.infoBox,s.freeBox]}><Text style={s.infoLabel}>ENTRY FREE</Text><Text style={[s.infoValue,s.freeValue]}>{free?"FREE":"PAID"}</Text></View>
    <View style={s.infoBox}><Text style={s.infoLabel}>PER KILL</Text><Text style={s.infoValue}>+1 Point</Text></View>
   </View>
   <View style={s.actionBoxes}>
-   <View style={s.actionBox}><View style={s.actionTitle}><Ionicons name="trophy-outline" size={13} color={theme.gold}/><Text style={s.actionLabel}>PRIZE POOL</Text></View><Text style={s.prize}>{money(t.prize_pool)}</Text><Text style={s.actionHint}>Tap to view prize distribution</Text></View>
-   <View style={s.actionBox}><View style={s.actionTitle}><Ionicons name="key-outline" size={13} color={theme.accent}/><Text style={s.actionLabel}>ROOM ID & PASSWORD</Text></View><Text style={s.roomLink}>View room details</Text><Text style={s.actionHint}>Access shown to eligible players</Text></View>
+   <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=prizes`) as never)} style={s.actionBox}><View style={s.actionTitle}><Ionicons name="trophy-outline" size={13} color={theme.gold}/><Text style={s.actionLabel}>PRIZE POOL</Text></View><Text style={s.prize}>{money(t.prize_pool)}</Text><Text style={s.actionHint}>Tap to view prize distribution</Text></Pressable>
+   <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=overview`) as never)} style={s.actionBox}><View style={s.actionTitle}><Ionicons name="key-outline" size={13} color={theme.accent}/><Text style={s.actionLabel}>ROOM ID & PASSWORD</Text></View><Text style={s.roomLink}>View room details</Text><Text style={s.actionHint}>Access shown to eligible players</Text></Pressable>
   </View>
   <View style={s.cardBottom}>
-   <View style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></View>
+   <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=teams`) as never)} style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></Pressable>
    <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text><Text style={s.bottomHint}>Time until tournament starts</Text></View>
-   <View style={s.joinPill}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"VIEW":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></View>
+   <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=rules`) as never)} style={s.joinPill}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"VIEW":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></Pressable>
   </View>
- </Pressable>;
+ </View>;
 }
 export default function Tournaments(){
  const {t:translate,language}=useLanguage();

@@ -11,7 +11,6 @@ import { createClient } from "@/lib/supabase/client";
 import { mapRowToTournament, type TournamentRow } from "@/types/tournament";
 import type { Tournament } from "@/types/tournament";
 import { BRAND } from "@/lib/brand";
-import { cn } from "@/lib/utils";
 
 
 export default function TournamentsPage() {
@@ -34,7 +33,6 @@ export default function TournamentsPage() {
 
   const filtered = useMemo(() => {
     let list = [...tournaments];
-    list = list.filter((x) => x.status !== "ended");
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter(
@@ -49,14 +47,6 @@ export default function TournamentsPage() {
   }, [tournaments, search]);
 
   const shown = filtered.slice(0, visible);
-
-  const chip = (active: boolean) =>
-    cn(
-      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-      active
-        ? "bg-[#FF5C00] border-[#FF5C00] text-white"
-        : "bg-white/5 border-white/15 text-white/70 hover:border-white/30"
-    );
 
   const reset = () => {
     setSearch("");

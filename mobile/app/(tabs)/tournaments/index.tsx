@@ -24,34 +24,14 @@ const money=(n:number)=>"৳"+Number(n||0).toLocaleString("en-BD");
 function Entrance({children,index}:{children:React.ReactNode;index:number}){const progress=useState(()=>new Animated.Value(0))[0];useEffect(()=>{Animated.timing(progress,{toValue:1,duration:420,delay:Math.min(index,12)*45,easing:Easing.out(Easing.cubic),useNativeDriver:true}).start()},[index,progress]);return <Animated.View style={{opacity:progress,transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[16,0]})}]}}>{children}</Animated.View>;}
 function MatchCard({t,language}:{t:Row;language:string}){
  const [remaining,setRemaining]=useState(()=>Math.max(0,new Date(t.start_at).getTime()-Date.now()));
- const [panel,setPanel]=useState<"rules"|"prizes"|"players"|"room"|null>(null);
- const [loadingPanel,setLoadingPanel]=useState(false),[loaded,setLoaded]=useState<string[]>([]);
- const [rules,setRules]=useState<string[]>([]),[prizes,setPrizes]=useState<{place:string;amount:number}[]>([]);
- const [banned,setBanned]=useState<string[]>([]),[penalties,setPenalties]=useState<{offense?:{en?:string;bn?:string};action?:{en?:string;bn?:string}}[]>([]),[placementPoints,setPlacementPoints]=useState<{place:number;points:number}[]>([]);
- const [players,setPlayers]=useState<{display_name?:string;team_name?:string;slot_number?:number;status?:string}[]>([]);
- const [room,setRoom]=useState<{room_id?:string|null;room_password?:string|null}|null>(null);
- const openPanel=async(next:"rules"|"prizes"|"players"|"room")=>{
-  if(panel===next){setPanel(null);return;}setPanel(next);if(loaded.includes(next)||!supabase)return;setLoadingPanel(true);
-  try{
-   if(next==="rules"||next==="prizes"){
-    const {data,error}=await supabase.from("tournament_content").select("rules,rules_bn,banned_items,banned_items_bn,penalties,placement_points,prizes").eq("tournament_id",t.id).maybeSingle();if(error)throw error;
-    if(next==="rules"){const raw=language==="bn"?data?.rules_bn:data?.rules;const ban=language==="bn"?data?.banned_items_bn:data?.banned_items;setRules(Array.isArray(raw)?raw.map(String):[]);setBanned(Array.isArray(ban)?ban.map(String):[]);setPenalties(Array.isArray(data?.penalties)?data.penalties:[]);setPlacementPoints(Array.isArray(data?.placement_points)?data.placement_points:[]);}
-    else setPrizes(Array.isArray(data?.prizes)?data.prizes:[]);
-   }else if(next==="players"){
-    const {data,error}=await supabase.rpc("get_public_tournament_roster",{p_tournament_id:t.id});if(error)throw error;setPlayers(data||[]);
-   }else{
-    const {data,error}=await supabase.rpc("get_my_tournament_room_credentials",{p_tournament_id:t.id});if(error)throw error;setRoom(data?.[0]||null);
-   }
-   setLoaded(old=>[...old,next]);
-  }catch{}finally{setLoadingPanel(false);}
- };
  useEffect(()=>{const tick=()=>setRemaining(Math.max(0,new Date(t.start_at).getTime()-Date.now()));tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer)},[t.start_at]);
  const seconds=Math.floor(remaining/1000),days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
  const pad=(v:number)=>String(v).padStart(2,"0");
  const countdown=remaining<=0?"Starting / Started":days>0?String(days)+"d "+pad(hours)+":"+pad(minutes)+":"+pad(secs):pad(hours)+":"+pad(minutes)+":"+pad(secs);
  const startDate=new Date(t.start_at).toLocaleString(language==="bn"?"bn-BD":"en-GB",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"});
+ const open=(tab:"rules"|"prizes"|"teams"|"overview")=>router.push(("/tournaments/"+t.slug+"?tab="+tab) as never);
  return <View style={s.card}>
-  <Pressable onPress={()=>void openPanel("rules")} style={s.cardTop}>
+  <Pressable onPress={()=>open("rules")} style={s.cardTop}>
    <ImageBackground source={{uri:t.cover||BRAND.cover}} imageStyle={s.image} style={s.cardCover}><View style={s.shade}/><Text style={s.coverUid}>{t.uid}</Text></ImageBackground>
    <View style={s.cardHeading}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={s.cardEyebrow}>{t.mode}</Text>{t.status==="live"?<Text style={s.liveBadge}>● LIVE ON YOUTUBE</Text>:null}</View><Text style={s.cardMode}>{language==="bn"?(t.title_bn||t.title):t.title}</Text><Text style={s.cardTournamentTitle}>{t.map||""}</Text><View style={s.dateLine}><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View></View>
   </Pressable>
@@ -61,18 +41,14 @@ function MatchCard({t,language}:{t:Row;language:string}){
    <View style={s.infoBox}><Text style={s.infoLabel}>PER KILL</Text><Text style={s.infoValue}>{money(t.per_kill_reward||0)}</Text></View>
   </View>
   <View style={s.actionBoxes}>
-   <Pressable onPress={()=>void openPanel("prizes")} style={s.actionBox}><View style={s.actionTitle}><Ionicons name="trophy-outline" size={13} color={theme.gold}/><Text style={s.actionLabel}>PRIZE POOL</Text></View><Text style={s.prize}>{money(t.prize_pool)}</Text><Text style={s.actionHint}>Prize distribution</Text></Pressable>
-   <Pressable onPress={()=>void openPanel("room")} style={s.actionBox}><View style={s.actionTitle}><Ionicons name="key-outline" size={13} color={theme.accent}/><Text style={s.actionLabel}>ROOM ID & PASSWORD</Text></View><Text style={s.roomLink}>View room details</Text><Text style={s.actionHint}>Eligible players only</Text></Pressable>
+   <Pressable onPress={()=>open("prizes")} style={s.actionBox}><View style={s.actionTitle}><Ionicons name="trophy-outline" size={13} color={theme.gold}/><Text style={s.actionLabel}>PRIZE POOL</Text></View><Text style={s.prize}>{money(t.prize_pool)}</Text><Text style={s.actionHint}>Prize distribution</Text></Pressable>
+   <Pressable onPress={()=>open("overview")} style={s.actionBox}><View style={s.actionTitle}><Ionicons name="key-outline" size={13} color={theme.accent}/><Text style={s.actionLabel}>ROOM ID & PASSWORD</Text></View><Text style={s.roomLink}>View room details</Text><Text style={s.actionHint}>Eligible players only</Text></Pressable>
   </View>
   <View style={s.cardBottom}>
-   <Pressable onPress={()=>void openPanel("players")} style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></Pressable>
+   <Pressable onPress={()=>open("teams")} style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></Pressable>
    <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text></View>
    <Pressable onPress={()=>router.push(("/tournaments/"+t.slug+"?tab=rules") as never)} style={s.joinPill}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"VIEW":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></Pressable>
   </View>
-  {panel&&<View style={s.inlinePanel}>
-   <View style={s.panelHeading}><Text style={s.panelTitle}>{panel==="rules"?"TOURNAMENT RULES":panel==="prizes"?"PRIZE DISTRIBUTION":panel==="players"?"BOOKED PLAYERS":"ROOM CREDENTIALS"}</Text><Pressable onPress={()=>setPanel(null)}><Text style={s.panelClose}>CLOSE</Text></Pressable></View>
-   {loadingPanel?<ActivityIndicator color={theme.accent}/>:panel==="rules"?<>{rules.length?rules.map((r,i)=><Text key={"r"+i} style={s.panelText}>{i+1}. {r}</Text>):<Muted>Rules have not been added yet.</Muted>}{banned.length>0&&<View style={s.panelGroup}><Text style={s.panelTitle}>BANNED ITEMS</Text>{banned.map((b,i)=><Text key={"b"+i} style={s.panelText}>• {b}</Text>)}</View>}{penalties.length>0&&<View style={s.panelGroup}><Text style={s.panelTitle}>PENALTIES</Text>{penalties.map((p,i)=><View key={"p"+i} style={s.panelRow}><Text style={s.panelText}>{language==="bn"?(p.offense?.bn||p.offense?.en):(p.offense?.en||p.offense?.bn)}</Text><Text style={s.panelText}>{language==="bn"?(p.action?.bn||p.action?.en):(p.action?.en||p.action?.bn)}</Text></View>)}</View>}{placementPoints.length>0&&<View style={s.panelGroup}><Text style={s.panelTitle}>PLACEMENT POINTS</Text>{placementPoints.map((p,i)=><View key={"pp"+i} style={s.panelRow}><Text style={s.panelText}>#{p.place}</Text><Text style={s.panelText}>{p.points} pts</Text></View>)}</View>}</>:panel==="prizes"?prizes.length?prizes.map((p,i)=><View key={i} style={s.panelRow}><Text style={s.panelText}>{p.place}</Text><Text style={s.panelText}>{money(p.amount)}</Text></View>):<Muted>Prize distribution has not been added yet.</Muted>:panel==="players"?players.length?players.map((p,i)=><View key={i} style={s.panelRow}><Text style={s.panelText}>{p.slot_number?"Slot "+p.slot_number+" · ":""}{p.display_name||p.team_name||"Player"}</Text><Text style={s.panelText}>{p.status||"Booked"}</Text></View>):<Muted>No booked players to display.</Muted>:<View style={s.panelRow}><Text style={s.panelText}>Room ID: {room?.room_id||"Locked"}{"\n"}Password: {room?.room_password||"Locked"}</Text></View>}
-  </View>}
  </View>;
 }
 export default function Tournaments(){

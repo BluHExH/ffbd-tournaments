@@ -26,7 +26,8 @@ function MatchCard({t,language}:{t:Row;language:string}){
  const [remaining,setRemaining]=useState(()=>Math.max(0,new Date(t.start_at).getTime()-Date.now()));
  const [panel,setPanel]=useState<"rules"|"prizes"|"players"|"room"|null>(null);
  const [loadingPanel,setLoadingPanel]=useState(false),[loaded,setLoaded]=useState<string[]>([]);
- const [rules,setRules]=useState<string[]>([]),[prizes,setPrizes]=useState<{place:string;amount:number}[]>([]);\n const [banned,setBanned]=useState<string[]>([]),[penalties,setPenalties]=useState<{offense?:{en?:string;bn?:string};action?:{en?:string;bn?:string}}[]>([]),[placementPoints,setPlacementPoints]=useState<{place:number;points:number}[]>([]);
+ const [rules,setRules]=useState<string[]>([]),[prizes,setPrizes]=useState<{place:string;amount:number}[]>([]);
+ const [banned,setBanned]=useState<string[]>([]),[penalties,setPenalties]=useState<{offense?:{en?:string;bn?:string};action?:{en?:string;bn?:string}}[]>([]),[placementPoints,setPlacementPoints]=useState<{place:number;points:number}[]>([]);
  const [players,setPlayers]=useState<{display_name?:string;team_name?:string;slot_number?:number;status?:string}[]>([]);
  const [room,setRoom]=useState<{room_id?:string|null;room_password?:string|null}|null>(null);
  const openPanel=async(next:"rules"|"prizes"|"players"|"room")=>{

@@ -45,7 +45,6 @@ export default function TournamentCard({ tournament: t, className, fluid = false
   const slotsLeft = Math.max(0, t.slots - t.slotsFilled);
   const isFull = t.slotsFilled >= t.slots;
   const date = new Date(t.startAt).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" });
-  const detail = (tab: string) => `/tournaments/${t.slug}#${tab}`;
 
   return (
     <article className={cn("group overflow-hidden rounded-2xl border border-white/10 bg-[#101B2D] shadow-[0_12px_32px_rgba(0,0,0,.20)] transition-all duration-300 hover:border-[#FF5C00]/50", fluid ? "w-full" : "min-w-[280px] w-[280px] sm:min-w-[320px] sm:w-[320px] shrink-0", className)}>

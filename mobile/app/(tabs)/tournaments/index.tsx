@@ -52,7 +52,7 @@ function MatchCard({t,language}:{t:Row;language:string}){
  return <View style={s.card}>
   <Pressable onPress={()=>void openPanel("rules")} style={s.cardTop}>
    <ImageBackground source={{uri:t.cover||BRAND.cover}} imageStyle={s.image} style={s.cardCover}><View style={s.shade}/><Text style={s.coverUid}>{t.uid}</Text></ImageBackground>
-   <View style={s.cardHeading}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={s.cardEyebrow}>{language==="bn"?(t.title_bn||t.title):t.title}</Text>{t.status==="live"?<Text style={s.liveBadge}>● LIVE ON YOUTUBE</Text>:null}</View><Text style={s.cardMode}>{t.mode}{t.map?" · "+t.map:""}</Text><View style={s.dateLine}><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View></View>
+   <View style={s.cardHeading}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={s.cardEyebrow}>{t.mode}</Text>{t.status==="live"?<Text style={s.liveBadge}>● LIVE ON YOUTUBE</Text>:null}</View><Text style={s.cardMode}>{language==="bn"?(t.title_bn||t.title):t.title}</Text><Text style={s.cardTournamentTitle}>{t.map||""}</Text><View style={s.dateLine}><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View></View>
   </Pressable>
   <View style={s.infoBoxes}>
    <View style={s.infoBox}><Text style={s.infoLabel}>TOTAL PRIZE</Text><Text style={s.infoValue}>{money(t.prize_pool)}</Text></View>

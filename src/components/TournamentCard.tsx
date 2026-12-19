@@ -25,6 +25,7 @@ export default function TournamentCard({ tournament: t, className, fluid = false
   const [prizes,setPrizes]=useState<{place:string;amount:number}[]>([]);
   const [room,setRoom]=useState<{room_id:string|null;room_password:string|null}|null>(null);
   const [teams,setTeams]=useState<{id:string;display_name:string;team_name?:string|null;game_uid?:string|null;slot_number?:number|null;status:string}[]>([]);
+  const [copied,setCopied]=useState<string|null>(null);
   const openModal=async(kind:"prizes"|"room"|"teams")=>{
     setModal(kind);setLoading(true);setModalError("");
     const db=createClient();
@@ -91,6 +92,12 @@ export default function TournamentCard({ tournament: t, className, fluid = false
         </div>
         <Link href="/download" aria-disabled={isFull || t.status === "ended"} className={cn("rounded-xl px-3 py-3 text-xs font-extrabold text-white",isFull || t.status === "ended" ? "bg-white/10 text-white/50 pointer-events-none" : "bg-[#FF5C00]")}>{isFull || t.status === "ended" ? "Closed" : tr("common.register")}</Link>
       </div>
+      {modal && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" onClick={() => setModal(null)}>
+        <div className="max-h-[82vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-[#101B2D] p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="mb-4 flex items-center justify-between"><h3 className="text-sm font-extrabold uppercase tracking-wider text-white">{modal === "prizes" ? "Prize Distribution" : modal === "room" ? "Room ID & Password" : "Booked Slots"}</h3><button type="button" onClick={() => setModal(null)} className="rounded-lg px-2 py-1 text-white/60 hover:bg-white/10">✕</button></div>
+          {loading ? <p className="py-6 text-center text-sm text-white/60">Loading…</p> : modalError ? <p className="rounded-lg bg-red-400/10 p-3 text-sm text-red-300">{modalError}</p> : modal === "prizes" ? prizes.length ? <div className="space-y-2">{prizes.map((p,i)=><div key={i} className="flex items-center justify-between rounded-xl bg-white/[.05] p-3"><span className="font-semibold text-white">{p.place}</span><span className="font-extrabold text-amber-300">{formatBDT(p.amount)}</span></div>)}</div> : <p className="text-sm text-white/60">Prize distribution has not been published yet.</p> : modal === "room" ? room ? <div className="space-y-4">{(["room_id","room_password"] as const).map(key=><div key={key}><p className="text-xs font-bold text-white/45">{key === "room_id" ? "ROOM ID" : "PASSWORD"}</p><p className="my-2 break-all font-mono text-lg font-bold text-white">{room[key] || "Not published"}</p>{room[key] && <button type="button" onClick={() => { void navigator.clipboard.writeText(room[key] as string).then(() => {setCopied(key);window.setTimeout(()=>setCopied(null),1800)}); }} className="rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-xs font-bold text-white">{copied===key ? "Copied!" : key === "room_id" ? "Copy Room ID" : "Copy Password"}</button>}</div>)}</div> : <p className="text-sm text-white/60">Room credentials are not available yet.</p> : teams.length ? <div className="space-y-2">{teams.map((p,i)=><div key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[.05] p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-white">{p.slot_number || i+1}. {p.team_name || p.display_name}</p><p className="truncate text-xs text-white/50">{p.display_name}{p.game_uid ? " · UID "+p.game_uid : ""}</p></div><span className="text-[10px] font-bold text-emerald-300">{p.status}</span></div>)}</div> : <p className="text-sm text-white/60">No players have booked slots yet.</p>}
+        </div>
+      </div>}
     </article>
   );
 }

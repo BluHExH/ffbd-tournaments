@@ -25,6 +25,9 @@ function FloatingSupport() {
         <Pressable accessibilityLabel="Open WhatsApp support" onPress={() => openLink(BRAND.social.whatsapp)} style={[supportStyles.social, { backgroundColor: "#25D366" }]}>
           <Ionicons name="logo-whatsapp" size={21} color="#FFFFFF" />
         </Pressable>
+        <Pressable accessibilityLabel="Open YouTube channel" onPress={() => openLink("https://www.youtube.com/@banglaryournament520")} style={[supportStyles.social, { backgroundColor: "#FF0033" }]}>
+          <Ionicons name="logo-youtube" size={21} color="#FFFFFF" />
+        </Pressable>
       </View>}
       <Pressable accessibilityRole="button" accessibilityLabel={open ? "Close support links" : "Open support links"} onPress={() => setOpen(value => !value)} style={supportStyles.main}>
         <Ionicons name={open ? "close" : "headset"} size={25} color="#FFFFFF" />

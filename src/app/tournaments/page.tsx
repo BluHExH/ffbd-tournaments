@@ -11,17 +11,10 @@ import { createClient } from "@/lib/supabase/client";
 import { mapRowToTournament, type TournamentRow } from "@/types/tournament";
 import type { Tournament } from "@/types/tournament";
 import { BRAND } from "@/lib/brand";
-import { cn } from "@/lib/utils";
 
-type Mode = "all" | "Solo" | "Duo" | "Squad";
-type Entry = "all" | "free" | "paid";
-type Status = "all" | "live" | "upcoming" | "ended";
 
 export default function TournamentsPage() {
   const { t } = useLanguage();
-  const [mode, setMode] = useState<Mode>("all");
-  const [entry, setEntry] = useState<Entry>("all");
-  const [status, setStatus] = useState<Status>("all");
   const [search, setSearch] = useState("");
   const [visible, setVisible] = useState(6);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -40,10 +33,6 @@ export default function TournamentsPage() {
 
   const filtered = useMemo(() => {
     let list = [...tournaments];
-    if (mode !== "all") list = list.filter((x) => x.mode === mode);
-    if (entry === "free") list = list.filter((x) => x.entryFee === 0);
-    if (entry === "paid") list = list.filter((x) => x.entryFee > 0);
-    if (status !== "all") list = list.filter((x) => x.status === status);
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter(
@@ -55,22 +44,11 @@ export default function TournamentsPage() {
       );
     }
     return list;
-  }, [tournaments, mode, entry, status, search]);
+  }, [tournaments, search]);
 
   const shown = filtered.slice(0, visible);
 
-  const chip = (active: boolean) =>
-    cn(
-      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-      active
-        ? "bg-[#FF5C00] border-[#FF5C00] text-white"
-        : "bg-white/5 border-white/15 text-white/70 hover:border-white/30"
-    );
-
   const reset = () => {
-    setMode("all");
-    setEntry("all");
-    setStatus("all");
     setSearch("");
     setVisible(6);
   };
@@ -97,39 +75,8 @@ export default function TournamentsPage() {
 
         <section className="section-dark py-8 md:py-12 min-h-[50vh]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            {/* Filters */}
-            <div className="sticky top-16 z-30 -mx-4 px-4 py-3 mb-6 bg-[#0B1221]/95 backdrop-blur-md border-y border-white/5">
-              <div className="flex flex-col gap-3">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setVisible(6);
-                  }}
-                  placeholder={t("tournaments.search")}
-                  className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF5C00]/50"
-                />
-                <div className="flex flex-wrap gap-2">
-                  {(["all", "Solo", "Duo", "Squad"] as Mode[]).map((m) => (
-                    <button key={m} type="button" className={chip(mode === m)} onClick={() => { setMode(m); setVisible(6); }}>
-                      {m === "all" ? t("tournaments.all") : m}
-                    </button>
-                  ))}
-                  <span className="w-px bg-white/10 self-stretch mx-1" />
-                  {(["all", "free", "paid"] as Entry[]).map((e) => (
-                    <button key={e} type="button" className={chip(entry === e)} onClick={() => { setEntry(e); setVisible(6); }}>
-                      {e === "all" ? t("tournaments.entry") : e === "free" ? t("common.free") : t("common.paid")}
-                    </button>
-                  ))}
-                  <span className="w-px bg-white/10 self-stretch mx-1" />
-                  {(["all", "live", "upcoming", "ended"] as Status[]).map((s) => (
-                    <button key={s} type="button" className={chip(status === s)} onClick={() => { setStatus(s); setVisible(6); }}>
-                      {s === "all" ? t("tournaments.status") : t(`common.${s === "ended" ? "ended" : s}`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="mb-6">
+              <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setVisible(6); }} placeholder={t("tournaments.search")} className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF5C00]/50" />
             </div>
 
             <p className="text-white/50 text-sm mb-5">

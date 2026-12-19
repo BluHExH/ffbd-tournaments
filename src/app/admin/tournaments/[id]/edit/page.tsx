@@ -45,6 +45,12 @@ export default async function EditTournamentPage({
     row as TournamentRow,
     (creds as RoomCredentialsRow) || null
   );
+  const { data: tournamentContent, error: contentError } = await supabase
+    .from("tournament_content")
+    .select("prizes")
+    .eq("tournament_id", id)
+    .maybeSingle();
+  if (contentError) throw new Error(contentError.message);
 
   return (
     <div className="min-h-screen">
@@ -90,6 +96,7 @@ export default async function EditTournamentPage({
             roomPassword: t.roomPassword || "",
             roomVisible: t.roomVisible ?? false,
             isHidden: Boolean(row.is_hidden),
+            prizes: Array.isArray(tournamentContent?.prizes) ? tournamentContent.prizes as {place:string;amount:number}[] : [{place:"1st Place",amount:0}],
           }}
         />
       </main>

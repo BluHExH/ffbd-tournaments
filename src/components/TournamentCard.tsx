@@ -39,7 +39,6 @@ export default function TournamentCard({
   const { lang, t: tr } = useLanguage();
   const title = lang === "bn" ? t.titleBn || t.title : t.title;
   const slotsLeft = Math.max(0, t.slots - t.slotsFilled);
-  const isFree = t.entryFee === 0;
   const isFull = t.slotsFilled >= t.slots;
   const coverSrc = t.cover || BRAND.cover;
   const href = `/tournaments/${t.slug}`;

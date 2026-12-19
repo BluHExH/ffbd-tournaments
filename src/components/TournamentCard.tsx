@@ -76,6 +76,7 @@ export default function TournamentCard({
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
           <div className="flex items-start justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#FF9A66]">Room Name</span>
+            {t.status === "live" && <span className="rounded-md bg-red-500/15 px-2 py-1 text-[9px] font-extrabold text-red-300">● LIVE ON YOUTUBE</span> }
             {t.status === "ended" ? (
               <span className="rounded-full bg-slate-500/20 px-2 py-1 text-[9px] font-bold uppercase text-slate-300">Ended</span>
             ) : t.status === "upcoming" ? (

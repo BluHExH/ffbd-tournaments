@@ -10,7 +10,7 @@ import {theme} from "@/lib/theme";
 import {BRAND} from "@/lib/brand";
 import {useLanguage} from "@/lib/i18n";
 type Category="br_match"|"clash_squad"|"lone_wolf"|"cs_1v1_2v2"|"lw_headshot"|"cs_headshot";
-type Row={id:string;uid:string;slug:string;title:string;title_bn:string;cover:string|null;mode:"Solo"|"Duo"|"Squad";category:Category;entry_fee:number;prize_pool:number;slots:number;slots_filled:number;status:"live"|"upcoming"|"ended";start_at:string;map:string};
+type Row={id:string;uid:string;slug:string;title:string;title_bn:string;cover:string|null;mode:"Solo"|"Duo"|"Squad";category:Category;entry_fee:number;prize_pool:number;per_kill_reward:number;slots:number;slots_filled:number;status:"live"|"upcoming"|"ended";start_at:string;map:string};
 const CATEGORIES:{id:Category;title:string;description:string;icon:keyof typeof Ionicons.glyphMap}[]=[
  {id:"br_match",title:"BR MATCH",description:"Solo · Duo · Squad",icon:"shield-outline"},
  {id:"clash_squad",title:"CLASH SQUAD",description:"Clash Squad matches",icon:"people-outline"},
@@ -33,12 +33,12 @@ function MatchCard({t,language}:{t:Row;language:string}){
  return <View style={s.card}>
   <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=rules`) as never)} style={s.cardTop}>
    <ImageBackground source={{uri:t.cover||BRAND.cover}} imageStyle={s.image} style={s.cardCover}><View style={s.shade}/><Text style={s.coverUid}>{t.uid}</Text></ImageBackground>
-   <View style={s.cardHeading}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={s.cardEyebrow}>ROOM NAME</Text>{t.status==="live"?<Text style={s.liveBadge}>● LIVE ON YOUTUBE</Text>:null}</View><Text style={s.cardMode}>{t.mode}</Text><View style={s.dateLine}><Text style={s.roomDateLabel}>ROOM DATE</Text><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View><Text numberOfLines={1} style={s.cardTournamentTitle}>{language==="bn"?(t.title_bn||t.title):t.title}</Text></View>
+   <View style={s.cardHeading}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={s.cardEyebrow}></Text>{t.status==="live"?<Text style={s.liveBadge}>● LIVE ON YOUTUBE</Text>:null}</View><Text style={s.cardMode}>{t.mode}</Text><View style={s.dateLine}><Ionicons name="calendar-outline" size={12} color={theme.accent}/><Text style={s.cardDate}>{startDate}</Text></View></View>
   </Pressable>
   <View style={s.infoBoxes}>
-   <View style={s.infoBox}><Text style={s.infoLabel}>TOTAL PRICE</Text><Text style={s.infoValue}>{money(t.entry_fee)}</Text></View>
-   <View style={[s.infoBox,s.freeBox]}><Text style={s.infoLabel}>ENTRY FREE</Text><Text style={[s.infoValue,s.freeValue]}>{free?"FREE":"PAID"}</Text></View>
-   <View style={s.infoBox}><Text style={s.infoLabel}>PER KILL</Text><Text style={s.infoValue}>+1 Point</Text></View>
+   <View style={s.infoBox}><Text style={s.infoLabel}>TOTAL PRIZE</Text><Text style={s.infoValue}>{money(t.prize_pool)}</Text></View>
+   <View style={[s.infoBox,s.freeBox]}><Text style={s.infoLabel}>ENTRY FEE</Text><Text style={[s.infoValue,s.freeValue]}>{money(t.entry_fee)}</Text></View>
+   <View style={s.infoBox}><Text style={s.infoLabel}>PER KILL</Text><Text style={s.infoValue}>{money(t.per_kill_reward||0)}</Text></View>
   </View>
   <View style={s.actionBoxes}>
    <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=prizes`) as never)} style={s.actionBox}><View style={s.actionTitle}><Ionicons name="trophy-outline" size={13} color={theme.gold}/><Text style={s.actionLabel}>PRIZE POOL</Text></View><Text style={s.prize}>{money(t.prize_pool)}</Text><Text style={s.actionHint}>Tap to view prize distribution</Text></Pressable>
@@ -46,7 +46,7 @@ function MatchCard({t,language}:{t:Row;language:string}){
   </View>
   <View style={s.cardBottom}>
    <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=teams`) as never)} style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></Pressable>
-   <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text><Text style={s.bottomHint}>Time until tournament starts</Text></View>
+   <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text></View>
    <Pressable onPress={()=>router.push((`/tournaments/${t.slug}?tab=rules`) as never)} style={s.joinPill}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"VIEW":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></Pressable>
   </View>
  </View>;
@@ -60,7 +60,7 @@ export default function Tournaments(){
  const [rows,setRows]=useState<Row[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[category,setCategory]=useState<Category|null>(null),[bookedIds,setBookedIds]=useState<string[]>([]);
  const [query,setQuery]=useState(""),[visible,setVisible]=useState(12);
  useEffect(()=>{setCategory(CATEGORIES.some(item=>item.id===categoryParam)?categoryParam as Category:null)},[categoryParam]);
- const load=useCallback(async()=>{if(!supabase){setError("Supabase configuration is missing.");setLoading(false);return}setLoading(true);const {data,error}=await supabase.from("tournaments").select("id,uid,slug,title,title_bn,cover,mode,category,entry_fee,prize_pool,slots,slots_filled,status,start_at,map").eq("is_hidden",false).is("deleted_at",null).order("start_at",{ascending:true});if(error)setError(error.message);else{setError("");setRows((data??[]) as Row[])}setLoading(false)},[]);
+ const load=useCallback(async()=>{if(!supabase){setError("Supabase configuration is missing.");setLoading(false);return}setLoading(true);const {data,error}=await supabase.from("tournaments").select("id,uid,slug,title,title_bn,cover,mode,category,entry_fee,prize_pool,per_kill_reward,slots,slots_filled,status,start_at,map").eq("is_hidden",false).is("deleted_at",null).order("start_at",{ascending:true});if(error)setError(error.message);else{setError("");setRows((data??[]) as Row[])}setLoading(false)},[]);
  useEffect(()=>{void load()},[load]);
  useFocusEffect(useCallback(()=>{
   let active=true;

@@ -135,7 +135,7 @@ export function TournamentForm({
       form.entryFee < 0 ||
       form.prizePool < 0
     ) {
-      return "Entry fee and prize pool must be whole, non-negative BDT amounts.";
+      return "Entry fee, prize pool and per-kill reward must be whole, non-negative BDT amounts.";
     }
     if (!Number.isInteger(form.slots) || form.slots < 1) {
       return "Slots must be at least 1.";

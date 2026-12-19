@@ -7,6 +7,7 @@ import {
   FacebookIcon,
   TelegramIcon,
   WhatsAppIcon,
+  YouTubeIcon,
 } from "@/components/SocialIcons";
 
 export default function Footer() {
@@ -24,6 +25,12 @@ export default function Footer() {
       href: BRAND.social.telegram,
       label: "Telegram",
       color: "hover:text-[#26A5E4] hover:border-[#26A5E4]/50 hover:bg-[#26A5E4]/10",
+    },
+    {
+      icon: YouTubeIcon,
+      href: BRAND.social.youtube,
+      label: "YouTube",
+      color: "hover:text-[#FF0033] hover:border-[#FF0033]/50 hover:bg-[#FF0033]/10",
     },
     {
       icon: WhatsAppIcon,

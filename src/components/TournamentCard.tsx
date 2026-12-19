@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { CalendarDays, Clock3, KeyRound, Trophy, Users } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { formatBDT, cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 import CountdownTimer from "./CountdownTimer";
+import { createClient } from "@/lib/supabase/client";
 
 type TournamentCardData = {
   id: string; uid?: string; slug: string; title: string; titleBn?: string;
@@ -18,6 +20,27 @@ type Props = { tournament: TournamentCardData; className?: string; fluid?: boole
 export default function TournamentCard({ tournament: t, className, fluid = false }: Props) {
   const { lang, t: tr } = useLanguage();
   const title = lang === "bn" ? t.titleBn || t.title : t.title;
+  const [modal,setModal]=useState<"prizes"|"room"|"teams"|null>(null);
+  const [loading,setLoading]=useState(false),[modalError,setModalError]=useState("");
+  const [prizes,setPrizes]=useState<{place:string;amount:number}[]>([]);
+  const [room,setRoom]=useState<{room_id:string|null;room_password:string|null}|null>(null);
+  const [teams,setTeams]=useState<{id:string;display_name:string;team_name?:string|null;game_uid?:string|null;slot_number?:number|null;status:string}[]>([]);
+  const openModal=async(kind:"prizes"|"room"|"teams")=>{
+    setModal(kind);setLoading(true);setModalError("");
+    const db=createClient();
+    if(kind==="prizes"){
+      const {data,error}=await db.from("tournament_content").select("prizes").eq("tournament_id",t.id).maybeSingle();
+      if(error)setModalError(error.message);else setPrizes(Array.isArray(data?.prizes)?data.prizes as {place:string;amount:number}[]:[]);
+    }else if(kind==="room"){
+      const {data,error}=await db.rpc("get_my_tournament_room_credentials",{p_tournament_id:t.id});
+      if(error)setModalError("Room details are available only to eligible confirmed players.");
+      else setRoom((data?.[0] as {room_id:string|null;room_password:string|null}|undefined)??null);
+    }else{
+      const {data,error}=await db.rpc("get_public_tournament_roster",{p_tournament_id:t.id});
+      if(error)setModalError(error.message);else setTeams((data??[]) as typeof teams);
+    }
+    setLoading(false);
+  };
   const slotsLeft = Math.max(0, t.slots - t.slotsFilled);
   const isFull = t.slotsFilled >= t.slots;
   const date = new Date(t.startAt).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" });

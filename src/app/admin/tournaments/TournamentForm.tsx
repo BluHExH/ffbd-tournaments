@@ -29,6 +29,7 @@ export type TournamentFormData = {
   roomPassword: string;
   roomVisible: boolean;
   isHidden: boolean;
+  prizes?: { place: string; amount: number }[];
 };
 
 const MODES: TournamentMode[] = ["Solo", "Duo", "Squad"];
@@ -95,6 +96,7 @@ export function TournamentForm({
     isHidden: initial?.isHidden ?? false,
   });
 
+  const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,6 +146,8 @@ export function TournamentForm({
     if (!form.startAt || Number.isNaN(new Date(form.startAt).getTime())) {
       return "Invalid start date/time.";
     }
+    if (prizeRows.some(row=>!row.place.trim()||!Number.isInteger(row.amount)||row.amount<0)) return "Every prize position needs a label and a whole non-negative amount.";
+    if (prizeRows.reduce((sum,row)=>sum+row.amount,0)!==form.prizePool) return "Prize distribution total must equal the tournament Prize Pool.";
     return null;
   }
 
@@ -229,6 +233,11 @@ export function TournamentForm({
         }
       }
 
+      if(tournamentId){
+        const {error:prizeError}=await supabase.from("tournament_content").upsert({tournament_id:tournamentId,prizes:prizeRows},{onConflict:"tournament_id"});
+        if(prizeError){setError("Tournament saved, but prize distribution failed: "+prizeError.message);setLoading(false);return;}
+      }
+
       router.push("/admin/tournaments");
       router.refresh();
     } catch {
@@ -312,6 +321,23 @@ export function TournamentForm({
               );
             }} className={inputCls} />
         </Field>
+      </Section>
+
+      <Section title="Prize Distribution — Position Based">
+        <p className="text-xs leading-5 text-white/45">Add prize positions and amounts. These rows appear in the Prize Pool popup; no individual winner assignment is required. Total must equal ৳{form.prizePool.toLocaleString("en-BD")}.</p>
+        <div className="space-y-3">
+          {prizeRows.map((row,index)=><div key={index} className="grid grid-cols-[1fr_120px_auto] items-end gap-2">
+            <Field label={index===0?"Position label":`Position ${index+1}`}>
+              <input value={row.place} onChange={e=>setPrizeRows(rows=>rows.map((item,i)=>i===index?{...item,place:e.target.value}:item))} className={inputCls} placeholder="1st Place"/>
+            </Field>
+            <Field label="Amount (BDT)">
+              <input type="number" min={0} step={1} value={row.amount} onChange={e=>setPrizeRows(rows=>rows.map((item,i)=>i===index?{...item,amount:e.target.value===""?0:Number(e.target.value)}:item))} className={inputCls}/>
+            </Field>
+            <button type="button" disabled={prizeRows.length===1} onClick={()=>setPrizeRows(rows=>rows.filter((_,i)=>i!==index))} className="h-10 rounded-lg border border-red-400/20 px-3 text-xs font-bold text-red-300 disabled:opacity-30">Remove</button>
+          </div>)}
+        </div>
+        <button type="button" onClick={()=>setPrizeRows(rows=>[...rows,{place:`${rows.length+1}th Place`,amount:0}])} className="h-10 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-4 text-xs font-bold text-[#FF9A66]">+ Add Prize Position</button>
+        <p className="text-xs text-white/55">Distributed: ৳{prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0).toLocaleString("en-BD")} / ৳{form.prizePool.toLocaleString("en-BD")}</p>
       </Section>
 
       <Section title="Room Details (admin only)">

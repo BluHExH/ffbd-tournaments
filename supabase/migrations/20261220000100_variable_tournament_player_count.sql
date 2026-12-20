@@ -162,5 +162,6 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.register_for_tournament(uuid,text,text,text,integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.register_for_tournament(uuid,text,text,text,integer) TO authenticated;
 NOTIFY pgrst, 'reload schema';

@@ -221,10 +221,10 @@ function isRecoveryUrl(url: string | null | undefined): boolean {
 function AuthGate({ children }: PropsWithChildren) {
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   const [isBanned, setIsBanned] = useState(false);
-  const [forceUpdate, setForceUpdate] = useState<{ url: string; version: string } | null>(null);
+  const [forceUpdate, setForceUpdate] = useState<{ url: string; version: string } | null>(null);\n  const [forceUpdateChecked, setForceUpdateChecked] = useState(false);
   useEffect(() => {
     const db = supabase;
-    if (!db || Platform.OS !== "android") return;
+    if (Platform.OS !== "android") { setForceUpdateChecked(true); return; }\n    if (!db) { setForceUpdateChecked(true); return; }
     let active = true;
     const compareVersions = (current: string, required: string) => {
       const a = current.split(".").map(Number), b = required.split(".").map(Number);
@@ -236,13 +236,13 @@ function AuthGate({ children }: PropsWithChildren) {
     };
     const check = async () => {
       const { data, error } = await db.from("website_settings").select("key,value").in("key", ["force_update_enabled", "force_update_url", "force_update_version"]);
-      if (!active || error) return;
+      if (!active) return;\n      if (error) { setForceUpdateChecked(true); return; }
       const values = Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
       const currentVersion = Constants.expoConfig?.version ?? "1.0.0";
       const requiredVersion = String(values.force_update_version ?? "");
       const downloadUrl = String(values.force_update_url ?? "");
       if (String(values.force_update_enabled ?? "false") === "true" && requiredVersion && downloadUrl && compareVersions(currentVersion, requiredVersion)) setForceUpdate({ url: downloadUrl, version: requiredVersion });
-      else setForceUpdate(null);
+      else setForceUpdate(null);\n      setForceUpdateChecked(true);
     };
     void check();
     const subscription = AppState.addEventListener("change", (state) => { if (state === "active") void check(); });
@@ -386,7 +386,7 @@ function AuthGate({ children }: PropsWithChildren) {
   }, [hasSession, isBanned, segments, router]);
 
 
-  if (forceUpdate) {
+  if (!forceUpdateChecked) return <StartupScreen />;\n\n  if (forceUpdate) {
     return <View style={styles.updateGate}>
       <View style={styles.updateIcon}><Text style={styles.updateIconText}>↑</Text></View>
       <Text style={styles.updateTitle}>UPDATE REQUIRED</Text>

@@ -70,14 +70,15 @@ jobs:
           const fs = require("node:fs");
           const path = "app.json";
           const config = JSON.parse(fs.readFileSync(path, "utf8"));
-          const versionCode = Number(process.env.ANDROID_VERSION_CODE);
-          if (!Number.isSafeInteger(versionCode) || versionCode < 1 || versionCode > 2100000000) {
-            throw new Error("Invalid Android versionCode: " + process.env.ANDROID_VERSION_CODE);
+          const apkSerial = Number(process.env.APK_SERIAL);
+          if (!Number.isSafeInteger(apkSerial) || apkSerial < 1 || apkSerial > 2100000000) {
+            throw new Error("Invalid APK release serial: " + process.env.APK_SERIAL);
           }
+          config.expo.version = "1.0." + apkSerial;
           config.expo.android ??= {};
-          config.expo.android.versionCode = versionCode;
+          config.expo.android.versionCode = apkSerial;
           fs.writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
-          console.log("Android versionCode set to " + versionCode);
+          console.log("App version set to " + config.expo.version + " (Android versionCode " + apkSerial + ")");
           NODE
 
       - name: Generate padded Android launcher icon

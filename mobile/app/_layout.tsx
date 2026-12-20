@@ -227,32 +227,96 @@ function AuthGate({ children }: PropsWithChildren) {
   useEffect(() => {
     const db = supabase;
     if (Platform.OS !== "android") { setForceUpdateChecked(true); return; }
-    if (!db) { setForceUpdateChecked(true); return; }
+    if (!db) {
+      console.error("[ForceUpdate] Supabase client is unavailable; update settings cannot be checked.");
+      setForceUpdateChecked(true);
+      return;
+    }
+
     let active = true;
+    let checking = false;
     const compareVersions = (current: string, required: string) => {
-      const a = current.split(".").map(Number), b = required.split(".").map(Number);
+      const parse = (version: string) => version.trim().replace(/^v/i, "").split(".").map((part) => {
+        if (!/^\d+$/.test(part)) return NaN;
+        return Number(part);
+      });
+      const a = parse(current), b = parse(required);
+      if (!a.length || !b.length || [...a, ...b].some((part) => !Number.isSafeInteger(part) || part < 0)) return null;
       for (let i = 0; i < Math.max(a.length, b.length); i++) {
         const left = a[i] ?? 0, right = b[i] ?? 0;
         if (left !== right) return left < right;
       }
       return false;
     };
+
     const check = async () => {
-      const { data, error } = await db.from("website_settings").select("key,value").in("key", ["force_update_enabled", "force_update_url", "force_update_version"]);
-      if (!active) return;
-      if (error) { setForceUpdateChecked(true); return; }
-      const values = Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
-      const currentVersion = Constants.expoConfig?.version ?? "1.0.0";
-      const requiredVersion = String(values.force_update_version ?? "");
-      const downloadUrl = String(values.force_update_url ?? "");
-      if (String(values.force_update_enabled ?? "false") === "true" && requiredVersion && downloadUrl && compareVersions(currentVersion, requiredVersion)) setForceUpdate({ url: downloadUrl, version: requiredVersion });
-      else setForceUpdate(null);
-      setForceUpdateChecked(true);
+      if (!active || checking) return;
+      checking = true;
+      try {
+        const { data, error } = await db
+          .from("website_settings")
+          .select("key,value")
+          .in("key", ["force_update_enabled", "force_update_url", "force_update_version"]);
+        if (!active) return;
+        if (error) {
+          console.error("[ForceUpdate] Failed to load website_settings:", error.message, error.code);
+          // Do not lock players out during a temporary network/database outage.
+          // The foreground listener and 30-second poll will retry automatically.
+          setForceUpdateChecked(true);
+          return;
+        }
+
+        const values = Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
+        const currentVersion = String(
+          Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? ""
+        ).trim();
+        const requiredVersion = String(values.force_update_version ?? "").trim();
+        const downloadUrl = String(values.force_update_url ?? "").trim();
+        const enabled = String(values.force_update_enabled ?? "false").trim().toLowerCase() === "true";
+        const isOlder = currentVersion && requiredVersion
+          ? compareVersions(currentVersion, requiredVersion)
+          : null;
+
+        console.info("[ForceUpdate] Version check:", {
+          currentVersion: currentVersion || "unavailable",
+          requiredVersion: requiredVersion || "not configured",
+          enabled,
+          settingsRows: data?.length ?? 0,
+          isOlder,
+        });
+
+        if (enabled && isOlder === true && /^https:\/\//i.test(downloadUrl)) {
+          setForceUpdate({ url: downloadUrl, version: requiredVersion });
+        } else {
+          setForceUpdate(null);
+          if (enabled && isOlder === null) {
+            console.error("[ForceUpdate] Invalid or unavailable app version; refusing to silently compare versions.");
+          }
+          if (enabled && isOlder === true && !/^https:\/\//i.test(downloadUrl)) {
+            console.error("[ForceUpdate] Required update URL is missing or is not HTTPS.");
+          }
+        }
+        setForceUpdateChecked(true);
+      } catch (error) {
+        console.error("[ForceUpdate] Unexpected update-check failure:", error);
+        setForceUpdateChecked(true);
+      } finally {
+        checking = false;
+      }
     };
+
     void check();
-    const subscription = AppState.addEventListener("change", (state) => { if (state === "active") void check(); });
-    const updatePoll = setInterval(() => { if (AppState.currentState === "active") void check(); }, 30_000);
-    return () => { active = false; clearInterval(updatePoll); subscription.remove(); };
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void check();
+    });
+    const updatePoll = setInterval(() => {
+      if (AppState.currentState === "active") void check();
+    }, 30_000);
+    return () => {
+      active = false;
+      clearInterval(updatePoll);
+      subscription.remove();
+    };
   }, []);
 
   const router = useRouter();

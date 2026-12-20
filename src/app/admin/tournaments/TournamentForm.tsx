@@ -115,6 +115,10 @@ export function TournamentForm({
   });
 
   const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
+  const [penaltyRows,setPenaltyRows]=useState<{offense:{en:string;bn:string};action:{en:string;bn:string}}[]>(()=>{
+    try { const parsed=JSON.parse(initial?.penaltiesJson||"[]"); return Array.isArray(parsed)?parsed:[]; } catch { return []; }
+  });
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -141,6 +145,23 @@ export function TournamentForm({
       }
       return next;
     });
+  }
+
+
+  function updatePenalty(index:number, section:"offense"|"action", language:"en"|"bn", value:string) {
+    const next=penaltyRows.map((row,i)=>i===index?{...row,[section]:{...row[section],[language]:value}}:row);
+    setPenaltyRows(next);
+    update("penaltiesJson",JSON.stringify(next));
+  }
+  function addPenalty() {
+    const next=[...penaltyRows,{offense:{en:"",bn:""},action:{en:"",bn:""}}];
+    setPenaltyRows(next);
+    update("penaltiesJson",JSON.stringify(next));
+  }
+  function removePenalty(index:number) {
+    const next=penaltyRows.filter((_,i)=>i!==index);
+    setPenaltyRows(next);
+    update("penaltiesJson",JSON.stringify(next));
   }
 
   function validate(): string | null {

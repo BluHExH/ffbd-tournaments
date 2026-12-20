@@ -400,12 +400,7 @@ export function TournamentForm({
         <p className="text-xs text-white/55">Distributed: ৳{prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0).toLocaleString("en-BD")} / ৳{form.prizePool.toLocaleString("en-BD")}</p>
       </Section>
 
-      <Section title="Tournament Rules (Bangla)">
-        <p className="text-xs leading-5 text-white/45">Write one rule per line. These custom rules will appear only on this tournament registration screen and rules section.</p>
-        <Field label="Custom Tournament Rules" hint="one rule per line">
-          <textarea value={form.rulesBn} onChange={(e)=>update("rulesBn",e.target.value)} className={inputCls+" min-h-[150px] resize-y"} rows={7} placeholder={"ফ্রি-ফায়ার আইডির নাম গেম থেকে কপি করে দিন।\nক্লাসিক ম্যাচে গাড়ি চালানো যাবে না।"} />
-        </Field>
-      </Section>
+      
 
       <Section title="Tournament Rules, Banned Items & Penalties">
         <Field label="Rules — English (one per line)"><textarea value={form.rulesEn} onChange={e=>update("rulesEn",e.target.value)} className={inputCls+" min-h-[110px] resize-y"} rows={5}/></Field>

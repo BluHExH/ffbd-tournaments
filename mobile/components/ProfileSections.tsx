@@ -289,6 +289,7 @@ export function AddMoneySection(){
   </Card>
   {error?<Text style={s.error}>{error}</Text>:null}{notice?<Text style={s.success}>{notice}</Text>:null}
   <Card><Subheading>{language==="bn"?"Add Money অনুরোধসমূহ":"ADD MONEY REQUESTS"}</Subheading>{loading?<ActivityIndicator color={theme.accent}/>:requests.length?requests.map(row=><View key={row.id} style={s.historyRow}><View style={s.historyCopy}><Text style={s.historyTitle}>{row.payment_method} · {money(row.amount_paisa)}</Text><Text style={s.date}>{date(row.created_at)}</Text></View><Text style={[s.status,{color:statusColor(row.status)}]}>{walletStatusLabel(row.status)}</Text></View>):<Muted>{language==="bn"?"এখনো কোনো অনুরোধ নেই।":"No Add Money requests yet."}</Muted>}</Card>
+  <WalletSuccessModal visible={Boolean(successPopup)} title={successPopup?.title??""} message={successPopup?.message??""} onClose={()=>setSuccessPopup(null)}/>
  </Screen>;
 }
 
@@ -357,6 +358,7 @@ export function WithdrawSection(){
   </Card>
   {error?<Text style={s.error}>{error}</Text>:null}{notice?<Text style={s.success}>{notice}</Text>:null}
   <Card><Subheading>{language==="bn"?"উইথড্র স্ট্যাটাস":"WITHDRAWAL STATUS"}</Subheading>{loading?<ActivityIndicator color={theme.accent}/>:requests.length?requests.map(row=><View key={row.id} style={s.historyRow}><View style={s.historyCopy}><Text style={s.historyTitle}>{row.payment_method} · {money(row.amount_paisa)}</Text><Text style={s.date}>{date(row.created_at)}</Text></View><Text style={[s.status,{color:statusColor(row.status)}]}>{walletStatusLabel(row.status)}</Text></View>):<Muted>{language==="bn"?"এখনো কোনো উইথড্র অনুরোধ নেই।":"No withdrawal requests yet."}</Muted>}</Card>
+  <WalletSuccessModal visible={Boolean(successPopup)} title={successPopup?.title??""} message={successPopup?.message??""} onClose={()=>setSuccessPopup(null)}/>
  </Screen>;
 }
 

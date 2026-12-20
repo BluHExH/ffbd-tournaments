@@ -164,4 +164,36 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.register_for_tournament(uuid,text,text,text,integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.register_for_tournament(uuid,text,text,text,integer) TO authenticated;
+
+-- Public roster RPC v2 exposes the number of booked players for each team.
+CREATE OR REPLACE FUNCTION public.get_public_tournament_roster_v2(p_tournament_id uuid)
+RETURNS TABLE(
+  id uuid,
+  display_name text,
+  team_name text,
+  game_uid text,
+  slot_number integer,
+  status text,
+  team_size integer
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT p.id, p.display_name, p.team_name, p.game_uid, p.slot_number, p.status, p.team_size
+  FROM public.tournament_participants AS p
+  WHERE p.tournament_id = p_tournament_id
+    AND p.status IN ('registered', 'confirmed')
+    AND EXISTS (
+      SELECT 1 FROM public.tournaments AS t
+      WHERE t.id = p_tournament_id
+        AND (public.is_admin_aal2() OR (t.is_hidden = false AND t.deleted_at IS NULL))
+    )
+  ORDER BY p.slot_number ASC NULLS LAST, p.created_at ASC;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_public_tournament_roster_v2(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_public_tournament_roster_v2(uuid) TO anon, authenticated;
+
 NOTIFY pgrst, 'reload schema';

@@ -31,6 +31,14 @@ export type TournamentFormData = {
   isHidden: boolean;
   prizes?: { place: string; amount: number }[];
   rulesBn: string;
+  rulesEn: string;
+  bannedItems: string;
+  bannedItemsBn: string;
+  penaltiesJson: string;
+  placementPointsJson: string;
+  scheduleJson: string;
+  organizerNote: string;
+  organizerNoteBn: string;
 };
 
 const MODES: TournamentMode[] = ["Solo", "Duo", "Squad"];
@@ -96,6 +104,14 @@ export function TournamentForm({
     roomVisible: initial?.roomVisible ?? false,
     isHidden: initial?.isHidden ?? false,
     rulesBn: initial?.rulesBn || "",
+    rulesEn: initial?.rulesEn || "",
+    bannedItems: initial?.bannedItems || "",
+    bannedItemsBn: initial?.bannedItemsBn || "",
+    penaltiesJson: initial?.penaltiesJson || "[]",
+    placementPointsJson: initial?.placementPointsJson || "[]",
+    scheduleJson: initial?.scheduleJson || "[]",
+    organizerNote: initial?.organizerNote || "",
+    organizerNoteBn: initial?.organizerNoteBn || "",
   });
 
   const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
@@ -236,13 +252,21 @@ export function TournamentForm({
       }
 
       if(tournamentId){
-        const {data:existingContent,error:contentReadError}=await supabase.from("tournament_content").select("tournament_id").eq("tournament_id",tournamentId).maybeSingle();
-        if(contentReadError){setError("Tournament saved, but tournament rules could not be loaded: "+contentReadError.message);setLoading(false);return;}
-        const contentPayload={prizes:prizeRows,rules_bn:form.rulesBn.split(/\r?\n/).map(rule=>rule.trim()).filter(Boolean)};
-        const contentSave=existingContent
-          ? await supabase.from("tournament_content").update(contentPayload).eq("tournament_id",tournamentId)
-          : await supabase.from("tournament_content").insert({...contentPayload,tournament_id:tournamentId});
-        if(contentSave.error){setError("Tournament saved, but rules and prize distribution failed: "+contentSave.error.message);setLoading(false);return;}
+        const contentPayload={
+          tournament_id:tournamentId,
+          prizes:prizeRows,
+          rules:form.rulesEn.split(/\r?\n/).map(rule=>rule.trim()).filter(Boolean),
+          rules_bn:form.rulesBn.split(/\r?\n/).map(rule=>rule.trim()).filter(Boolean),
+          banned_items:form.bannedItems.split(/\r?\n/).map(rule=>rule.trim()).filter(Boolean),
+          banned_items_bn:form.bannedItemsBn.split(/\r?\n/).map(rule=>rule.trim()).filter(Boolean),
+          penalties:JSON.parse(form.penaltiesJson||"[]"),
+          placement_points:JSON.parse(form.placementPointsJson||"[]"),
+          schedule:JSON.parse(form.scheduleJson||"[]"),
+          organizer_note:form.organizerNote.trim()||null,
+          organizer_note_bn:form.organizerNoteBn.trim()||null,
+        };
+        const contentSave=await supabase.from("tournament_content").upsert(contentPayload,{onConflict:"tournament_id"});
+        if(contentSave.error){setError("Tournament saved, but tournament content failed: "+contentSave.error.message);setLoading(false);return;}
       }
 
       router.push("/admin/tournaments");
@@ -352,6 +376,18 @@ export function TournamentForm({
         <Field label="Custom Tournament Rules" hint="one rule per line">
           <textarea value={form.rulesBn} onChange={(e)=>update("rulesBn",e.target.value)} className={inputCls+" min-h-[150px] resize-y"} rows={7} placeholder={"ফ্রি-ফায়ার আইডির নাম গেম থেকে কপি করে দিন।\nক্লাসিক ম্যাচে গাড়ি চালানো যাবে না।"} />
         </Field>
+      </Section>
+
+      <Section title="Tournament Rules, Banned Items & Penalties">
+        <Field label="Rules — English (one per line)"><textarea value={form.rulesEn} onChange={e=>update("rulesEn",e.target.value)} className={inputCls+" min-h-[110px] resize-y"} rows={5}/></Field>
+        <Field label="Rules — Bangla (one per line)"><textarea value={form.rulesBn} onChange={e=>update("rulesBn",e.target.value)} className={inputCls+" min-h-[110px] resize-y"} rows={5}/></Field>
+        <Field label="Banned Items — English (one per line)"><textarea value={form.bannedItems} onChange={e=>update("bannedItems",e.target.value)} className={inputCls+" min-h-[90px] resize-y"} rows={4}/></Field>
+        <Field label="Banned Items — Bangla (one per line)"><textarea value={form.bannedItemsBn} onChange={e=>update("bannedItemsBn",e.target.value)} className={inputCls+" min-h-[90px] resize-y"} rows={4}/></Field>
+        <Field label="Penalties (JSON array)"><textarea value={form.penaltiesJson} onChange={e=>update("penaltiesJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"offense":{"en":"Cheating","bn":"প্রতারণা"},"action":{"en":"Disqualification","bn":"বাতিল"}}]'/></Field>
+        <Field label="Placement Points (JSON array)"><textarea value={form.placementPointsJson} onChange={e=>update("placementPointsJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"place":1,"points":12},{"place":2,"points":9}]'/></Field>
+        <Field label="Match Schedule (JSON array)"><textarea value={form.scheduleJson} onChange={e=>update("scheduleJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"match":1,"map":"Bermuda","time":"2026-12-21T15:00:00+06:00","status":"scheduled"}]'/></Field>
+        <Field label="Organizer Note — English"><textarea value={form.organizerNote} onChange={e=>update("organizerNote",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>
+        <Field label="Organizer Note — Bangla"><textarea value={form.organizerNoteBn} onChange={e=>update("organizerNoteBn",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>
       </Section>
 
       <Section title="Room Details (admin only)">

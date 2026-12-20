@@ -100,7 +100,7 @@ const openRegistration=useCallback(async()=>{if(!supabase||!tour)return;const {d
   setRegistering(true);
   let registrationError:string|null=null;
 
-  const result=await supabase.rpc("register_for_tournament",{
+  const result=await supabase.rpc("register_for_tournament_with_teammates",{
     p_tournament_id:tour.id,
     p_display_name:displayName.trim(),
     p_team_name:teamName.trim()||null,

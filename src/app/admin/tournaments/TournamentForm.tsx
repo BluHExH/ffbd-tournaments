@@ -116,8 +116,10 @@ export function TournamentForm({
 
   const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
   const [penaltyRows,setPenaltyRows]=useState<{offense:{en:string;bn:string};action:{en:string;bn:string}}[]>(()=>{
-  const [placementRows,setPlacementRows]=useState<{place:number;points:number}[]>(()=>{try{const parsed=JSON.parse(initial?.placementPointsJson||"[]");return Array.isArray(parsed)?parsed:[]}catch{return []}});
     try { const parsed=JSON.parse(initial?.penaltiesJson||"[]"); return Array.isArray(parsed)?parsed:[]; } catch { return []; }
+  });
+  const [placementRows,setPlacementRows]=useState<{place:number;points:number}[]>(()=>{
+    try { const parsed=JSON.parse(initial?.placementPointsJson||"[]"); return Array.isArray(parsed)?parsed:[]; } catch { return []; }
   });
 
   const [loading, setLoading] = useState(false);

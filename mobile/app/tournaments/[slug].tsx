@@ -142,7 +142,7 @@ const openRegistration=useCallback(async()=>{if(!supabase||!tour)return;const {d
   setTour(latestTour);
   setParticipants(latestParticipants);
 
-  const {data:mine}=authData.user?await supabase.from("tournament_participants").select("id,display_name,team_name,game_uid,status").eq("tournament_id",tour.id).eq("user_id",authData.user.id).in("status",["registered","confirmed"]).maybeSingle():{data:null};
+  const {data:mine}=authData.user?await supabase.from("tournament_participants").select("id,display_name,team_name,game_uid,status,team_size").eq("tournament_id",tour.id).eq("user_id",authData.user.id).in("status",["registered","confirmed"]).maybeSingle():{data:null};
 
   if(mine){
     setRegistered(true);

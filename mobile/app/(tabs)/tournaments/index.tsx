@@ -22,7 +22,7 @@ const CATEGORIES:{id:Category;title:string;description:string;icon:keyof typeof 
 import CATEGORY_ART from "../../../assets/category-sprite.png";
 const money=(n:number)=>"৳"+Number(n||0).toLocaleString("en-BD");
 function Entrance({children,index}:{children:React.ReactNode;index:number}){const progress=useState(()=>new Animated.Value(0))[0];useEffect(()=>{Animated.timing(progress,{toValue:1,duration:420,delay:Math.min(index,12)*45,easing:Easing.out(Easing.cubic),useNativeDriver:true}).start()},[index,progress]);return <Animated.View style={{opacity:progress,transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[16,0]})}]}}>{children}</Animated.View>;}
-function MatchCard({t,language}:{t:Row;language:string}){
+function MatchCard({t,language,isJoined}:{t:Row;language:string;isJoined:boolean}){
  const [modal,setModal]=useState<"prizes"|"room"|"teams"|null>(null);
  const [modalLoading,setModalLoading]=useState(false),[modalError,setModalError]=useState("");
  const [prizes,setPrizes]=useState<{place:string;amount:number}[]>([]);
@@ -68,7 +68,7 @@ function MatchCard({t,language}:{t:Row;language:string}){
   <View style={s.cardBottom}>
    <Pressable onPress={()=>void openModal("teams")} style={s.bottomMetric}><Text style={s.bottomLabel}>BOOKED SLOTS</Text><Text style={s.bottomValue}>{t.slots_filled}/{t.slots}</Text><Text style={s.bottomHint}>{Math.max(0,t.slots-t.slots_filled)} slots left</Text></Pressable>
    <View style={s.bottomMetric}><Text style={s.bottomLabel}>LIVE COUNTDOWN</Text><Text style={s.timerValue}>{countdown}</Text></View>
-   <Pressable disabled={t.slots_filled>=t.slots||t.status==="ended"} onPress={()=>router.push(("/tournaments/"+t.slug+"?register=1") as never)} style={[s.joinPill,(t.slots_filled>=t.slots||t.status==="ended")&&{opacity:.45}]}><Text style={s.joinText}>{t.slots_filled>=t.slots||t.status==="ended"?"CLOSED":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></Pressable>
+   <Pressable disabled={isJoined||t.slots_filled>=t.slots||t.status==="ended"} onPress={()=>router.push(("/tournaments/"+t.slug+"?register=1") as never)} style={[s.joinPill,(isJoined||t.slots_filled>=t.slots||t.status==="ended")&&{opacity:.55},isJoined&&{backgroundColor:theme.green}]}><Text style={s.joinText}>{isJoined?"JOINED":t.slots_filled>=t.slots||t.status==="ended"?"CLOSED":"JOIN"}</Text><Ionicons name="arrow-forward" size={14} color="#fff"/></Pressable>
   </View>
 
   <Modal visible={modal!==null} transparent animationType="fade" onRequestClose={()=>setModal(null)}>
@@ -112,7 +112,7 @@ export default function Tournaments(){
  :<><Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="arrow-back" size={17} color={theme.accent}/><Text style={s.backText}>ALL CATEGORIES</Text></Pressable><View style={s.categoryHeading}><View><Eyebrow>TOURNAMENT CATEGORY</Eyebrow><Subheading>{selected?.title??"Tournament"}</Subheading></View><Text style={s.categoryCount}>{filtered.length} MATCHES</Text></View>
  <TextInput value={query} onChangeText={v=>{setQuery(v);setVisible(12)}} placeholder={translate("tournament.searchPlaceholder")} placeholderTextColor={theme.muted} style={s.search}/>
  <View style={s.countRow}><Subheading>{translate("tournaments.available")}</Subheading><Text style={s.count}>{filtered.length} MATCHES</Text></View>
- {loading?<ActivityIndicator color={theme.accent}/>:error?<View style={s.empty}><Subheading>{translate("tournaments.error")}</Subheading><Muted>{error}</Muted></View>:filtered.length===0?<View style={s.empty}><Subheading>{translate("tournaments.none")}</Subheading><Muted>{translate("tournaments.tryFilters")}</Muted><Pressable onPress={reset}><Text style={s.viewAll}>{translate("tournaments.resetFilters")}</Text></Pressable></View>:filtered.slice(0,visible).map((t,index)=><Entrance key={t.id} index={index}><MatchCard t={t} language={language}/></Entrance>)}
+ {loading?<ActivityIndicator color={theme.accent}/>:error?<View style={s.empty}><Subheading>{translate("tournaments.error")}</Subheading><Muted>{error}</Muted></View>:filtered.length===0?<View style={s.empty}><Subheading>{translate("tournaments.none")}</Subheading><Muted>{translate("tournaments.tryFilters")}</Muted><Pressable onPress={reset}><Text style={s.viewAll}>{translate("tournaments.resetFilters")}</Text></Pressable></View>:filtered.slice(0,visible).map((t,index)=><Entrance key={t.id} index={index}><MatchCard t={t} language={language} isJoined={bookedIds.includes(t.id)}/></Entrance>)}
  {visible<filtered.length&&<Pressable style={s.loadMore} onPress={()=>setVisible(v=>v+12)}><Text style={s.loadText}>{translate("tournaments.more")}</Text></Pressable>}</>}
  </Screen>;
 }

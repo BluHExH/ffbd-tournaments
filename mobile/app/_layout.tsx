@@ -251,7 +251,8 @@ function AuthGate({ children }: PropsWithChildren) {
     };
     void check();
     const subscription = AppState.addEventListener("change", (state) => { if (state === "active") void check(); });
-    return () => { active = false; subscription.remove(); };
+    const updatePoll = setInterval(() => { if (AppState.currentState === "active") void check(); }, 30_000);
+    return () => { active = false; clearInterval(updatePoll); subscription.remove(); };
   }, []);
 
   const router = useRouter();

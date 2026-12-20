@@ -16,6 +16,7 @@ type Registration = {
   display_name: string;
   team_name: string | null;
   game_uid: string | null;
+  teammate_names?: string[];
   slot_number: number | null;
   status: string;
   created_at: string;
@@ -65,7 +66,7 @@ export function RegistrationAdminClient({
 
     let query = db
       .from("tournament_participants")
-      .select("id,tournament_id,display_name,team_name,game_uid,slot_number,status,created_at,tournaments(title,uid)")
+      .select("id,tournament_id,display_name,team_name,game_uid,teammate_names,slot_number,status,created_at,tournaments(title,uid)")
       .order("created_at", { ascending: false })
       .limit(300);
 
@@ -460,6 +461,7 @@ export function RegistrationAdminClient({
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-white/85">{row.display_name}</p>
+                        {row.teammate_names?.length ? <p className="mt-1 text-xs text-white/45">Teammates: {row.teammate_names.join(", ")}</p> : null}
                         <p className="mt-1 text-[10px] text-white/35">
                           {new Date(row.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}
                         </p>

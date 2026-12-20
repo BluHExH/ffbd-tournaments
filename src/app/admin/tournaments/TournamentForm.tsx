@@ -115,6 +115,13 @@ export function TournamentForm({
   });
 
   const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
+  const [penaltyRows,setPenaltyRows]=useState<{offense:{en:string;bn:string};action:{en:string;bn:string}}[]>(()=>{
+    try { const parsed=JSON.parse(initial?.penaltiesJson||"[]"); return Array.isArray(parsed)?parsed:[]; } catch { return []; }
+  });
+  const [placementRows,setPlacementRows]=useState<{place:number;points:number}[]>(()=>{
+    try { const parsed=JSON.parse(initial?.placementPointsJson||"[]"); return Array.isArray(parsed)?parsed:[]; } catch { return []; }
+  });
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,6 +150,26 @@ export function TournamentForm({
     });
   }
 
+
+  function updatePenalty(index:number, section:"offense"|"action", language:"en"|"bn", value:string) {
+    const next=penaltyRows.map((row,i)=>i===index?{...row,[section]:{...row[section],[language]:value}}:row);
+    setPenaltyRows(next);
+    update("penaltiesJson",JSON.stringify(next));
+  }
+  function addPenalty() {
+    const next=[...penaltyRows,{offense:{en:"",bn:""},action:{en:"",bn:""}}];
+    setPenaltyRows(next);
+    update("penaltiesJson",JSON.stringify(next));
+  }
+  function removePenalty(index:number) {
+    const next=penaltyRows.filter((_,i)=>i!==index);
+    setPenaltyRows(next);
+    update("penaltiesJson",JSON.stringify(next));
+  }
+
+  function updatePlacement(index:number,key:"place"|"points",value:number) { const next=placementRows.map((row,i)=>i===index?{...row,[key]:value}:row); setPlacementRows(next); update("placementPointsJson",JSON.stringify(next)); }
+  function addPlacement() { const next=[...placementRows,{place:placementRows.length+1,points:0}]; setPlacementRows(next); update("placementPointsJson",JSON.stringify(next)); }
+  function removePlacement(index:number) { const next=placementRows.filter((_,i)=>i!==index); setPlacementRows(next); update("placementPointsJson",JSON.stringify(next)); }
   function validate(): string | null {
     if (!form.uid.trim() || !form.slug.trim() || !form.title.trim() || !form.titleBn.trim()) {
       return "UID, slug, and titles are required.";
@@ -173,6 +200,8 @@ export function TournamentForm({
       return "Penalties, placement points and match schedule must contain valid JSON arrays.";
     }
     if (prizeRows.some(row=>!row.place.trim()||!Number.isInteger(row.amount)||row.amount<0)) return "Every prize position needs a label and a whole non-negative amount.";
+    if (penaltyRows.some(row=>(!row.offense.en.trim()&&!row.offense.bn.trim())||(!row.action.en.trim()&&!row.action.bn.trim()))) return "Every penalty needs a violation and a penalty description in English or Bangla.";
+    if (placementRows.some(row=>!Number.isInteger(row.place)||row.place<1||!Number.isInteger(row.points)||row.points<0)) return "Placement positions must be positive whole numbers and points must be non-negative whole numbers.";
     if (prizeRows.reduce((sum,row)=>sum+row.amount,0)!==form.prizePool) return "Prize distribution total must equal the tournament Prize Pool.";
     return null;
   }
@@ -379,20 +408,34 @@ export function TournamentForm({
         <p className="text-xs text-white/55">Distributed: ৳{prizeRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0).toLocaleString("en-BD")} / ৳{form.prizePool.toLocaleString("en-BD")}</p>
       </Section>
 
-      <Section title="Tournament Rules (Bangla)">
-        <p className="text-xs leading-5 text-white/45">Write one rule per line. These custom rules will appear only on this tournament registration screen and rules section.</p>
-        <Field label="Custom Tournament Rules" hint="one rule per line">
-          <textarea value={form.rulesBn} onChange={(e)=>update("rulesBn",e.target.value)} className={inputCls+" min-h-[150px] resize-y"} rows={7} placeholder={"ফ্রি-ফায়ার আইডির নাম গেম থেকে কপি করে দিন।\nক্লাসিক ম্যাচে গাড়ি চালানো যাবে না।"} />
-        </Field>
-      </Section>
+      
 
       <Section title="Tournament Rules, Banned Items & Penalties">
         <Field label="Rules — English (one per line)"><textarea value={form.rulesEn} onChange={e=>update("rulesEn",e.target.value)} className={inputCls+" min-h-[110px] resize-y"} rows={5}/></Field>
         <Field label="Rules — Bangla (one per line)"><textarea value={form.rulesBn} onChange={e=>update("rulesBn",e.target.value)} className={inputCls+" min-h-[110px] resize-y"} rows={5}/></Field>
         <Field label="Banned Items — English (one per line)"><textarea value={form.bannedItems} onChange={e=>update("bannedItems",e.target.value)} className={inputCls+" min-h-[90px] resize-y"} rows={4}/></Field>
         <Field label="Banned Items — Bangla (one per line)"><textarea value={form.bannedItemsBn} onChange={e=>update("bannedItemsBn",e.target.value)} className={inputCls+" min-h-[90px] resize-y"} rows={4}/></Field>
-        <Field label="Penalties (JSON array)"><textarea value={form.penaltiesJson} onChange={e=>update("penaltiesJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"offense":{"en":"Cheating","bn":"প্রতারণা"},"action":{"en":"Disqualification","bn":"বাতিল"}}]'/></Field>
-        <Field label="Placement Points (JSON array)"><textarea value={form.placementPointsJson} onChange={e=>update("placementPointsJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"place":1,"points":12},{"place":2,"points":9}]'/></Field>
+        
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-white/50">Penalty rules</span>
+            <button type="button" onClick={addPenalty} className="h-9 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-3 text-xs font-bold text-[#FF9A66]">+ Add Penalty</button>
+          </div>
+          {penaltyRows.map((row,index)=><div key={index} className="rounded-xl border border-white/10 bg-white/[0.025] p-3 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-white/65">Penalty {index+1}</span>
+              <button type="button" onClick={()=>removePenalty(index)} className="rounded-lg border border-red-400/20 px-3 py-1.5 text-xs text-red-300">Remove</button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Violation — English"><input value={row.offense.en||""} onChange={e=>updatePenalty(index,"offense","en",e.target.value)} className={inputCls} placeholder="Cheating / Hack use"/></Field>
+              <Field label="Violation — Bangla"><input value={row.offense.bn||""} onChange={e=>updatePenalty(index,"offense","bn",e.target.value)} className={inputCls} placeholder="চিট / হ্যাক ব্যবহার"/></Field>
+              <Field label="Penalty — English"><input value={row.action.en||""} onChange={e=>updatePenalty(index,"action","en",e.target.value)} className={inputCls} placeholder="Disqualification"/></Field>
+              <Field label="Penalty — Bangla"><input value={row.action.bn||""} onChange={e=>updatePenalty(index,"action","bn",e.target.value)} className={inputCls} placeholder="অযোগ্য ঘোষণা"/></Field>
+            </div>
+          </div>)}
+          {penaltyRows.length===0?<p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-white/35">No penalties added yet.</p>:null}
+        </div>
+        <div className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-medium text-white/50">Placement points</span><button type="button" onClick={addPlacement} className="h-9 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-3 text-xs font-bold text-[#FF9A66]">+ Add Position</button></div>{placementRows.map((row,index)=><div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Field label="Position"><input type="number" min={1} step={1} value={row.place} onChange={e=>updatePlacement(index,"place",Number(e.target.value))} className={inputCls}/></Field><Field label="Points"><input type="number" min={0} step={1} value={row.points} onChange={e=>updatePlacement(index,"points",Number(e.target.value))} className={inputCls}/></Field><button type="button" onClick={()=>removePlacement(index)} className="h-10 rounded-lg border border-red-400/20 px-3 text-xs text-red-300">Remove</button></div>)}{placementRows.length===0?<p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-white/35">No placement points added yet.</p>:null}</div>
         <Field label="Match Schedule (JSON array)"><textarea value={form.scheduleJson} onChange={e=>update("scheduleJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"match":1,"map":"Bermuda","time":"2026-12-21T15:00:00+06:00","status":"scheduled"}]'/></Field>
         <Field label="Organizer Note — English"><textarea value={form.organizerNote} onChange={e=>update("organizerNote",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>
         <Field label="Organizer Note — Bangla"><textarea value={form.organizerNoteBn} onChange={e=>update("organizerNoteBn",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>

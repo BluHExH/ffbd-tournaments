@@ -9,7 +9,7 @@ ALTER TABLE public.tournament_participants
   ADD CONSTRAINT tournament_participants_teammate_names_check
   CHECK (cardinality(teammate_names) <= 3);
 
--- Six-argument overload keeps the existing registration RPCs compatible.
+-- Dedicated RPC keeps the existing registration RPC and its wallet logic compatible.
 -- The original wallet/slot transaction runs first; the teammate update is in
 -- the same SQL transaction and therefore rolls back together on any failure.
 CREATE OR REPLACE FUNCTION public.register_for_tournament_with_teammates(
@@ -44,7 +44,7 @@ BEGIN
     RAISE EXCEPTION 'Every team member must have a valid player name';
   END IF;
 
-  v_participant_id := public.register_for_tournament_with_teammates(
+  v_participant_id := public.register_for_tournament(
     p_tournament_id,
     p_display_name,
     p_team_name,

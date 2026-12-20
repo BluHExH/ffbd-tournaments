@@ -116,6 +116,7 @@ export function TournamentForm({
 
   const [prizeRows,setPrizeRows]=useState<{place:string;amount:number}[]>(initial?.prizes ?? [{place:"1st Place",amount:0}]);
   const [penaltyRows,setPenaltyRows]=useState<{offense:{en:string;bn:string};action:{en:string;bn:string}}[]>(()=>{
+  const [placementRows,setPlacementRows]=useState<{place:number;points:number}[]>(()=>{try{const parsed=JSON.parse(initial?.placementPointsJson||"[]");return Array.isArray(parsed)?parsed:[]}catch{return []}});
     try { const parsed=JSON.parse(initial?.penaltiesJson||"[]"); return Array.isArray(parsed)?parsed:[]; } catch { return []; }
   });
 
@@ -164,6 +165,9 @@ export function TournamentForm({
     update("penaltiesJson",JSON.stringify(next));
   }
 
+  function updatePlacement(index:number,key:"place"|"points",value:number) { const next=placementRows.map((row,i)=>i===index?{...row,[key]:value}:row); setPlacementRows(next); update("placementPointsJson",JSON.stringify(next)); }
+  function addPlacement() { const next=[...placementRows,{place:placementRows.length+1,points:0}]; setPlacementRows(next); update("placementPointsJson",JSON.stringify(next)); }
+  function removePlacement(index:number) { const next=placementRows.filter((_,i)=>i!==index); setPlacementRows(next); update("placementPointsJson",JSON.stringify(next)); }
   function validate(): string | null {
     if (!form.uid.trim() || !form.slug.trim() || !form.title.trim() || !form.titleBn.trim()) {
       return "UID, slug, and titles are required.";
@@ -427,7 +431,7 @@ export function TournamentForm({
           </div>)}
           {penaltyRows.length===0?<p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-white/35">No penalties added yet.</p>:null}
         </div>
-        <Field label="Placement Points (JSON array)"><textarea value={form.placementPointsJson} onChange={e=>update("placementPointsJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"place":1,"points":12},{"place":2,"points":9}]'/></Field>
+        <div className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-medium text-white/50">Placement points</span><button type="button" onClick={addPlacement} className="h-9 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-3 text-xs font-bold text-[#FF9A66]">+ Add Position</button></div>{placementRows.map((row,index)=><div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Field label="Position"><input type="number" min={1} step={1} value={row.place} onChange={e=>updatePlacement(index,"place",Number(e.target.value))} className={inputCls}/></Field><Field label="Points"><input type="number" min={0} step={1} value={row.points} onChange={e=>updatePlacement(index,"points",Number(e.target.value))} className={inputCls}/></Field><button type="button" onClick={()=>removePlacement(index)} className="h-10 rounded-lg border border-red-400/20 px-3 text-xs text-red-300">Remove</button></div>)}{placementRows.length===0?<p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-white/35">No placement points added yet.</p>:null}</div>
         <Field label="Match Schedule (JSON array)"><textarea value={form.scheduleJson} onChange={e=>update("scheduleJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"match":1,"map":"Bermuda","time":"2026-12-21T15:00:00+06:00","status":"scheduled"}]'/></Field>
         <Field label="Organizer Note — English"><textarea value={form.organizerNote} onChange={e=>update("organizerNote",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>
         <Field label="Organizer Note — Bangla"><textarea value={form.organizerNoteBn} onChange={e=>update("organizerNoteBn",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>

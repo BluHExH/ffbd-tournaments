@@ -395,3 +395,4 @@ jobs:
             mobile/artifacts/${{ env.APK_NAME }}.sha256
 # Rebuild requested after latest mobile account-security and keyboard fixes.
 # Force Update version-detection fix is included in this release build.
+# APK release build requested: include the merged Force Update version-detection fix.

@@ -1,5 +1,4 @@
 import {useCallback,useEffect,useState} from "react";
-import * as ImagePicker from "expo-image-picker";
 import {router} from "expo-router";
 import {ActivityIndicator,Alert,Image,Linking,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
@@ -16,28 +15,10 @@ const money=(paisa:number)=>"৳"+(Number(paisa||0)/100).toLocaleString("en-BD",
 const date=(value:string)=>new Date(value).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"});
 const statusColor=(status:string)=>status==="approved"||status==="confirmed"||status==="live"||status==="completed"?"#22C55E":status==="rejected"||status==="cancelled"||status==="failed"?"#F87171":"#FBBF24";
 
-function decodeBase64ToBytes(value:string):Uint8Array{
- const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
- const clean=value.replace(/[^A-Za-z0-9+/]/g,"");
- const output=new Uint8Array(Math.floor(clean.length*3/4));
- let out=0;
- for(let i=0;i<clean.length;i+=4){
-  const a=alphabet.indexOf(clean[i]??"A");
-  const b=alphabet.indexOf(clean[i+1]??"A");
-  const c=alphabet.indexOf(clean[i+2]??"A");
-  const d=alphabet.indexOf(clean[i+3]??"A");
-  const n=(a<<18)|(b<<12)|((c<0?0:c)<<6)|(d<0?0:d);
-  if(out<output.length)output[out++]=(n>>16)&255;
-  if(out<output.length)output[out++]=(n>>8)&255;
-  if(out<output.length)output[out++]=n&255;
- }
- return output;
-}
-
 export function PlayerProfileSection(){
  const {t}=useLanguage();
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const [userId,setUserId]=useState("");const [publicPlayerId,setPublicPlayerId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [avatarUrl,setAvatarUrl]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");
+ const [userId,setUserId]=useState("");const [publicPlayerId,setPublicPlayerId]=useState("");const [email,setEmail]=useState("");const [username,setUsername]=useState("");const [phone,setPhone]=useState("");const [gameUid,setGameUid]=useState("");const [newEmail,setNewEmail]=useState("");const [pendingEmail,setPendingEmail]=useState("");const [emailCode,setEmailCode]=useState("");const [emailCodeVisible,setEmailCodeVisible]=useState(false);const [currentPassword,setCurrentPassword]=useState("");const [newPassword,setNewPassword]=useState("");
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
   setLoading(true);
@@ -45,11 +26,11 @@ export function PlayerProfileSection(){
   if(error||!data.user){setError("Please sign in to edit your profile.");setLoading(false);return}
   setUserId(data.user.id);setEmail(data.user.email??"");setNewEmail(data.user.email??"");
   const [profile,privateProfile]=await Promise.all([
-   supabase.from("player_profiles").select("username,game_uid,avatar_url,public_player_id").eq("user_id",data.user.id).maybeSingle(),
+   supabase.from("player_profiles").select("username,game_uid,public_player_id").eq("user_id",data.user.id).maybeSingle(),
    supabase.from("player_private_profiles").select("phone_number").eq("user_id",data.user.id).maybeSingle()
   ]);
   if(profile.error||privateProfile.error)setError(profile.error?.message||privateProfile.error?.message||"Unable to load profile.");
-  setPublicPlayerId(profile.data?.public_player_id!=null?String(profile.data.public_player_id).padStart(8,"0"):"");setUsername(profile.data?.username??"");setGameUid(profile.data?.game_uid??"");setAvatarUrl(profile.data?.avatar_url??"");setPhone(privateProfile.data?.phone_number??"");setLoading(false);
+  setPublicPlayerId(profile.data?.public_player_id!=null?String(profile.data.public_player_id).padStart(8,"0"):"");setUsername(profile.data?.username??"");setGameUid(profile.data?.game_uid??"");setPhone(privateProfile.data?.phone_number??"");setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
 
@@ -59,44 +40,12 @@ export function PlayerProfileSection(){
   if(username.trim().length<3){setError("Username must contain at least 3 characters.");return}
   setBusy(true);
   const [p,pp]=await Promise.all([
-   supabase.from("player_profiles").update({username:username.trim(),game_uid:gameUid.trim()||null,avatar_url:avatarUrl.trim()||null,updated_at:new Date().toISOString()}).eq("user_id",userId),
+   supabase.from("player_profiles").update({username:username.trim(),game_uid:gameUid.trim()||null,updated_at:new Date().toISOString()}).eq("user_id",userId),
    supabase.from("player_private_profiles").upsert({user_id:userId,phone_number:phone.trim()||null},{onConflict:"user_id"})
   ]);
   setBusy(false);
   if(p.error||pp.error){setError(p.error?.message||pp.error?.message||"Unable to save profile.");return}
   setNotice("Player profile updated.");
- };
-
- const chooseAvatar=async()=>{
-  if(!supabase||!userId||busy)return;
-  setError("");setNotice("");
-  try{
-   const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
-   if(!permission.granted){setError("Allow photo library access to choose a profile photo.");return}
-   const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:["images"],allowsEditing:true,aspect:[1,1],quality:0.85,base64:true});
-   if(result.canceled||!result.assets[0])return;
-   const asset=result.assets[0];
-   if(!asset.base64){setError("Could not read the selected image. Please choose another photo.");return}
-   if(asset.fileSize&&asset.fileSize>5*1024*1024){setError("Choose an image smaller than 5 MB.");return}
-   setBusy(true);
-   const mime=asset.mimeType??"image/jpeg";
-   if(!["image/jpeg","image/png","image/webp"].includes(mime))throw new Error("Choose a JPG, PNG, or WEBP image.");
-   const extension=mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg";
-   const path=userId+"/avatar-"+Date.now()+"."+extension;
-   const bytes=decodeBase64ToBytes(asset.base64);
-   const {error:uploadError}=await supabase.storage.from("player-avatars").upload(path,bytes,{upsert:false,contentType:mime,cacheControl:"3600"});
-   if(uploadError)throw uploadError;
-   const {data:publicData}=supabase.storage.from("player-avatars").getPublicUrl(path);
-   const publicUrl=publicData.publicUrl;
-   const {error:saveError}=await supabase.from("player_profiles").update({avatar_url:publicUrl,updated_at:new Date().toISOString()}).eq("user_id",userId);
-   if(saveError){
-    await supabase.storage.from("player-avatars").remove([path]);
-    throw saveError;
-   }
-   setAvatarUrl(publicUrl);
-   setNotice("Profile photo updated.");
-  }catch(cause){setError(cause instanceof Error?cause.message:"Unable to upload profile photo.")}
-  finally{setBusy(false)}
  };
 
    const requestEmailChange=async()=>{
@@ -164,8 +113,6 @@ return <Screen onRefresh={load}><BackLink/><Muted>PLAYER ACCOUNT</Muted><Heading
    <TextInput style={s.input} value={username} onChangeText={setUsername} placeholder={t("profile.usernamePlaceholder")} placeholderTextColor={theme.muted}/>
    <TextInput style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t("profile.phonePlaceholder")} placeholderTextColor={theme.muted}/>
    <TextInput style={s.input} value={gameUid} onChangeText={setGameUid} placeholder={t("profile.uidPlaceholder")} placeholderTextColor={theme.muted}/>
-   {avatarUrl?<Image source={{uri:avatarUrl}} style={s.avatarPreview}/>:<View style={s.avatarPlaceholder}><Ionicons name="person-circle-outline" size={54} color={theme.muted}/><Muted>No profile photo selected</Muted></View>}
-   <Button loading={busy} onPress={chooseAvatar}>CHOOSE PROFILE PHOTO</Button>
    <Button loading={busy} onPress={saveProfile}>SAVE PROFILE</Button>
   </Card>
   <Card>
@@ -471,4 +418,4 @@ export function NotificationsSection(){
  return <Screen onRefresh={load}><Muted>PLAYER UPDATES</Muted><Heading>Notifications</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=><Pressable key={row.id} onPress={()=>!row.read_at&&void markRead(row.id)}><Card><View style={s.between}><Subheading>{row.title}</Subheading><Text style={[s.status,{color:row.read_at?theme.muted:theme.accent}]}>{row.read_at?"READ":"NEW"}</Text></View><Muted>{row.body}</Muted><Muted>{date(row.created_at)}</Muted></Card></Pressable>):<Card><Muted>You are all caught up. No notifications yet.</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
 
-const s=StyleSheet.create({avatarPlaceholder:{minHeight:112,alignItems:"center",justifyContent:"center",gap:5},avatarPreview:{width:88,height:88,borderRadius:44,alignSelf:"center",backgroundColor:theme.backgroundAlt},leaderRow:{flexDirection:"row",alignItems:"center",gap:12},leaderAvatar:{width:48,height:48,borderRadius:24,backgroundColor:theme.backgroundAlt},leaderAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:"rgba(255,92,0,.15)",alignItems:"center",justifyContent:"center"},leaderInitial:{color:theme.accent,fontSize:20,fontWeight:"900"},leaderCopy:{flex:1,gap:5},input:{minHeight:46,borderWidth:1,borderColor:theme.border,borderRadius:11,paddingHorizontal:13,color:"#fff",backgroundColor:"#0B1221"},error:{color:"#FCA5A5",fontSize:13},success:{color:"#86EFAC",fontSize:13},between:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},status:{fontSize:10,fontWeight:"900"},historyRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,paddingVertical:11,borderBottomWidth:1,borderBottomColor:theme.border},historyCopy:{flex:1,gap:4},historyTitle:{color:"#fff",fontSize:12,fontWeight:"800"},date:{color:theme.muted,fontSize:10},prize:{color:theme.gold,fontSize:14,fontWeight:"900"},room:{padding:12,borderRadius:10,backgroundColor:"#0B1221",gap:6},roomText:{color:"#fff",fontSize:12,fontWeight:"800"},rule:{color:"#E2E8F0",fontSize:13,lineHeight:21,paddingVertical:4}});
+const s=StyleSheet.create({leaderRow:{flexDirection:"row",alignItems:"center",gap:12},leaderAvatar:{width:48,height:48,borderRadius:24,backgroundColor:theme.backgroundAlt},leaderAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:"rgba(255,92,0,.15)",alignItems:"center",justifyContent:"center"},leaderInitial:{color:theme.accent,fontSize:20,fontWeight:"900"},leaderCopy:{flex:1,gap:5},input:{minHeight:46,borderWidth:1,borderColor:theme.border,borderRadius:11,paddingHorizontal:13,color:"#fff",backgroundColor:"#0B1221"},error:{color:"#FCA5A5",fontSize:13},success:{color:"#86EFAC",fontSize:13},between:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},status:{fontSize:10,fontWeight:"900"},historyRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,paddingVertical:11,borderBottomWidth:1,borderBottomColor:theme.border},historyCopy:{flex:1,gap:4},historyTitle:{color:"#fff",fontSize:12,fontWeight:"800"},date:{color:theme.muted,fontSize:10},prize:{color:theme.gold,fontSize:14,fontWeight:"900"},room:{padding:12,borderRadius:10,backgroundColor:"#0B1221",gap:6},roomText:{color:"#fff",fontSize:12,fontWeight:"800"},rule:{color:"#E2E8F0",fontSize:13,lineHeight:21,paddingVertical:4}});

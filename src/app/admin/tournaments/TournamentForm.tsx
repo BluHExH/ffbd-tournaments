@@ -164,6 +164,14 @@ export function TournamentForm({
     if (!form.startAt || Number.isNaN(new Date(form.startAt).getTime())) {
       return "Invalid start date/time.";
     }
+    try {
+      for (const [label, value] of [["Penalties", form.penaltiesJson], ["Placement points", form.placementPointsJson], ["Match schedule", form.scheduleJson]] as const) {
+        const parsed = JSON.parse(value || "[]");
+        if (!Array.isArray(parsed)) return label + " must be a JSON array.";
+      }
+    } catch {
+      return "Penalties, placement points and match schedule must contain valid JSON arrays.";
+    }
     if (prizeRows.some(row=>!row.place.trim()||!Number.isInteger(row.amount)||row.amount<0)) return "Every prize position needs a label and a whole non-negative amount.";
     if (prizeRows.reduce((sum,row)=>sum+row.amount,0)!==form.prizePool) return "Prize distribution total must equal the tournament Prize Pool.";
     return null;

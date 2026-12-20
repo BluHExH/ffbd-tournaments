@@ -34,15 +34,7 @@
           "color": "#FF5C00",
           "defaultChannel": "default"
         }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Allow BANGLAR TOURNAMENTS to select a profile photo.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ]
+ 
     ],
     "android": {
       "package": "com.banglartournaments.app",

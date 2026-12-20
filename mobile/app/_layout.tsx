@@ -260,6 +260,9 @@ function AuthGate({ children }: PropsWithChildren) {
         if (!active) return;
         if (error) {
           console.error("[ForceUpdate] Failed to load website_settings:", error.message, error.code);
+          // Do not lock players out during a temporary network/database outage.
+          // The foreground listener and 30-second poll will retry automatically.
+          setForceUpdateChecked(true);
           return;
         }
 
@@ -296,6 +299,7 @@ function AuthGate({ children }: PropsWithChildren) {
         setForceUpdateChecked(true);
       } catch (error) {
         console.error("[ForceUpdate] Unexpected update-check failure:", error);
+        setForceUpdateChecked(true);
       } finally {
         checking = false;
       }

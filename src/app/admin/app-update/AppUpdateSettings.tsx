@@ -35,7 +35,7 @@ export function AppUpdateSettings() {
     return () => { active = false; };
   }, [db]);
   async function save() {
-    if (!/^https:\\/\\//i.test(url.trim())) { setError("Enter a valid HTTPS APK download or GitHub Release URL."); return; }
+    if (!url.trim().toLowerCase().startsWith("https://")) { setError("Enter a valid HTTPS APK download or GitHub Release URL."); return; }
     if (!detectedVersion) { setError("Version could not be detected. Use a GitHub APK Release URL containing android-gradle-apk-N or APK-N.apk."); return; }
     setSaving(true); setError(""); setMessage("");
     const { error: saveError } = await db.from("website_settings").upsert([

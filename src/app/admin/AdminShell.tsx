@@ -21,7 +21,8 @@ import {
   UserX,
   Menu,
   X,
-  ExternalLink,\n  Download,
+  ExternalLink,
+  Download,
 } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { AdminLogoutButton } from "./AdminLogoutButton";
@@ -40,7 +41,8 @@ const managementLinks = [
   { href: "/admin/wallet", label: "Player Wallet", icon: WalletCards },
   { href: "/admin/wallet-control", label: "Wallet Control", icon: Wallet },
   { href: "/admin/matches", label: "Matches & Results", icon: Swords },
-  { href: "/admin/settings", label: "Website Settings", icon: Settings2 },\n  { href: "/admin/app-update", label: "App Update", icon: Download },
+  { href: "/admin/settings", label: "Website Settings", icon: Settings2 },
+  { href: "/admin/app-update", label: "App Update", icon: Download },
   { href: "/admin/homepage-stats", label: "Homepage Stats", icon: Settings2 },
   { href: "/admin/homepage-banners", label: "Homepage Banners", icon: Images },
   { href: "/admin/notifications", label: "Player Notifications", icon: Bell },

@@ -160,8 +160,8 @@ export default function Account(){
      </View>
      <Text style={styles.noticeText}>Do you really want to sign out from your account?</Text>
      <View style={{flexDirection:"row",gap:10}}>
-      <Pressable onPress={()=>setSignOutVisible(false)} style={[styles.noticeClose,{flex:1,backgroundColor:"#263449"}]}><Text style={styles.noticeCloseText}>NO</Text></Pressable>
       <Pressable onPress={()=>{setSignOutVisible(false);void logout()}} style={[styles.noticeClose,{flex:1}]}><Text style={styles.noticeCloseText}>YES, SIGN OUT</Text></Pressable>
+      <Pressable onPress={()=>setSignOutVisible(false)} style={[styles.noticeClose,{flex:1,backgroundColor:"#263449"}]}><Text style={styles.noticeCloseText}>NO</Text></Pressable>
      </View>
     </View>
    </View>

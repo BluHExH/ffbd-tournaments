@@ -34,7 +34,7 @@
           "color": "#FF5C00",
           "defaultChannel": "default"
         }
- 
+      ]
     ],
     "android": {
       "package": "com.banglartournaments.app",

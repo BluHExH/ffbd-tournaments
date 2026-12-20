@@ -6,7 +6,7 @@ import { Download, Loader2, ShieldAlert, XCircle } from "lucide-react";
 
 const KEYS = ["force_update_enabled", "force_update_url", "force_update_version"] as const;
 function detectVersion(url: string) {
-  const match = url.match(/android-gradle-apk-(\\d+)/i) || url.match(/APK-(\\d+)\\.apk/i);
+  const match = url.match(new RegExp("android-gradle-apk-([0-9]+)", "i")) || url.match(new RegExp("APK-([0-9]+).apk", "i"));
   return match ? "1.0." + Number(match[1]) : "";
 }
 export function AppUpdateSettings() {

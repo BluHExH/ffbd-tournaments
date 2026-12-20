@@ -54,8 +54,8 @@ export function PrivatePlayerContactClient() {
   }, [rows, search]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#FF7130]/20 bg-[#121C2E]">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.08] p-5">
+    <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#121C2E] shadow-[0_12px_36px_rgba(0,0,0,0.16)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] bg-white/[0.015] p-5 sm:p-6">
         <div>
           <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF7130]">Restricted access</p>
           <h2 className="font-heading text-xl font-bold text-white">Private Player Contact</h2>
@@ -65,8 +65,8 @@ export function PrivatePlayerContactClient() {
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Refresh
         </button>
       </div>
-      <div className="p-4 sm:p-5">
-        <div className="relative mb-4">
+      <div className="space-y-4 p-4 sm:p-6">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30"/>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search Player ID, username, phone, email or Free Fire UID" className="h-11 w-full rounded-xl border border-white/10 bg-[#0B1221] pl-10 pr-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#FF7130]"/>
         </div>

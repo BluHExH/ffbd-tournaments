@@ -294,11 +294,38 @@ jobs:
           # Inject Maven mirrors before settings.gradle resolves settings plugins.
           # This avoids Maven Central HTTP 429 responses during plugin classpath resolution.
           cat > ../ci-maven-mirrors.init.gradle <<'GRADLE'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def centralMirrors = [
+              "https://maven-central-eu.storage-download.googleapis.com/maven2/",
+              "https://maven-central.storage-download.googleapis.com/maven2/",
+              "https://maven.aliyun.com/repository/central/"
+          ]
+
+          // Rewrite Maven Central repositories before Gradle resolves plugin and project
+          // classpaths. Merely appending mirrors is insufficient: HTTP 429 responses
+          // from Maven Central can stop resolution before Gradle tries later repos.
           gradle.beforeSettings { settings ->
-              settings.pluginManagement.repositories {
-                  maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }
-                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-                  maven { url = uri("https://maven.aliyun.com/repository/central") }
+              settings.pluginManagement.repositories.whenObjectAdded { repo ->
+                  if (repo instanceof MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org/maven2")) {
+                      repo.setUrl(centralMirrors[0])
+                  }
+              }
+              settings.pluginManagement.repositories.maven {
+                  url = uri(centralMirrors[0])
+              }
+          }
+
+          gradle.beforeProject { project ->
+              project.repositories.whenObjectAdded { repo ->
+                  if (repo instanceof MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org/maven2")) {
+                      repo.setUrl(centralMirrors[0])
+                  }
+              }
+              project.repositories.maven {
+                  url = uri(centralMirrors[0])
               }
           }
           GRADLE

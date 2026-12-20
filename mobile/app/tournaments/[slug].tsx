@@ -128,7 +128,7 @@ const openRegistration=useCallback(async()=>{if(!supabase||!tour)return;const {d
       .select("*")
       .eq("id",tour.id)
       .maybeSingle(),
-    supabase.rpc("get_public_tournament_roster",{p_tournament_id:tour.id})
+    supabase.rpc("get_public_tournament_roster_v2",{p_tournament_id:tour.id})
   ]);
 
   if(latestTourResult.error||!latestTourResult.data||latestRosterResult.error){

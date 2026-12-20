@@ -221,6 +221,34 @@ function isRecoveryUrl(url: string | null | undefined): boolean {
 function AuthGate({ children }: PropsWithChildren) {
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   const [isBanned, setIsBanned] = useState(false);
+  const [forceUpdate, setForceUpdate] = useState<{ url: string; version: string } | null>(null);
+  useEffect(() => {
+    const db = supabase;
+    if (!db || Platform.OS !== "android") return;
+    let active = true;
+    const compareVersions = (current: string, required: string) => {
+      const a = current.split(".").map(Number), b = required.split(".").map(Number);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const left = a[i] ?? 0, right = b[i] ?? 0;
+        if (left !== right) return left < right;
+      }
+      return false;
+    };
+    const check = async () => {
+      const { data, error } = await db.from("website_settings").select("key,value").in("key", ["force_update_enabled", "force_update_url", "force_update_version"]);
+      if (!active || error) return;
+      const values = Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
+      const currentVersion = Constants.expoConfig?.version ?? "1.0.0";
+      const requiredVersion = String(values.force_update_version ?? "");
+      const downloadUrl = String(values.force_update_url ?? "");
+      if (String(values.force_update_enabled ?? "false") === "true" && requiredVersion && downloadUrl && compareVersions(currentVersion, requiredVersion)) setForceUpdate({ url: downloadUrl, version: requiredVersion });
+      else setForceUpdate(null);
+    };
+    void check();
+    const subscription = AppState.addEventListener("change", (state) => { if (state === "active") void check(); });
+    return () => { active = false; subscription.remove(); };
+  }, []);
+
   const router = useRouter();
   const segments = useSegments();
 
@@ -357,7 +385,18 @@ function AuthGate({ children }: PropsWithChildren) {
     void routeUser();
   }, [hasSession, isBanned, segments, router]);
 
-  if (hasSession === null) return <StartupScreen />;
+
+  if (forceUpdate) {
+    return <View style={styles.updateGate}>
+      <View style={styles.updateIcon}><Text style={styles.updateIconText}>↑</Text></View>
+      <Text style={styles.updateTitle}>UPDATE REQUIRED</Text>
+      <Text style={styles.updateSubtitle}>A new version of BANGLAR TOURNAMENTS is available.</Text>
+      <View style={styles.updateCard}><Text style={styles.updateCardTitle}>Please update to continue</Text><Text style={styles.updateCardBody}>Your current app version is no longer supported. Install version {forceUpdate.version} to continue using tournaments, wallet and other features.</Text></View>
+      <Pressable style={styles.updateButton} onPress={() => { void Linking.openURL(forceUpdate.url).catch(() => {}); }}><Text style={styles.updateButtonText}>UPDATE NOW</Text></Pressable>
+      <Text style={styles.updateFooter}>You must install the latest version to continue.</Text>
+    </View>;
+  }
+\n  if (hasSession === null) return <StartupScreen />;
 
   const first = segments[0] as string | undefined;
   const recoveryRoute = first === "reset-password";
@@ -403,6 +442,17 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  updateGate: { flex: 1, backgroundColor: "#07110B", alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
+  updateIcon: { width: 76, height: 76, borderRadius: 24, backgroundColor: "rgba(255,92,0,.14)", borderWidth: 1, borderColor: "rgba(255,113,48,.35)", alignItems: "center", justifyContent: "center", marginBottom: 24 },
+  updateIconText: { color: theme.accent, fontSize: 44, fontWeight: "900", lineHeight: 50 },
+  updateTitle: { color: "#FFFFFF", fontSize: 22, fontWeight: "900", letterSpacing: 1.5, textAlign: "center" },
+  updateSubtitle: { color: "rgba(255,255,255,.62)", fontSize: 13, textAlign: "center", marginTop: 10, lineHeight: 20 },
+  updateCard: { width: "100%", marginTop: 28, padding: 18, borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,113,48,.25)", backgroundColor: "#121C2E" },
+  updateCardTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  updateCardBody: { color: "rgba(255,255,255,.62)", fontSize: 12, lineHeight: 19, marginTop: 8 },
+  updateButton: { width: "100%", height: 52, borderRadius: 14, backgroundColor: "#FF5C00", alignItems: "center", justifyContent: "center", marginTop: 22 },
+  updateButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900", letterSpacing: 1 },
+  updateFooter: { color: "rgba(255,255,255,.35)", fontSize: 10, marginTop: 16, textAlign: "center" },
   startup: {
     flex: 1,
     backgroundColor: "#07110B",

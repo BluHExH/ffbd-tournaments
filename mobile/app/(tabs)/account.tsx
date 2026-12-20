@@ -29,6 +29,7 @@ export default function Account(){
  const [noticeTitle,setNoticeTitle]=useState("WELCOME TO BANGLAR TOURNAMENTS");
  const [noticeBody,setNoticeBody]=useState(DEFAULT_HOME_NOTICE);
  const [noticeVisible,setNoticeVisible]=useState(false);
+ const [signOutVisible,setSignOutVisible]=useState(false);
 
 
  const load=useCallback(async()=>{
@@ -113,7 +114,7 @@ export default function Account(){
     <Muted>Mobile Supabase setup is required before account features can be used.</Muted>
    :email?
     <View style={styles.accountActions}>
-     <Button onPress={logout}>{t("profile.signOut")}</Button>
+     <Button onPress={()=>setSignOutVisible(true)}>{t("profile.signOut")}</Button>
     </View>
    :
     <View style={styles.accountActions}>
@@ -145,6 +146,23 @@ export default function Account(){
      </View>
      <ScrollView style={{flexGrow:0}} showsVerticalScrollIndicator>{noticeBody.split(/\r?\n/).map((line,index)=>line.trim()?<View key={index} style={styles.noticeLine}><Text style={{color:theme.accent,fontSize:12,fontWeight:"900",marginTop:2}}>▲</Text><Text style={styles.noticeText}>{line.trim()}</Text></View>:null)}</ScrollView>
      <Pressable onPress={()=>setNoticeVisible(false)} style={styles.noticeClose}><Text style={styles.noticeCloseText}>ঠিক আছে</Text></Pressable>
+    </View>
+   </View>
+  </Modal>
+
+
+  <Modal visible={signOutVisible} transparent animationType="fade" onRequestClose={()=>setSignOutVisible(false)}>
+   <View style={styles.noticeBackdrop}>
+    <View style={styles.noticeModal}>
+     <View style={styles.noticeHeader}>
+      <View style={styles.noticeIcon}><Ionicons name="log-out-outline" size={23} color={theme.accent}/></View>
+      <View style={{flex:1}}><Text style={styles.noticeEyebrow}>CONFIRM SIGN OUT</Text><Text style={styles.noticeTitle}>Are you sure?</Text></View>
+     </View>
+     <Text style={styles.noticeText}>Do you really want to sign out from your account?</Text>
+     <View style={{flexDirection:"row",gap:10}}>
+      <Pressable onPress={()=>setSignOutVisible(false)} style={[styles.noticeClose,{flex:1,backgroundColor:"#263449"}]}><Text style={styles.noticeCloseText}>NO</Text></Pressable>
+      <Pressable onPress={()=>{setSignOutVisible(false);void logout()}} style={[styles.noticeClose,{flex:1}]}><Text style={styles.noticeCloseText}>YES, SIGN OUT</Text></Pressable>
+     </View>
     </View>
    </View>
   </Modal>

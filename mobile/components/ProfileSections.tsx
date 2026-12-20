@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import {router} from "expo-router";
-import {ActivityIndicator,Alert,Image,Linking,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
+import {ActivityIndicator,Alert,Image,Linking,Modal,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Card,Heading,Muted,Subheading,Button,CopyButton} from "@/components/UI";
@@ -201,12 +201,29 @@ function WalletMethodPicker({value,onChange}:{value:WalletMethod;onChange:(value
 }
 const walletStatusLabel=(status:string)=>status==="approved"||status==="confirmed"||status==="completed"?"CONFIRMED":status==="rejected"||status==="failed"||status==="cancelled"?"REJECTED":"PENDING";
 
+function WalletSuccessModal({visible,title,message,onClose}:{visible:boolean;title:string;message:string;onClose:()=>void}){
+ return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+  <View style={s.successBackdrop}>
+   <View style={s.successModal}>
+    <View style={s.successHeader}>
+     <View style={s.successIcon}><Ionicons name="checkmark-circle" size={25} color="#22C55E"/></View>
+     <View style={{flex:1}}><Text style={s.successEyebrow}>TRANSACTION SUCCESSFUL</Text><Text style={s.successTitle}>{title}</Text></View>
+     <Pressable onPress={onClose} accessibilityLabel="Close success notice"><Ionicons name="close-circle" size={24} color="#94A3B8"/></Pressable>
+    </View>
+    <Text style={s.successMessage}>{message}</Text>
+    <Pressable onPress={onClose} style={s.successButton}><Text style={s.successButtonText}>ঠিক আছে</Text></Pressable>
+   </View>
+  </View>
+ </Modal>;
+}
+
+
 export function AddMoneySection(){
  const {language}=useLanguage();
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [amount,setAmount]=useState(""),[sender,setSender]=useState(""),[reference,setReference]=useState("");
  const [method,setMethod]=useState<WalletMethod>("bKash"),[accounts,setAccounts]=useState<Record<WalletMethod,string>>({bKash:"",Nagad:"",Rocket:""});
- const [requests,setRequests]=useState<WalletRequestRow[]>([]);
+ const [requests,setRequests]=useState<WalletRequestRow[]>([]),[successPopup,setSuccessPopup]=useState<{title:string;message:string}|null>(null);
  const money=(p:number)=>"৳"+(Number(p||0)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
@@ -237,7 +254,7 @@ export function AddMoneySection(){
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"wallet_deposit_requests",filter:"user_id=eq."+userId},payload=>{
      const next=payload.new as WalletRequestRow;
      if(next.status==="approved"){
-      Alert.alert(language==="bn"?"টাকা যোগ সফল হয়েছে":"Add Money Successful",language==="bn"?"আপনার ওয়ালেটে টাকা যোগ করা হয়েছে।":"Your wallet has been credited successfully.");
+      setSuccessPopup({title:language==="bn"?"টাকা যোগ সফল হয়েছে":"Add Money Successful",message:language==="bn"?"আপনার ওয়ালেটে টাকা যোগ করা হয়েছে।":"Your wallet has been credited successfully."});
       void load();
      }else if(next.status==="rejected"){
       Alert.alert(language==="bn"?"Add Money অনুরোধ বাতিল":"Add Money Request Rejected",language==="bn"?"আপনার অনুরোধটি অনুমোদিত হয়নি।":"Your Add Money request was not approved.");
@@ -278,7 +295,7 @@ export function AddMoneySection(){
 export function WithdrawSection(){
  const {language}=useLanguage();
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const [available,setAvailable]=useState(0),[amount,setAmount]=useState(""),[recipient,setRecipient]=useState(""),[method,setMethod]=useState<WalletMethod>("bKash"),[requests,setRequests]=useState<WalletRequestRow[]>([]);
+ const [available,setAvailable]=useState(0),[amount,setAmount]=useState(""),[recipient,setRecipient]=useState(""),[method,setMethod]=useState<WalletMethod>("bKash"),[requests,setRequests]=useState<WalletRequestRow[]>([]),[successPopup,setSuccessPopup]=useState<{title:string;message:string}|null>(null);
  const money=(p:number)=>"৳"+(Number(p||0)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError("App connection is not configured.");return}
@@ -306,7 +323,7 @@ export function WithdrawSection(){
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"wallet_withdrawal_requests",filter:"user_id=eq."+userId},payload=>{
      const next=payload.new as WalletRequestRow;
      if(next.status==="approved"){
-      Alert.alert(language==="bn"?"Withdraw সফল হয়েছে":"Withdrawal Successful",language==="bn"?"আপনার Withdraw অনুরোধ অনুমোদিত হয়েছে।":"Your withdrawal request has been approved.");
+      setSuccessPopup({title:language==="bn"?"Withdraw সফল হয়েছে":"Withdrawal Successful",message:language==="bn"?"আপনার Withdraw অনুরোধ অনুমোদিত হয়েছে।":"Your withdrawal request has been approved."});
       void load();
      }else if(next.status==="rejected"){
       Alert.alert(language==="bn"?"Withdraw অনুরোধ বাতিল":"Withdrawal Request Rejected",language==="bn"?"আপনার Withdraw অনুরোধটি অনুমোদিত হয়নি।":"Your withdrawal request was not approved.");
@@ -418,4 +435,4 @@ export function NotificationsSection(){
  return <Screen onRefresh={load}><Muted>PLAYER UPDATES</Muted><Heading>Notifications</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=><Pressable key={row.id} onPress={()=>!row.read_at&&void markRead(row.id)}><Card><View style={s.between}><Subheading>{row.title}</Subheading><Text style={[s.status,{color:row.read_at?theme.muted:theme.accent}]}>{row.read_at?"READ":"NEW"}</Text></View><Muted>{row.body}</Muted><Muted>{date(row.created_at)}</Muted></Card></Pressable>):<Card><Muted>You are all caught up. No notifications yet.</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
 }
 
-const s=StyleSheet.create({leaderRow:{flexDirection:"row",alignItems:"center",gap:12},leaderAvatar:{width:48,height:48,borderRadius:24,backgroundColor:theme.backgroundAlt},leaderAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:"rgba(255,92,0,.15)",alignItems:"center",justifyContent:"center"},leaderInitial:{color:theme.accent,fontSize:20,fontWeight:"900"},leaderCopy:{flex:1,gap:5},input:{minHeight:46,borderWidth:1,borderColor:theme.border,borderRadius:11,paddingHorizontal:13,color:"#fff",backgroundColor:"#0B1221"},error:{color:"#FCA5A5",fontSize:13},success:{color:"#86EFAC",fontSize:13},between:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},status:{fontSize:10,fontWeight:"900"},historyRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,paddingVertical:11,borderBottomWidth:1,borderBottomColor:theme.border},historyCopy:{flex:1,gap:4},historyTitle:{color:"#fff",fontSize:12,fontWeight:"800"},date:{color:theme.muted,fontSize:10},prize:{color:theme.gold,fontSize:14,fontWeight:"900"},room:{padding:12,borderRadius:10,backgroundColor:"#0B1221",gap:6},roomText:{color:"#fff",fontSize:12,fontWeight:"800"},rule:{color:"#E2E8F0",fontSize:13,lineHeight:21,paddingVertical:4}});
+const s=StyleSheet.create({successBackdrop:{flex:1,backgroundColor:"rgba(0,0,0,.82)",justifyContent:"center",padding:20},successModal:{backgroundColor:"#101B2D",borderRadius:20,borderWidth:1,borderColor:"rgba(255,255,255,.14)",padding:18,gap:16},successHeader:{flexDirection:"row",alignItems:"center",gap:11},successIcon:{width:44,height:44,borderRadius:14,backgroundColor:"rgba(34,197,94,.13)",alignItems:"center",justifyContent:"center"},successEyebrow:{color:"#22C55E",fontSize:9,fontWeight:"900",letterSpacing:1.5},successTitle:{color:"#fff",fontSize:17,fontWeight:"900",marginTop:3},successMessage:{color:"#E5EAF2",fontSize:13,lineHeight:21},successButton:{minHeight:46,borderRadius:12,backgroundColor:theme.accent,alignItems:"center",justifyContent:"center"},successButtonText:{color:"#fff",fontSize:13,fontWeight:"900"},leaderRow:{flexDirection:"row",alignItems:"center",gap:12},leaderAvatar:{width:48,height:48,borderRadius:24,backgroundColor:theme.backgroundAlt},leaderAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:"rgba(255,92,0,.15)",alignItems:"center",justifyContent:"center"},leaderInitial:{color:theme.accent,fontSize:20,fontWeight:"900"},leaderCopy:{flex:1,gap:5},input:{minHeight:46,borderWidth:1,borderColor:theme.border,borderRadius:11,paddingHorizontal:13,color:"#fff",backgroundColor:"#0B1221"},error:{color:"#FCA5A5",fontSize:13},success:{color:"#86EFAC",fontSize:13},between:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},status:{fontSize:10,fontWeight:"900"},historyRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,paddingVertical:11,borderBottomWidth:1,borderBottomColor:theme.border},historyCopy:{flex:1,gap:4},historyTitle:{color:"#fff",fontSize:12,fontWeight:"800"},date:{color:theme.muted,fontSize:10},prize:{color:theme.gold,fontSize:14,fontWeight:"900"},room:{padding:12,borderRadius:10,backgroundColor:"#0B1221",gap:6},roomText:{color:"#fff",fontSize:12,fontWeight:"800"},rule:{color:"#E2E8F0",fontSize:13,lineHeight:21,paddingVertical:4}});

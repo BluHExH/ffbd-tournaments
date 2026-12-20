@@ -45,7 +45,7 @@ function MatchCard({t,language,isJoined}:{t:Row;language:string;isJoined:boolean
   setModalLoading(false);
  };
  const [remaining,setRemaining]=useState(()=>Math.max(0,new Date(t.start_at).getTime()-Date.now()));
- useEffect(()=>{const tick=()=>setRemaining(Math.max(0,new Date(t.start_at).getTime()-Date.now()));tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer)},[t.start_at]);
+ useEffect(()=>{const tick=()=>setRemaining(Math.max(0,new Date(t.start_at).getTime()-Date.now()));tick();const timer=setInterval(tick,10000);return()=>clearInterval(timer)},[t.start_at]);
  const seconds=Math.floor(remaining/1000),days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
  const pad=(v:number)=>String(v).padStart(2,"0");
  const countdown=remaining<=0?"Starting / Started":days>0?String(days)+"d "+pad(hours)+":"+pad(minutes)+":"+pad(secs):pad(hours)+":"+pad(minutes)+":"+pad(secs);

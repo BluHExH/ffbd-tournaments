@@ -19,13 +19,13 @@ export default async function AdminTournamentsPage() {
   const rows = tournaments ?? [];
   const { data: activeParticipants } = await supabase
     .from("tournament_participants")
-    .select("tournament_id")
+    .select("tournament_id,team_size")
     .in("status", ["registered", "confirmed"]);
   const activePlayerCounts = new Map<string, number>();
   for (const participant of activeParticipants ?? []) {
     activePlayerCounts.set(
       participant.tournament_id,
-      (activePlayerCounts.get(participant.tournament_id) ?? 0) + 1
+      (activePlayerCounts.get(participant.tournament_id) ?? 0) + (Number(participant.team_size) || 1)
     );
   }
   const liveCount = rows.filter((item) => item.status === "live").length;

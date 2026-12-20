@@ -200,6 +200,8 @@ export function TournamentForm({
       return "Penalties, placement points and match schedule must contain valid JSON arrays.";
     }
     if (prizeRows.some(row=>!row.place.trim()||!Number.isInteger(row.amount)||row.amount<0)) return "Every prize position needs a label and a whole non-negative amount.";
+    if (penaltyRows.some(row=>(!row.offense.en.trim()&&!row.offense.bn.trim())||(!row.action.en.trim()&&!row.action.bn.trim()))) return "Every penalty needs a violation and a penalty description in English or Bangla.";
+    if (placementRows.some(row=>!Number.isInteger(row.place)||row.place<1||!Number.isInteger(row.points)||row.points<0)) return "Placement positions must be positive whole numbers and points must be non-negative whole numbers.";
     if (prizeRows.reduce((sum,row)=>sum+row.amount,0)!==form.prizePool) return "Prize distribution total must equal the tournament Prize Pool.";
     return null;
   }

@@ -237,7 +237,7 @@ function AuthGate({ children }: PropsWithChildren) {
     let checking = false;
     const compareVersions = (current: string, required: string) => {
       const parse = (version: string) => version.trim().replace(/^v/i, "").split(".").map((part) => {
-        if (!/^\\d+$/.test(part)) return NaN;
+        if (!/^\d+$/.test(part)) return NaN;
         return Number(part);
       });
       const a = parse(current), b = parse(required);
@@ -285,14 +285,14 @@ function AuthGate({ children }: PropsWithChildren) {
           isOlder,
         });
 
-        if (enabled && isOlder === true && /^https:\\/\\//i.test(downloadUrl)) {
+        if (enabled && isOlder === true && /^https:\/\//i.test(downloadUrl)) {
           setForceUpdate({ url: downloadUrl, version: requiredVersion });
         } else {
           setForceUpdate(null);
           if (enabled && isOlder === null) {
             console.error("[ForceUpdate] Invalid or unavailable app version; refusing to silently compare versions.");
           }
-          if (enabled && isOlder === true && !/^https:\\/\\//i.test(downloadUrl)) {
+          if (enabled && isOlder === true && !/^https:\/\//i.test(downloadUrl)) {
             console.error("[ForceUpdate] Required update URL is missing or is not HTTPS.");
           }
         }

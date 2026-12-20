@@ -12,7 +12,7 @@ ALTER TABLE public.tournament_participants
 -- Six-argument overload keeps the existing registration RPCs compatible.
 -- The original wallet/slot transaction runs first; the teammate update is in
 -- the same SQL transaction and therefore rolls back together on any failure.
-CREATE OR REPLACE FUNCTION public.register_for_tournament(
+CREATE OR REPLACE FUNCTION public.register_for_tournament_with_teammates(
   p_tournament_id uuid,
   p_display_name text,
   p_team_name text,
@@ -44,7 +44,7 @@ BEGIN
     RAISE EXCEPTION 'Every team member must have a valid player name';
   END IF;
 
-  v_participant_id := public.register_for_tournament(
+  v_participant_id := public.register_for_tournament_with_teammates(
     p_tournament_id,
     p_display_name,
     p_team_name,
@@ -65,8 +65,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.register_for_tournament(uuid,text,text,text,integer,text[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.register_for_tournament(uuid,text,text,text,integer,text[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.register_for_tournament_with_teammates(uuid,text,text,text,integer,text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.register_for_tournament_with_teammates(uuid,text,text,text,integer,text[]) TO authenticated;
 
 -- Extend the public roster response without exposing private contact details.
 DROP FUNCTION IF EXISTS public.get_public_tournament_roster_v2(uuid);

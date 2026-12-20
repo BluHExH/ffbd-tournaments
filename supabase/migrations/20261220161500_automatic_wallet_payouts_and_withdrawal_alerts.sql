@@ -44,19 +44,35 @@ stable
 security definer
 set search_path = ''
 as $function$
-  select
-    w.id::text,
-    coalesce(nullif(trim(p.username), ''), 'Player')::text,
-    null::text,
-    (w.amount_paisa::numeric / 100),
-    'Wallet Withdrawal'::text,
-    coalesce(w.reviewed_at, w.created_at),
-    w.payment_method::text
-  from public.wallet_withdrawal_requests as w
-  left join public.player_profiles as p on p.user_id = w.user_id
-  where w.status = 'approved'
-    and w.reviewed_at is not null
-  order by w.reviewed_at desc, w.created_at desc
+  select payouts.id, payouts.name, payouts.team, payouts.amount,
+         payouts.tournament, payouts.date, payouts.method
+  from (
+    select
+      'manual:' || hp.id::text as id,
+      hp.name::text as name,
+      hp.team::text as team,
+      hp.amount::numeric as amount,
+      hp.tournament::text as tournament,
+      hp.date::timestamptz as date,
+      hp.method::text as method
+    from public.homepage_payouts as hp
+
+    union all
+
+    select
+      'withdrawal:' || w.id::text,
+      coalesce(nullif(trim(p.username), ''), 'Player')::text,
+      null::text,
+      (w.amount_paisa::numeric / 100),
+      'Wallet Withdrawal'::text,
+      coalesce(w.reviewed_at, w.created_at),
+      w.payment_method::text
+    from public.wallet_withdrawal_requests as w
+    left join public.player_profiles as p on p.user_id = w.user_id
+    where w.status = 'approved'
+      and w.reviewed_at is not null
+  ) as payouts
+  order by payouts.date desc
   limit 12;
 $function$;
 

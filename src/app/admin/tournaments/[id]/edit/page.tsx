@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { TournamentForm } from "../../TournamentForm";
 import {
   mapRowToTournament,
@@ -47,7 +47,7 @@ export default async function EditTournamentPage({
   );
   const { data: tournamentContent, error: contentError } = await supabase
     .from("tournament_content")
-    .select("prizes,rules_bn")
+    .select("*")
     .eq("tournament_id", id)
     .maybeSingle();
   if (contentError) throw new Error(contentError.message);
@@ -70,7 +70,6 @@ export default async function EditTournamentPage({
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-        <div className="mb-5"><Link href={`/admin/tournaments/${id}/content`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#FF5C00]/25 bg-[#FF5C00]/10 px-4 text-sm font-semibold text-[#FF9A66] hover:bg-[#FF5C00]/15"><FileText className="h-4 w-4"/> Edit Rules, Players Display, Schedule & Prizes</Link></div>
         <TournamentForm
           mode="edit"
           initial={{
@@ -98,6 +97,14 @@ export default async function EditTournamentPage({
             isHidden: Boolean(row.is_hidden),
             prizes: Array.isArray(tournamentContent?.prizes) ? tournamentContent.prizes as {place:string;amount:number}[] : [{place:"1st Place",amount:0}],
             rulesBn: Array.isArray(tournamentContent?.rules_bn) ? (tournamentContent.rules_bn as string[]).join("\n") : "",
+            rulesEn: Array.isArray(tournamentContent?.rules) ? (tournamentContent.rules as string[]).join("\n") : "",
+            bannedItems: Array.isArray(tournamentContent?.banned_items) ? (tournamentContent.banned_items as string[]).join("\n") : "",
+            bannedItemsBn: Array.isArray(tournamentContent?.banned_items_bn) ? (tournamentContent.banned_items_bn as string[]).join("\n") : "",
+            penaltiesJson: JSON.stringify(tournamentContent?.penalties ?? [], null, 2),
+            placementPointsJson: JSON.stringify(tournamentContent?.placement_points ?? [], null, 2),
+            scheduleJson: JSON.stringify(tournamentContent?.schedule ?? [], null, 2),
+            organizerNote: String(tournamentContent?.organizer_note ?? ""),
+            organizerNoteBn: String(tournamentContent?.organizer_note_bn ?? ""),
           }}
         />
       </main>

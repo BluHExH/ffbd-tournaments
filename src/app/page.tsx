@@ -37,13 +37,13 @@ export default function HomePage() {
       supabase.from("tournaments").select("*").eq("is_hidden", false).is("deleted_at", null).order("start_at", { ascending: true }),
       supabase.from("homepage_stats").select("*").eq("key", "main").maybeSingle(),
       supabase.from("homepage_teams").select("*").order("rank", { ascending: true }),
-      supabase.from("homepage_payouts").select("*").order("date", { ascending: false }),
-    ]).then(([tournamentResult, statsResult, teamsResult, payoutsResult]) => {
+      supabase.rpc("get_recent_payouts"),
+    ]).then(async ([tournamentResult, statsResult, teamsResult, payoutsResult]) => {
       if (!active) return;
       setTournaments((tournamentResult.data ?? []).map((row) => mapRowToTournament(row as TournamentRow)));
       if (!statsResult.error && statsResult.data) setHomepageStats(statsResult.data as HomepageStats);
       if (!teamsResult.error) setTeams((teamsResult.data ?? []) as Team[]);
-      if (!payoutsResult.error) setWinners((payoutsResult.data ?? []) as HomepagePayout[]);
+      if (!payoutsResult.error) setWinners((payoutsResult.data ?? []) as HomepagePayout[]); else { const legacyPayouts = await supabase.from("homepage_payouts").select("*").order("date", { ascending: false }); if (!legacyPayouts.error) setWinners((legacyPayouts.data ?? []) as HomepagePayout[]); }
       if (tournamentResult.error) console.error("Homepage tournaments load failed:", tournamentResult.error.message);
       if (statsResult.error) console.error("Homepage stats load failed:", statsResult.error.message);
       if (teamsResult.error) console.error("Homepage teams load failed:", teamsResult.error.message);
@@ -189,7 +189,7 @@ export default function HomePage() {
         {/* Payouts */}
         <section id="winners" className="section-light py-16 md:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <SectionHeading title={lang === "bn" ? "সাম্প্রতিক বিজয়ীরা" : "Recent Winners"} />
+            <SectionHeading title={lang === "bn" ? "সাম্প্রতিক পেমেন্ট" : "Recent Payouts"} />
             <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
               {winners.map((w) => (
                 <div key={w.id} className="card-light shrink-0 min-w-[240px] p-4 flex items-center gap-3 hover:shadow-md transition-shadow">
@@ -199,7 +199,7 @@ export default function HomePage() {
                   <div className="min-w-0">
                     <div className="font-semibold text-[#0F172A] text-sm truncate">{w.name}</div>
                     <div className="text-xs text-slate-500 truncate">{w.tournament}</div>
-                    <div className="text-[10px] text-slate-400 truncate">{w.team || new Date(w.date).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" })}</div>
+                    <div className="text-[10px] text-slate-400 truncate">{w.team || "Withdrawal payout"("en-GB", { timeZone: "Asia/Dhaka" })}</div>
                   </div>
                   <div className="ml-auto text-right shrink-0">
                     <div className="font-bold text-emerald-600 text-sm">{formatBDT(w.amount)}</div>

@@ -14,6 +14,8 @@ type Registration = {
   id: string;
   tournament_id: string;
   user_id: string | null;
+  app_user_id: number | null;
+  team_size: number;
   display_name: string;
   team_name: string | null;
   game_uid: string | null;
@@ -67,7 +69,7 @@ export function RegistrationAdminClient({
 
     let query = db
       .from("tournament_participants")
-      .select("id,tournament_id,user_id,display_name,team_name,game_uid,teammate_names,slot_number,status,created_at,tournaments(title,uid)")
+      .select("id,tournament_id,user_id,display_name,team_name,game_uid,teammate_names,team_size,slot_number,status,created_at,tournaments(title,uid)")
       .order("created_at", { ascending: false })
       .limit(300);
 
@@ -80,7 +82,30 @@ export function RegistrationAdminClient({
     if (loadError) {
       setError(loadError.message);
     } else {
-      setRows((data ?? []) as unknown as Registration[]);
+      const registrations = (data ?? []) as unknown as Registration[];
+      const userIds = [...new Set(registrations.map((row) => row.user_id).filter((id): id is string => Boolean(id)))];
+      let publicIdByUserId = new Map<string, number>();
+
+      if (userIds.length > 0) {
+        const { data: profiles, error: profilesError } = await db
+          .from("player_profiles")
+          .select("user_id,public_player_id")
+          .in("user_id", userIds);
+
+        if (profilesError) {
+          setError(`Unable to load 8-digit App User IDs: ${profilesError.message}`);
+        } else {
+          publicIdByUserId = new Map(
+            (profiles ?? []).map((profile) => [profile.user_id, Number(profile.public_player_id)])
+          );
+        }
+      }
+
+      setRows(registrations.map((row) => ({
+        ...row,
+        app_user_id: row.user_id ? publicIdByUserId.get(row.user_id) ?? null : null,
+        team_size: Number(row.team_size) || 1,
+      })));
     }
 
     setLoading(false);
@@ -446,7 +471,7 @@ export function RegistrationAdminClient({
                   <th className="px-4 py-3">App User ID</th>
                   <th className="px-4 py-3">Tournament</th>
                   <th className="px-4 py-3">Team / UID</th>
-                  <th className="px-4 py-3">Slot</th>
+                  <th className="px-4 py-3">Slots Used</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -469,7 +494,7 @@ export function RegistrationAdminClient({
                         </p>
                       </td>
                       <td className="max-w-[220px] px-4 py-3">
-                        {row.user_id ? <p title={row.user_id} className="break-all font-mono text-[10px] leading-5 text-sky-300">{row.user_id}</p> : <span className="text-xs text-white/30">Admin-created</span>}
+                        {row.app_user_id ? <p className="font-mono text-sm font-semibold tracking-wider text-sky-300">{String(row.app_user_id).padStart(8, "0")}</p> : <span className="text-xs text-white/30">{row.user_id ? "ID unavailable" : "Admin-created"}</span>}
                       </td>
                       <td className="px-4 py-3">
                         <p className="text-white/75">{row.tournaments?.title ?? "Unknown tournament"}</p>
@@ -479,7 +504,7 @@ export function RegistrationAdminClient({
                         <p>{row.team_name || "—"}</p>
                         <p className="mt-1 text-xs text-white/35">{row.game_uid || "UID not set"}</p>
                       </td>
-                      <td className="px-4 py-3 text-white/70">{row.slot_number ?? "—"}</td>
+                      <td className="px-4 py-3 text-white/70">{row.team_size} {row.team_size === 1 ? "player" : "players"}</td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${
                           row.status === "confirmed"

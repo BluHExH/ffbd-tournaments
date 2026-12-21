@@ -17,17 +17,6 @@ export default async function AdminTournamentsPage() {
     .order("start_at", { ascending: true });
 
   const rows = tournaments ?? [];
-  const { data: activeParticipants } = await supabase
-    .from("tournament_participants")
-    .select("tournament_id,team_size")
-    .in("status", ["registered", "confirmed"]);
-  const activePlayerCounts = new Map<string, number>();
-  for (const participant of activeParticipants ?? []) {
-    activePlayerCounts.set(
-      participant.tournament_id,
-      (activePlayerCounts.get(participant.tournament_id) ?? 0) + (Number(participant.team_size) || 1)
-    );
-  }
   const liveCount = rows.filter((item) => item.status === "live").length;
   const upcomingCount = rows.filter((item) => item.status === "upcoming").length;
 
@@ -96,12 +85,12 @@ export default async function AdminTournamentsPage() {
                   <div className="md:col-span-1"><span className="font-mono text-[11px] text-white/35">{item.uid}</span></div>
                   <div className="min-w-0 md:col-span-2">
                     <p className="truncate text-sm font-semibold text-white/85">{item.title}</p>
-                    <p className="mt-1 text-[10px] text-white/30 md:hidden">{String(item.category || "br_match").replaceAll("_", " ").toUpperCase()} · {item.mode} · {formatBDT(item.prize_pool)}</p>
+                    <p className="mt-1 text-[10px] text-white/30 md:hidden">{String(item.category || "br_match").replaceAll("_", " ").toUpperCase()} · {item.mode} · {formatBDT(item.prize_pool)} · {Number(item.slots_filled) || 0}/{item.slots} slots</p>
                   </div>
                   <div className="hidden text-xs text-white/45 md:col-span-2 md:block">{String(item.category || "br_match").replaceAll("_", " ").toUpperCase()} · {item.mode}</div>
                   <div className="md:col-span-1"><StatusBadge status={item.status} /></div>
                   <div className="hidden text-xs font-semibold text-white/65 md:col-span-1 md:block">{formatBDT(item.prize_pool)}</div>
-                  <div className="hidden text-xs text-white/45 md:col-span-1 md:block">{activePlayerCounts.get(item.id) ?? 0}/{item.slots}</div>
+                  <div className="hidden text-xs text-white/45 md:col-span-1 md:block">{Number(item.slots_filled) || 0}/{item.slots}</div>
                   <div className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 md:col-span-4 md:justify-end">
                     <Link href={`/admin/tournaments/${item.id}/edit`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] px-2.5 text-[11px] font-semibold text-white/60 transition hover:border-[#FF5C00]/30 hover:bg-[#FF5C00]/[0.06] hover:text-white">
                       <Pencil className="h-3.5 w-3.5" /> Edit <ArrowUpRight className="h-3 w-3 opacity-40" />

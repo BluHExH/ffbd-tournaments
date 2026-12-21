@@ -13,6 +13,7 @@ type Tournament = {
 type Registration = {
   id: string;
   tournament_id: string;
+  user_id: string | null;
   display_name: string;
   team_name: string | null;
   game_uid: string | null;
@@ -66,7 +67,7 @@ export function RegistrationAdminClient({
 
     let query = db
       .from("tournament_participants")
-      .select("id,tournament_id,display_name,team_name,game_uid,teammate_names,slot_number,status,created_at,tournaments(title,uid)")
+      .select("id,tournament_id,user_id,display_name,team_name,game_uid,teammate_names,slot_number,status,created_at,tournaments(title,uid)")
       .order("created_at", { ascending: false })
       .limit(300);
 
@@ -431,7 +432,7 @@ export function RegistrationAdminClient({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-left text-sm">
+            <table className="w-full min-w-[1120px] text-left text-sm">
               <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wider text-white/40">
                 <tr>
                   <th className="w-12 px-4 py-3">
@@ -442,6 +443,7 @@ export function RegistrationAdminClient({
                     </button>
                   </th>
                   <th className="px-4 py-3">Player</th>
+                  <th className="px-4 py-3">App User ID</th>
                   <th className="px-4 py-3">Tournament</th>
                   <th className="px-4 py-3">Team / UID</th>
                   <th className="px-4 py-3">Slot</th>
@@ -465,6 +467,9 @@ export function RegistrationAdminClient({
                         <p className="mt-1 text-[10px] text-white/35">
                           {new Date(row.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}
                         </p>
+                      </td>
+                      <td className="max-w-[220px] px-4 py-3">
+                        {row.user_id ? <p title={row.user_id} className="break-all font-mono text-[10px] leading-5 text-sky-300">{row.user_id}</p> : <span className="text-xs text-white/30">Admin-created</span>}
                       </td>
                       <td className="px-4 py-3">
                         <p className="text-white/75">{row.tournaments?.title ?? "Unknown tournament"}</p>

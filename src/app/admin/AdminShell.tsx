@@ -31,6 +31,7 @@ const primaryLinks = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
   { href: "/admin/featured-tournament", label: "Featured Tournament", icon: Trophy },
+  { href: "/admin/category-images", label: "Category Images", icon: Images },
 ];
 
 const managementLinks = [

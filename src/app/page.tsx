@@ -21,7 +21,8 @@ import { formatBDT, formatNumber } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 
 type HomepageStats = { key: string; prize_pool_paid: number; teams_registered: number; tournaments_held: number; prize_pool_label: string; teams_registered_label: string; tournaments_held_label: string; stats_section_title: string; teams_section_title: string; payouts_section_title: string };
-type HomepagePayout = { id: string; name: string; team: string | null; amount: number; tournament: string; date: string; method: string };\ntype FeaturedSquad = { slot:number; teamName:string; iglName:string; player2:string; player3:string; player4:string };\ntype FeaturedSettings = { title:string; title_bn:string; tag:string; status:string; start_at:string; prize_pool:number; mode:string; map:string; cover:string|null; squads:FeaturedSquad[] };
+type HomepagePayout = { id: string; name: string; team: string | null; amount: number; tournament: string; date: string; method: string };
+type FeaturedSquad = { slot:number; teamName:string; iglName:string; player2:string; player3:string; player4:string };\ntype FeaturedSettings = { title:string; title_bn:string; tag:string; status:string; start_at:string; prize_pool:number; mode:string; map:string; cover:string|null; squads:FeaturedSquad[] };
 
 export default function HomePage() {
   const { t, lang } = useLanguage();

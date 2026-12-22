@@ -36,6 +36,7 @@ export default function HomePage() {
   useEffect(() => {
     let active = true;
     const supabase = createClient();
+    void supabase.from("featured_tournament_settings").select("*").eq("id", true).maybeSingle().then(({ data, error }) => { if (active && !error && data) setFeaturedSettings(data as FeaturedSettings); });
     Promise.all([
       supabase.from("tournaments").select("*").eq("is_hidden", false).is("deleted_at", null).order("start_at", { ascending: true }),
       supabase.from("homepage_stats").select("*").eq("key", "main").maybeSingle(),

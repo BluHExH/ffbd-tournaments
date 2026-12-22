@@ -9,7 +9,7 @@ const emptySquads = ():Squad[] => Array.from({length:12},(_,i)=>({slot:i+1,teamN
 const input = "w-full rounded-xl border border-white/10 bg-[#0B1221] px-3 py-2.5 text-sm text-white outline-none focus:border-[#FF7130]";
 
 export default function FeaturedTournamentAdmin() {
-  const db=createClient();
+  const [db]=useState(()=>createClient());
   const [data,setData]=useState<Settings>({title:"Weekend Grand Squad",title_bn:"Weekend Grand Squad",tag:"SPECIAL",status:"SPECIAL",start_at:new Date().toISOString(),prize_pool:0,mode:"Squad",map:"Bermuda",cover:null,squads:emptySquads()});
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState("");
   useEffect(()=>{let active=true;void db.from("featured_tournament_settings").select("*").eq("id",true).maybeSingle().then(({data:row,error})=>{if(!active)return;if(error)setMessage(error.message);else if(row)setData({...row,squads:Array.isArray(row.squads)?row.squads:emptySquads()});setLoading(false);});return()=>{active=false;};},[db]);

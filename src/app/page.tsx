@@ -30,7 +30,8 @@ export default function HomePage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [teams, setTeams] = useState<Team[]>(seedTeams);
   const [homepageStats, setHomepageStats] = useState<HomepageStats | null>(null);
-  const [winners, setWinners] = useState<HomepagePayout[]>(seedWinners.map((winner) => ({ ...winner, team: winner.team ?? null })));\n  const [featuredSettings, setFeaturedSettings] = useState<FeaturedSettings | null>(null);
+  const [winners, setWinners] = useState<HomepagePayout[]>(seedWinners.map((winner) => ({ ...winner, team: winner.team ?? null })));
+  const [featuredSettings, setFeaturedSettings] = useState<FeaturedSettings | null>(null);
 
   useEffect(() => {
     let active = true;

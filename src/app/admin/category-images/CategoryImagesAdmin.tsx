@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Image, Loader2, Save, RefreshCw } from "lucide-react";
 
@@ -21,14 +21,14 @@ export default function CategoryImagesPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError(""); setNotice("");
     const { data, error } = await db.from("website_settings").select("key,value").in("key", categories.map(c => "category_image_" + c.key));
     if (error) setError(error.message);
     else setUrls(Object.fromEntries((data ?? []).map(row => [row.key.replace("category_image_", ""), row.value])));
     setLoading(false);
-  }
-  useEffect(() => { void load(); }, []);
+  }, [db]);
+  useEffect(() => { void load(); }, [load]);
 
   async function save() {
     setSaving(true); setError(""); setNotice("");

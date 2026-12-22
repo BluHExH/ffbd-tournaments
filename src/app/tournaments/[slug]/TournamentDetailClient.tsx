@@ -24,7 +24,6 @@ import { BRAND } from "@/lib/brand";
 import {
   GENERAL_RULES,
   BANNED,
-  PENALTIES,
   PLACEMENT_POINTS,
   defaultPrizes,
   defaultSchedule,
@@ -99,7 +98,7 @@ export default function TournamentDetailClient({
   const schedule = matches.length ? matches.map(m => ({ match: m.match_number, map: m.map, time: m.start_at || "", status: m.status })) : Array.isArray(content?.schedule) ? content.schedule as {match:number;map:string;time:string;status:string}[] : defaultSchedule(t.startAt, map);
   const rules = lang === "bn" && Array.isArray(content?.rules_bn) && content.rules_bn.length ? content.rules_bn as string[] : Array.isArray(content?.rules) && content.rules.length ? content.rules as string[] : GENERAL_RULES[lang];
   const bannedItems = Array.isArray(content?.banned_items) ? content.banned_items as string[] : BANNED[lang];
-  const penalties = Array.isArray(content?.penalties) ? content.penalties as {offense:Record<string,string>;action:Record<string,string>}[] : PENALTIES;
+  const penalties = Array.isArray(content?.penalties) ? content.penalties as {offense:Record<string,string>;action:Record<string,string>}[] : [];
   const placementPoints = Array.isArray(content?.placement_points) ? content.placement_points as {place:number;points:number}[] : PLACEMENT_POINTS;
   const cover = t.cover || BRAND.cover;
 
@@ -386,7 +385,8 @@ export default function TournamentDetailClient({
                   </ul>
                 </div>
 
-                <div>
+                {penalties.length > 0 && (
+<div>
                   <h3 className="font-heading text-xl font-bold text-white mb-3">
                     {tr("detail.penalties")}
                   </h3>
@@ -410,6 +410,8 @@ export default function TournamentDetailClient({
                   </div>
                 </div>
 
+                
+)}
                 <div>
                   <h3 className="font-heading text-xl font-bold text-white mb-3">
                     {tr("detail.points")}

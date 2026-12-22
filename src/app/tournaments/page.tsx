@@ -18,7 +18,7 @@ export default function TournamentsPage() {
   const [search, setSearch] = useState("");
   const [visible, setVisible] = useState(6);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(false);\n  const [selectedCategory, setSelectedCategory] = useState<string>("all");\n  const [categoryImages, setCategoryImages] = useState<Record<string,string>>({});\n  const categories = [{id:"br_match",label:"BR MATCH"},{id:"clash_squad",label:"CLASH SQUAD"},{id:"lone_wolf",label:"LONE WOLF"},{id:"cs_1v1_2v2",label:"CS 1V1 / 2V2"},{id:"lw_headshot",label:"LW HEADSHOT"},{id:"cs_headshot",label:"CS HEADSHOT"}];
 
   useEffect(() => {
     let active = true;
@@ -44,7 +44,7 @@ export default function TournamentsPage() {
       );
     }
     return list;
-  }, [tournaments, search]);
+  }, [tournaments, search, selectedCategory]);
 
   const shown = filtered.slice(0, visible);
 
@@ -80,7 +80,7 @@ export default function TournamentsPage() {
             </div>
 
             <p className="text-white/50 text-sm mb-5">
-              <span className="text-white font-semibold">{filtered.length}</span> tournaments
+              <span className="text-white font-semibold">{filtered.length}</span> tournaments <button type="button" onClick={() => setSelectedCategory("all")} className="ml-2 text-xs font-bold text-[#FF8A50]">SHOW ALL</button>
             </p>
 
             {loadError ? (

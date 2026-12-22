@@ -26,6 +26,9 @@ export default function TournamentsPage() {
   useEffect(() => {
     let active = true;
     const supabase = createClient();
+    supabase.from("website_settings").select("key,value").in("key", ["category_image_br_match","category_image_clash_squad","category_image_lone_wolf","category_image_cs_1v1_2v2","category_image_lw_headshot","category_image_cs_headshot"]).then(({ data, error }) => {
+      if (active && !error) setCategoryImages(Object.fromEntries((data ?? []).map((row) => [row.key.replace("category_image_", ""), row.value])));
+    });
     supabase.from("tournaments").select("*").eq("is_hidden", false).is("deleted_at", null).order("start_at", { ascending: true }).then(({ data, error }) => {
       if (!active) return;
       if (error) setLoadError(true);
@@ -36,6 +39,7 @@ export default function TournamentsPage() {
 
   const filtered = useMemo(() => {
     let list = [...tournaments];
+    if (selectedCategory !== "all") list = list.filter((x) => x.category === selectedCategory);
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter(
@@ -53,6 +57,7 @@ export default function TournamentsPage() {
 
   const reset = () => {
     setSearch("");
+    setSelectedCategory("all");
     setVisible(6);
   };
 
@@ -78,6 +83,16 @@ export default function TournamentsPage() {
 
         <section className="section-dark py-8 md:py-12 min-h-[50vh]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {categories.map((category) => (
+                <button key={category.id} type="button" onClick={() => { setSelectedCategory(selectedCategory === category.id ? "all" : category.id); setVisible(6); }} className={`group relative h-28 overflow-hidden rounded-xl border text-left transition ${selectedCategory === category.id ? "border-[#FF7130] ring-2 ring-[#FF7130]/30" : "border-white/10 hover:border-[#FF7130]/60"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={categoryImages[category.id] || BRAND.cover} alt={category.label} className="absolute inset-0 h-full w-full object-cover transition group-hover:scale-105" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
+                  <span className="absolute bottom-3 left-3 right-2 text-xs font-extrabold tracking-wide text-white">{category.label}</span>
+                </button>
+              ))}
+            </div>
             <div className="mb-6">
               <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setVisible(6); }} placeholder={t("tournaments.search")} className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF5C00]/50" />
             </div>

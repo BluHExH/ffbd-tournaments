@@ -79,8 +79,7 @@ export default function FeaturedTournamentManager() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label><span className={label}>Tournament Name</span><input className={input} value={settings.title} onChange={e=>update("title",e.target.value)}/></label>
         <label><span className={label}>Tournament Name (Bangla)</span><input className={input} value={settings.title_bn} onChange={e=>update("title_bn",e.target.value)}/></label>
-        <label><span className={label}>Team / Featured Team Name</span><input className={input} value={settings.squads[0]?.teamName ?? ""} onChange={e=>updateSquad(1,"teamName",e.target.value)} placeholder="Optional — use invited squad slots below"/></label>
-        <label><span className={label}>Date & Time (Bangladesh)</span><input type="datetime-local" className={input} value={toLocal(settings.start_at)} onChange={e=>update("start_at",new Date(e.target.value).toISOString())}/></label>
+        <label><span className={label}>Date & Time (Bangladesh)</span><input type="datetime-local" className={input} value={toLocal(settings.start_at)} required onChange={e=>update("start_at",e.target.value ? new Date(e.target.value).toISOString() : "")}/></label>
         <label><span className={label}>Tag</span><input className={input} value={settings.tag} onChange={e=>update("tag",e.target.value)}/></label>
         <label><span className={label}>Status Label</span><input className={input} value={settings.status} onChange={e=>update("status",e.target.value)}/></label>
         <label><span className={label}>Mode</span><input className={input} value={settings.mode} onChange={e=>update("mode",e.target.value)}/></label>

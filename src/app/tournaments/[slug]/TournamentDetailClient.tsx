@@ -24,7 +24,6 @@ import { BRAND } from "@/lib/brand";
 import {
   GENERAL_RULES,
   BANNED,
-  PENALTIES,
   PLACEMENT_POINTS,
   defaultPrizes,
   defaultSchedule,

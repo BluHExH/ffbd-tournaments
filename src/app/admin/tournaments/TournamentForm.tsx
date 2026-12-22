@@ -202,7 +202,6 @@ export function TournamentForm({
     if (prizeRows.some(row=>!row.place.trim()||!Number.isInteger(row.amount)||row.amount<0)) return "Every prize position needs a label and a whole non-negative amount.";
     if (penaltyRows.some(row=>(!row.offense.en.trim()&&!row.offense.bn.trim())||(!row.action.en.trim()&&!row.action.bn.trim()))) return "Every penalty needs a violation and a penalty description in English or Bangla.";
     if (placementRows.some(row=>!Number.isInteger(row.place)||row.place<1||!Number.isInteger(row.points)||row.points<0)) return "Placement positions must be positive whole numbers and points must be non-negative whole numbers.";
-    if (prizeRows.reduce((sum,row)=>sum+row.amount,0)!==form.prizePool) return "Prize distribution total must equal the tournament Prize Pool.";
     return null;
   }
 
@@ -392,7 +391,7 @@ export function TournamentForm({
       </Section>
 
       <Section title="Prize Distribution — Position Based">
-        <p className="text-xs leading-5 text-white/45">Add prize positions and amounts. These rows appear in the Prize Pool popup; no individual winner assignment is required. Total must equal ৳{form.prizePool.toLocaleString("en-BD")}.</p>
+        <p className="text-xs leading-5 text-white/45">Add prize positions and amounts. These rows appear in the Prize Pool popup; no individual winner assignment is required. The distribution can be higher or lower than the total prize pool.</p>
         <div className="space-y-3">
           {prizeRows.map((row,index)=><div key={index} className="grid grid-cols-[1fr_120px_auto] items-end gap-2">
             <Field label={index===0?"Position label":`Position ${index+1}`}>

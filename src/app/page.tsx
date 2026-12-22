@@ -21,14 +21,14 @@ import { formatBDT, formatNumber } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 
 type HomepageStats = { key: string; prize_pool_paid: number; teams_registered: number; tournaments_held: number; prize_pool_label: string; teams_registered_label: string; tournaments_held_label: string; stats_section_title: string; teams_section_title: string; payouts_section_title: string };
-type HomepagePayout = { id: string; name: string; team: string | null; amount: number; tournament: string; date: string; method: string };
+type HomepagePayout = { id: string; name: string; team: string | null; amount: number; tournament: string; date: string; method: string };\ntype FeaturedSquad = { slot:number; teamName:string; iglName:string; player2:string; player3:string; player4:string };\ntype FeaturedSettings = { title:string; title_bn:string; tag:string; status:string; start_at:string; prize_pool:number; mode:string; map:string; cover:string|null; squads:FeaturedSquad[] };
 
 export default function HomePage() {
   const { t, lang } = useLanguage();
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [teams, setTeams] = useState<Team[]>(seedTeams);
   const [homepageStats, setHomepageStats] = useState<HomepageStats | null>(null);
-  const [winners, setWinners] = useState<HomepagePayout[]>(seedWinners.map((winner) => ({ ...winner, team: winner.team ?? null })));
+  const [winners, setWinners] = useState<HomepagePayout[]>(seedWinners.map((winner) => ({ ...winner, team: winner.team ?? null })));\n  const [featuredSettings, setFeaturedSettings] = useState<FeaturedSettings | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -56,7 +56,7 @@ export default function HomePage() {
   const prizePoolPaid = Number(homepageStats?.prize_pool_paid ?? seedStats.prizePoolPaid);
   const teamsRegistered = Number(homepageStats?.teams_registered ?? seedStats.teamsRegistered);
   const tournamentsHeld = Number(homepageStats?.tournaments_held ?? seedStats.tournamentsHeld);
-  const featured = tournaments.find((x) => x.slug === "weekend-grand-squad") || tournaments[0];
+
 
   return (
     <>
@@ -163,26 +163,28 @@ export default function HomePage() {
         </section>
 
         {/* Featured tournament banner */}
-        {featured && <section className="relative py-16 md:py-20 overflow-hidden">
+        {featuredSettings && <section className="relative overflow-hidden py-16 md:py-20">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={BRAND.cover} alt="" className="absolute inset-0 w-full h-full object-cover" aria-hidden />
-          <div className="absolute inset-0 bg-[#0B1221]/80" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1221] via-[#0B1221]/70 to-transparent" />
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-            <p className="text-[#FF5C00] font-heading font-bold text-sm uppercase tracking-wider mb-3">{t("featured.title")}</p>
-            <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl font-bold text-white max-w-xl">
-              {lang === "bn" ? featured.titleBn : featured.title}
-            </h2>
+          <img src={featuredSettings.cover || BRAND.cover} alt="" className="absolute inset-0 h-full w-full object-cover" aria-hidden />
+          <div className="absolute inset-0 bg-[#0B1221]/85" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1221] via-[#0B1221]/75 to-transparent" />
+          <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-3 inline-flex rounded-full border border-[#FF5C00]/40 bg-[#FF5C00]/15 px-3 py-1 text-xs font-extrabold tracking-widest text-[#FF9A66]">{featuredSettings.tag || "SPECIAL"}</div>
+            <h2 className="max-w-xl font-heading text-3xl font-bold text-white sm:text-4xl md:text-5xl">{lang === "bn" ? featuredSettings.title_bn : featuredSettings.title}</h2>
             <div className="mt-5 flex flex-wrap items-center gap-4">
-              <PrizeBadge amount={featured.prizePool} />
-              <span className="text-white/70 text-sm">{featured.mode} · {featured.map}</span>
-              {featured.status !== "ended" && (
-                <CountdownTimer target={featured.startAt} className="text-white" />
-              )}
+              <PrizeBadge amount={featuredSettings.prize_pool} />
+              <span className="text-sm text-white/70">{featuredSettings.mode} · {featuredSettings.map}</span>
+              <span className="text-sm font-bold uppercase text-[#FF9A66]">{featuredSettings.status || "SPECIAL"}</span>
+              <CountdownTimer target={featuredSettings.start_at} className="text-white" />
             </div>
-            <Link href="/download" className="btn btn-primary mt-8 inline-flex">
-              {t("common.register")}
-            </Link>
+            <p className="mt-6 text-sm font-semibold text-white/70">INVITED SQUADS ONLY · REGISTRATION CLOSED TO PUBLIC</p>
+            <div className="mt-4 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {(featuredSettings.squads || []).filter(s => s.teamName.trim()).map(s => <div key={s.slot} className="rounded-xl border border-white/10 bg-black/25 p-3">
+                <p className="text-sm font-extrabold text-white">{s.slot}. {s.teamName}</p>
+                <p className="mt-1 text-xs text-white/65">IGL: {s.iglName || "—"}</p>
+                <p className="mt-1 text-xs text-white/50">{[s.player2,s.player3,s.player4].filter(Boolean).join(" · ")}</p>
+              </div>)}
+            </div>
           </div>
         </section>}
 

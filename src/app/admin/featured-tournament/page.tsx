@@ -9,22 +9,22 @@ export default async function FeaturedTournamentAdminPage() {
         title="Featured Tournament"
         description="Manage the special homepage tournament independently. This event is invite-only and never uses public registration."
         table="featured_tournament_settings"
-        primaryKey="singleton_key"
+        primaryKey="id"
         allowCreate={false}
         allowDelete={false}
-        orderBy="singleton_key"
+        orderBy="id"
         orderAscending
         fields={[
-          { key: "singleton_key", label: "Setting", required: true, readOnly: true },
+          { key: "id", label: "Singleton", readOnly: true },
           { key: "title", label: "Tournament Name", required: true },
           { key: "title_bn", label: "Tournament Name (Bangla)", required: true },
-          { key: "team_name", label: "Featured Team Name" },
-          { key: "start_at", label: "Date & Time", type: "date" },
+          { key: "start_at", label: "Date & Time", type: "date", required: true },
           { key: "tag", label: "Tag" },
           { key: "status", label: "Status" },
+          { key: "mode", label: "Mode" },
+          { key: "map", label: "Map" },
+          { key: "prize_pool", label: "Prize Pool (BDT)", type: "number" },
           { key: "cover", label: "Cover Image URL" },
-          { key: "description", label: "Description", type: "textarea" },
-          { key: "is_active", label: "Visible on Website", type: "select", options: ["true", "false"] },
         ]}
       />
       <AdminDataManager

@@ -18,7 +18,10 @@ export default function TournamentsPage() {
   const [search, setSearch] = useState("");
   const [visible, setVisible] = useState(6);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [loadError, setLoadError] = useState(false);\n  const [selectedCategory, setSelectedCategory] = useState<string>("all");\n  const [categoryImages, setCategoryImages] = useState<Record<string,string>>({});\n  const categories = [{id:"br_match",label:"BR MATCH"},{id:"clash_squad",label:"CLASH SQUAD"},{id:"lone_wolf",label:"LONE WOLF"},{id:"cs_1v1_2v2",label:"CS 1V1 / 2V2"},{id:"lw_headshot",label:"LW HEADSHOT"},{id:"cs_headshot",label:"CS HEADSHOT"}];
+  const [loadError, setLoadError] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [categoryImages, setCategoryImages] = useState<Record<string,string>>({});
+  const categories = [{id:"br_match",label:"BR MATCH"},{id:"clash_squad",label:"CLASH SQUAD"},{id:"lone_wolf",label:"LONE WOLF"},{id:"cs_1v1_2v2",label:"CS 1V1 / 2V2"},{id:"lw_headshot",label:"LW HEADSHOT"},{id:"cs_headshot",label:"CS HEADSHOT"}];
 
   useEffect(() => {
     let active = true;

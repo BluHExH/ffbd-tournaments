@@ -90,7 +90,8 @@ export default function Tournaments(){
  const [query,setQuery]=useState(""),[visible,setVisible]=useState(12);const [categoryImages,setCategoryImages]=useState<Record<string,string>>({});
  useEffect(()=>{setCategory(CATEGORIES.some(item=>item.id===categoryParam)?categoryParam as Category:null)},[categoryParam]);
  const load=useCallback(async()=>{if(!supabase){setError("Supabase configuration is missing.");setLoading(false);return}setLoading(true);const {data,error}=await supabase.from("tournaments").select("id,uid,slug,title,title_bn,cover,mode,category,entry_fee,prize_pool,per_kill_reward,slots,slots_filled,status,start_at,map").eq("is_hidden",false).is("deleted_at",null).order("start_at",{ascending:true});if(error)setError(error.message);else{setError("");setRows((data??[]) as Row[])}setLoading(false)},[]);
- useEffect(()=>{void load()},[load]);\n useEffect(()=>{if(!supabase)return;void supabase.from("website_settings").select("key,value").in("key",["category_image_br_match","category_image_clash_squad","category_image_lone_wolf","category_image_cs_1v1_2v2","category_image_lw_headshot","category_image_cs_headshot"]).then(({data,error})=>{if(!error)setCategoryImages(Object.fromEntries((data??[]).map(row=>[row.key.replace("category_image_",""),row.value])))});},[]);
+ useEffect(()=>{void load()},[load]);
+ useEffect(()=>{if(!supabase)return;void supabase.from("website_settings").select("key,value").in("key",["category_image_br_match","category_image_clash_squad","category_image_lone_wolf","category_image_cs_1v1_2v2","category_image_lw_headshot","category_image_cs_headshot"]).then(({data,error})=>{if(!error)setCategoryImages(Object.fromEntries((data??[]).map(row=>[row.key.replace("category_image_",""),row.value])))});},[]);
  useFocusEffect(useCallback(()=>{
   let active=true;
   setQuery("");setVisible(12);

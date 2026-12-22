@@ -75,9 +75,9 @@ export default function TournamentCard({ tournament: t, className, fluid = false
           <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-amber-200/75"><Trophy className="h-3.5 w-3.5" /> Prize Pool</div>
           <p className="text-lg font-extrabold text-amber-300">{formatBDT(t.prizePool)}</p><p className="mt-0.5 text-[9px] text-white/40">Prize distribution</p>
         </button>
-        <button type="button" onClick={() => void openModal("room")} className="rounded-xl border border-white/10 bg-white/[.035] p-3 text-left">
-          <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-white/65"><KeyRound className="h-3.5 w-3.5" /> Room ID &amp; Password</div>
-          <p className="text-sm font-bold text-white">View Room Details</p><p className="mt-1 text-[9px] text-white/40">Eligible players only</p>
+        <button type="button" onClick={() => void openModal("room")} className="rounded-xl border-2 border-[#FF7130]/70 bg-[#FF5C00]/15 p-3 text-left shadow-[0_0_18px_rgba(255,92,0,.12)] transition hover:bg-[#FF5C00]/25">
+          <div className="mb-1 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide text-[#FFD0B5]"><KeyRound className="h-4 w-4" /> Room ID &amp; Password</div>
+          <p className="text-sm font-extrabold text-white">VIEW ROOM DETAILS</p><p className="mt-1 text-[9px] font-semibold text-[#FFD0B5]/80">Tap to view your room credentials</p>
         </button>
       </div>
       <div className="grid grid-cols-[1fr_1.15fr_auto] items-center gap-2 p-3 sm:p-4">

@@ -41,6 +41,9 @@ export default function FeaturedTournamentManager() {
 
   async function save() {
     setSaving(true); setError(""); setNotice("");
+    if (!settings.title.trim() || !settings.title_bn.trim() || !settings.start_at || Number.isNaN(new Date(settings.start_at).getTime())) {
+      setError("Tournament name and a valid date/time are required."); setSaving(false); return;
+    }
     const payload = {
       id: true,
       title: settings.title.trim(),
@@ -55,9 +58,6 @@ export default function FeaturedTournamentManager() {
       squads: settings.squads.map((squad) => ({ ...squad, teamName: squad.teamName.trim(), iglName: squad.iglName.trim(), player2: squad.player2.trim(), player3: squad.player3.trim(), player4: squad.player4.trim() })),
       updated_at: new Date().toISOString(),
     };
-    if (!payload.title || !payload.title_bn || Number.isNaN(new Date(settings.start_at).getTime())) {
-      setError("Tournament name and a valid date/time are required."); setSaving(false); return;
-    }
     const { error: saveError } = await db.from("featured_tournament_settings").upsert(payload, { onConflict: "id" });
     if (saveError) setError(saveError.message); else { setNotice("Featured tournament and all 12 invited squad slots saved."); await load(); }
     setSaving(false);

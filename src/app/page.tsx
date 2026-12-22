@@ -40,12 +40,14 @@ export default function HomePage() {
       supabase.from("homepage_stats").select("*").eq("key", "main").maybeSingle(),
       supabase.from("homepage_teams").select("*").order("rank", { ascending: true }),
       supabase.rpc("get_recent_payouts"),
-    ]).then(async ([tournamentResult, statsResult, teamsResult, payoutsResult]) => {
+      supabase.from("featured_tournament_settings").select("title,title_bn,tag,status,start_at,prize_pool,mode,map,cover,squads").eq("id", true).maybeSingle(),
+    ]).then(async ([tournamentResult, statsResult, teamsResult, payoutsResult, featuredResult]) => {
       if (!active) return;
       setTournaments((tournamentResult.data ?? []).map((row) => mapRowToTournament(row as TournamentRow)));
       if (!statsResult.error && statsResult.data) setHomepageStats(statsResult.data as HomepageStats);
       if (!teamsResult.error) setTeams((teamsResult.data ?? []) as Team[]);
       if (!payoutsResult.error) setWinners((payoutsResult.data ?? []) as HomepagePayout[]); else { const legacyPayouts = await supabase.from("homepage_payouts").select("*").order("date", { ascending: false }); if (!legacyPayouts.error) setWinners((legacyPayouts.data ?? []) as HomepagePayout[]); }
+      if (!featuredResult.error && featuredResult.data) setFeaturedSettings(featuredResult.data as FeaturedSettings);
       if (tournamentResult.error) console.error("Homepage tournaments load failed:", tournamentResult.error.message);
       if (statsResult.error) console.error("Homepage stats load failed:", statsResult.error.message);
       if (teamsResult.error) console.error("Homepage teams load failed:", teamsResult.error.message);

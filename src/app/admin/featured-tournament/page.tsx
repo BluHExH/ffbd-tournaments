@@ -1,3 +1,7 @@
 import { requireAdmin } from "@/lib/admin/auth";
-import FeaturedTournamentAdmin from "./FeaturedTournamentAdmin";
-export default async function FeaturedTournamentPage(){await requireAdmin();return <FeaturedTournamentAdmin/>;}
+import FeaturedTournamentManager from "./FeaturedTournamentManager";
+
+export default async function FeaturedTournamentPage() {
+  await requireAdmin();
+  return <FeaturedTournamentManager />;
+}

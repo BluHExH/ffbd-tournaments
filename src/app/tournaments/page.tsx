@@ -26,15 +26,18 @@ export default function TournamentsPage() {
   useEffect(() => {
     let active = true;
     const supabase = createClient();
-    supabase.from("website_settings").select("key,value").in("key", ["category_image_br_match","category_image_clash_squad","category_image_lone_wolf","category_image_cs_1v1_2v2","category_image_lw_headshot","category_image_cs_headshot"]).then(({ data, error }) => {
+    const refreshCategoryImages = async () => {
+      const { data, error } = await supabase.from("website_settings").select("key,value").in("key", ["category_image_br_match","category_image_clash_squad","category_image_lone_wolf","category_image_cs_1v1_2v2","category_image_lw_headshot","category_image_cs_headshot"]);
       if (active && !error) setCategoryImages(Object.fromEntries((data ?? []).map((row) => [row.key.replace("category_image_", ""), row.value])));
-    });
+    };
+    void refreshCategoryImages();
+    window.addEventListener("focus", refreshCategoryImages);
     supabase.from("tournaments").select("*").eq("is_hidden", false).is("deleted_at", null).order("start_at", { ascending: true }).then(({ data, error }) => {
       if (!active) return;
       if (error) setLoadError(true);
       else setTournaments((data ?? []).map((row) => mapRowToTournament(row as TournamentRow)));
     });
-    return () => { active = false; };
+    return () => { active = false; window.removeEventListener("focus", refreshCategoryImages); };
   }, []);
 
   const filtered = useMemo(() => {

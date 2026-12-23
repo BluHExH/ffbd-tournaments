@@ -361,7 +361,7 @@ export function TournamentForm({
           </Field>
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Entry Fee — Full Team (BDT)" hint="Solo = 1 player, Duo = 2 players, Squad = 4 players. Players pay a proportional share.">
+          <Field label="Entry Fee — Per Player (BDT)" hint="Set the fee for one player. Team total is calculated automatically by selected player count.">
             <input type="number" min={0} step={1} value={form.entryFee === 0 ? "" : form.entryFee} onChange={(e) => update("entryFee", e.target.value === "" ? 0 : Number(e.target.value))} className={inputCls} />
           </Field>
           <Field label="Total Prize / Prize Pool (BDT)" hint="Same amount shown on tournament card">

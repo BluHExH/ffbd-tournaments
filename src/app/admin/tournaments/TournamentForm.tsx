@@ -362,18 +362,18 @@ export function TournamentForm({
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Entry Fee — Per Player (BDT)" hint="Set the fee for one player. Team total is calculated automatically by selected player count.">
-            <input type="number" min={0} step={1} value={form.entryFee === 0 ? "" : form.entryFee} onChange={(e) => update("entryFee", e.target.value === "" ? 0 : Number(e.target.value))} className={inputCls} />
+            <input type="number" min={0} step={1} value={Number.isNaN(form.entryFee) ? "" : form.entryFee} onChange={(e) => update("entryFee", e.target.value === "" ? Number.NaN : Number(e.target.value))} className={inputCls} />
           </Field>
           <Field label="Total Prize / Prize Pool (BDT)" hint="Same amount shown on tournament card">
-            <input type="number" min={0} step={1} value={form.prizePool === 0 ? "" : form.prizePool} onChange={(e) => update("prizePool", e.target.value === "" ? 0 : Number(e.target.value))} className={inputCls} />
+            <input type="number" min={0} step={1} value={Number.isNaN(form.prizePool) ? "" : form.prizePool} onChange={(e) => update("prizePool", e.target.value === "" ? Number.NaN : Number(e.target.value))} className={inputCls} />
           </Field>
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Per Kill Reward (BDT)">
-            <input type="number" min={0} step={1} value={form.perKillReward === 0 ? "" : form.perKillReward} onChange={(e) => update("perKillReward", e.target.value === "" ? 0 : Number(e.target.value))} className={inputCls} />
+            <input type="number" min={0} step={1} value={Number.isNaN(form.perKillReward) ? "" : form.perKillReward} onChange={(e) => update("perKillReward", e.target.value === "" ? Number.NaN : Number(e.target.value))} className={inputCls} />
           </Field>
           <Field label="Total Slots">
-            <input type="number" min={1} value={form.slots} onChange={(e) => update("slots", Number(e.target.value))} className={inputCls} />
+            <input type="number" min={1} value={Number.isNaN(form.slots) ? "" : form.slots} onChange={(e) => update("slots", e.target.value === "" ? Number.NaN : Number(e.target.value))} className={inputCls} />
           </Field>
 
         </div>
@@ -398,7 +398,7 @@ export function TournamentForm({
               <input value={row.place} onChange={e=>setPrizeRows(rows=>rows.map((item,i)=>i===index?{...item,place:e.target.value}:item))} className={inputCls} placeholder="1st Place"/>
             </Field>
             <Field label="Amount (BDT)">
-              <input type="number" min={0} step={1} value={row.amount} onChange={e=>setPrizeRows(rows=>rows.map((item,i)=>i===index?{...item,amount:e.target.value===""?0:Number(e.target.value)}:item))} className={inputCls}/>
+              <input type="number" min={0} step={1} value={Number.isNaN(row.amount) ? "" : row.amount} onChange={e=>setPrizeRows(rows=>rows.map((item,i)=>i===index?{...item,amount:e.target.value===""?Number.NaN:Number(e.target.value)}:item))} className={inputCls}/>
             </Field>
             <button type="button" disabled={prizeRows.length===1} onClick={()=>setPrizeRows(rows=>rows.filter((_,i)=>i!==index))} className="h-10 rounded-lg border border-red-400/20 px-3 text-xs font-bold text-red-300 disabled:opacity-30">Remove</button>
           </div>)}
@@ -434,7 +434,7 @@ export function TournamentForm({
           </div>)}
           {penaltyRows.length===0?<p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-white/35">No penalties added yet.</p>:null}
         </div>
-        <div className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-medium text-white/50">Placement points</span><button type="button" onClick={addPlacement} className="h-9 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-3 text-xs font-bold text-[#FF9A66]">+ Add Position</button></div>{placementRows.map((row,index)=><div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Field label="Position"><input type="number" min={1} step={1} value={row.place} onChange={e=>updatePlacement(index,"place",Number(e.target.value))} className={inputCls}/></Field><Field label="Points"><input type="number" min={0} step={1} value={row.points} onChange={e=>updatePlacement(index,"points",Number(e.target.value))} className={inputCls}/></Field><button type="button" onClick={()=>removePlacement(index)} className="h-10 rounded-lg border border-red-400/20 px-3 text-xs text-red-300">Remove</button></div>)}{placementRows.length===0?<p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-white/35">No placement points added yet.</p>:null}</div>
+        <div className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-medium text-white/50">Placement points</span><button type="button" onClick={addPlacement} className="h-9 rounded-lg border border-[#FF5C00]/30 bg-[#FF5C00]/10 px-3 text-xs font-bold text-[#FF9A66]">+ Add Position</button></div>{placementRows.map((row,index)=><div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3"><Field label="Position"><input type="number" min={1} step={1} value={Number.isNaN(row.place) ? "" : row.place} onChange={e=>updatePlacement(index,"place",e.target.value===""?Number.NaN:Number(e.target.value))} className={inputCls}/></Field><Field label="Points"><input type="number" min={0} step={1} value={Number.isNaN(row.points) ? "" : row.points} onChange={e=>updatePlacement(index,"points",e.target.value===""?Number.NaN:Number(e.target.value))} className={inputCls}/></Field><button type="button" onClick={()=>removePlacement(index)} className="h-10 rounded-lg border border-red-400/20 px-3 text-xs text-red-300">Remove</button></div>)}{placementRows.length===0?<p className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-white/35">No placement points added yet.</p>:null}</div>
         <Field label="Match Schedule (JSON array)"><textarea value={form.scheduleJson} onChange={e=>update("scheduleJson",e.target.value)} className={inputCls+" min-h-[100px] resize-y font-mono"} rows={4} placeholder='[{"match":1,"map":"Bermuda","time":"2026-12-21T15:00:00+06:00","status":"scheduled"}]'/></Field>
         <Field label="Organizer Note — English"><textarea value={form.organizerNote} onChange={e=>update("organizerNote",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>
         <Field label="Organizer Note — Bangla"><textarea value={form.organizerNoteBn} onChange={e=>update("organizerNoteBn",e.target.value)} className={inputCls+" min-h-[70px] resize-y"} rows={3}/></Field>

@@ -91,7 +91,7 @@ export default function Tournaments(){
  useEffect(()=>{setCategory(CATEGORIES.some(item=>item.id===categoryParam)?categoryParam as Category:null)},[categoryParam]);
  const load=useCallback(async()=>{if(!supabase){setError("Supabase configuration is missing.");setLoading(false);return}setLoading(true);const {data,error}=await supabase.from("tournaments").select("id,uid,slug,title,title_bn,cover,mode,category,entry_fee,prize_pool,per_kill_reward,slots,slots_filled,status,start_at,map").eq("is_hidden",false).is("deleted_at",null).order("start_at",{ascending:true});if(error)setError(error.message);else{setError("");setRows((data??[]) as Row[])}setLoading(false)},[]);
  useEffect(()=>{void load()},[load]);
- useEffect(()=>{if(!supabase)return;void supabase.from("website_settings").select("key,value").in("key",["category_image_br_match","category_image_clash_squad","category_image_lone_wolf","category_image_cs_1v1_2v2","category_image_lw_headshot","category_image_cs_headshot"]).then(({data,error})=>{if(!error)setCategoryImages(Object.fromEntries((data??[]).map(row=>[row.key.replace("category_image_",""),row.value])))});},[]);
+
  useFocusEffect(useCallback(()=>{
   let active=true;
   setQuery("");setVisible(12);
@@ -102,7 +102,13 @@ export default function Tournaments(){
    const {data,error:bookedError}=await supabase.from("tournament_participants").select("tournament_id").eq("user_id",user.user.id).in("status",["registered","confirmed"]);
    if(active&&!bookedError)setBookedIds([...new Set((data??[]).map(x=>x.tournament_id))]);
   };
+  const refreshCategoryImages=async()=>{
+   if(!supabase)return;
+   const {data,error}=await supabase.from("website_settings").select("key,value").in("key",["category_image_br_match","category_image_clash_squad","category_image_lone_wolf","category_image_cs_1v1_2v2","category_image_lw_headshot","category_image_cs_headshot"]);
+   if(active&&!error)setCategoryImages(Object.fromEntries((data??[]).map(row=>[row.key.replace("category_image_",""),row.value])));
+  };
   void refreshBooked();
+  void refreshCategoryImages();
   return()=>{active=false};
  },[]));
  const filtered=useMemo(()=>{const list=rows.filter(t=>(t.category||"br_match")===category&&(!query.trim()||[t.title,t.title_bn,t.mode,t.map,t.uid].some(v=>String(v??"").toLowerCase().includes(query.trim().toLowerCase()))));list.sort((a,b)=>Number(bookedIds.includes(b.id))-Number(bookedIds.includes(a.id))||new Date(a.start_at).getTime()-new Date(b.start_at).getTime());return list},[rows,category,query,bookedIds]);

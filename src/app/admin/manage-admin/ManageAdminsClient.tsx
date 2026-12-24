@@ -39,6 +39,7 @@ export function ManageAdminsClient() {
   }
 
   async function remove(admin: AdminRow) {
+    if (admin.id === ownerId) return;
     if (!confirm(`Remove administrator access for ${admin.email}? Their player/Auth account will remain intact.`)) return;
     setBusyId(admin.id); setError(""); setNotice("");
     const { data, error: invokeError } = await client.functions.invoke<ResponseData>("admin-manage-admins", { body: { action: "remove", userId: admin.id } });
@@ -55,7 +56,7 @@ export function ManageAdminsClient() {
     {isOwner ? <section className="mb-5 rounded-2xl border border-white/[0.08] bg-[#121C2E] p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="rounded-xl border border-[#FF5C00]/20 bg-[#FF5C00]/10 p-2.5 text-[#FF7130]"><MailPlus className="h-5 w-5"/></div><div><h2 className="font-semibold text-white">Add Admin</h2><p className="text-xs text-white/40">An invitation email is sent if the account does not exist.</p></div></div><span className="rounded-lg bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/70">{admins.length}/3 admins</span></div>
       <form onSubmit={add} className="flex flex-col gap-3 sm:flex-row"><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@example.com" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#FF5C00]/60"/><button disabled={saving||admins.length>=3} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5C00] to-[#FF8A00] px-5 text-sm font-semibold text-white disabled:opacity-50">{saving?<Loader2 className="h-4 w-4 animate-spin"/>:<MailPlus className="h-4 w-4"/>}Add Admin</button></form>
-    </section>
+    </section> : <section className="mb-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-4 text-sm text-emerald-200">Read-only view: only the Main Owner can add or remove administrators.</section>}
     {notice?<p className="mb-4 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-300">{notice}</p>:null}
     {error?<p className="mb-4 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</p>:null}
     <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121C2E]">

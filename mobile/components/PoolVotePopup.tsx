@@ -13,7 +13,6 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
   const [options, setOptions] = useState<Option[]>([]);
   const [selected, setSelected] = useState("");
   const [visible, setVisible] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -24,26 +23,25 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
     loaded.current = true;
     let active = true;
     const load = async () => {
-      setLoading(true);
       const { data: auth } = await supabase!.auth.getUser();
-      if (!auth.user) { setLoading(false); return; }
+      if (!auth.user) { return; }
       const { data: pools, error: poolError } = await supabase!
         .from("player_pools").select("id,title,question,expires_at")
         .eq("status", "published").order("created_at", { ascending: false }).limit(20);
-      if (!active || poolError || !pools?.length) { setLoading(false); return; }
+      if (!active || poolError || !pools?.length) { return; }
       const activePools = (pools as Pool[]).filter(item => !item.expires_at || new Date(item.expires_at).getTime() > Date.now());
-      if (!activePools.length) { setLoading(false); return; }
+      if (!activePools.length) { return; }
       const { data: ownVotes, error: voteError } = await supabase!
         .from("player_pool_votes").select("pool_id").eq("user_id", auth.user.id)
         .in("pool_id", activePools.map(item => item.id));
-      if (!active || voteError) { setLoading(false); return; }
+      if (!active || voteError) { return; }
       const voted = new Set((ownVotes ?? []).map(item => item.pool_id));
       const next = activePools.find(item => !voted.has(item.id));
-      if (!next) { setLoading(false); return; }
+      if (!next) { return; }
       const { data: choices, error: optionsError } = await supabase!
         .from("player_pool_options").select("id,label,sort_order").eq("pool_id", next.id).order("sort_order");
-      if (!active || optionsError || !choices?.length) { setLoading(false); return; }
-      setPool(next); setOptions(choices as Option[]); setVisible(true); setLoading(false);
+      if (!active || optionsError || !choices?.length) { return; }
+      setPool(next); setOptions(choices as Option[]); setVisible(true);
     };
     void load();
     return () => { active = false; };

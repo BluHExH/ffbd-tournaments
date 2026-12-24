@@ -20,7 +20,8 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
   const currentPoolId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (blocked || !supabase) return;
+    const client = supabase;
+    if (blocked || !client) return;
     let active = true;
     let checking = false;
 
@@ -28,10 +29,10 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
       if (!active || checking || currentPoolId.current) return;
       checking = true;
       try {
-        const { data: auth, error: authError } = await supabase.auth.getUser();
+        const { data: auth, error: authError } = await client.auth.getUser();
         if (!active || authError || !auth.user) return;
 
-        const { data: pools, error: poolError } = await supabase
+        const { data: pools, error: poolError } = await client
           .from("player_pools").select("id,title,question,expires_at")
           .eq("status", "published").order("created_at", { ascending: false }).limit(20);
         if (!active || poolError || !pools?.length) {
@@ -45,7 +46,7 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
         );
         if (!activePools.length) return;
 
-        const { data: ownVotes, error: voteError } = await supabase
+        const { data: ownVotes, error: voteError } = await client
           .from("player_pool_votes").select("pool_id").eq("user_id", auth.user.id)
           .in("pool_id", activePools.map(item => item.id));
         if (!active || voteError) {
@@ -57,7 +58,7 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
         const next = activePools.find(item => !voted.has(item.id));
         if (!next) return;
 
-        const { data: choices, error: optionsError } = await supabase
+        const { data: choices, error: optionsError } = await client
           .from("player_pool_options").select("id,label,sort_order")
           .eq("pool_id", next.id).order("sort_order");
         if (!active || optionsError || !choices?.length) {
@@ -81,7 +82,7 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
 
     void load();
     const pollTimer = setInterval(() => { void load(); }, 15000);
-    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
+    const { data: authListener } = client.auth.onAuthStateChange(() => {
       setTimeout(() => { void load(); }, 0);
     });
 

@@ -17,7 +17,10 @@ BEGIN
   IF TG_OP = 'UPDATE' AND NEW.id = v_owner_id AND OLD.id <> v_owner_id THEN
     RAISE EXCEPTION 'The Main Owner identity cannot be reassigned' USING ERRCODE = '42501';
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.protect_main_admin_owner() FROM PUBLIC, anon, authenticated;

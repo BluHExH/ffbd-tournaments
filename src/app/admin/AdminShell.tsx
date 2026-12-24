@@ -23,6 +23,7 @@ import {
   X,
   ExternalLink,
   Download,
+  Vote,
 } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { AdminLogoutButton } from "./AdminLogoutButton";
@@ -48,6 +49,7 @@ const managementLinks = [
   { href: "/admin/homepage-stats", label: "Homepage Stats", icon: Settings2 },
   { href: "/admin/homepage-banners", label: "Homepage Banners", icon: Images },
   { href: "/admin/notifications", label: "Player Notifications", icon: Bell },
+  { href: "/admin/pools", label: "Pool Management", icon: Vote },
   { href: "/admin/homepage-teams", label: "Homepage Teams", icon: Trophy },
   { href: "/admin/homepage-payouts", label: "Homepage Payouts", icon: CreditCard },
 ];

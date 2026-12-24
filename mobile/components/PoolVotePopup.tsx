@@ -16,36 +16,87 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const loaded = useRef(false);
+  const dismissedPoolIds = useRef(new Set<string>());
+  const currentPoolId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (blocked || loaded.current || !supabase) return;
-    loaded.current = true;
+    if (blocked || !supabase) return;
     let active = true;
+    let checking = false;
+
     const load = async () => {
-      const { data: auth } = await supabase!.auth.getUser();
-      if (!auth.user) { return; }
-      const { data: pools, error: poolError } = await supabase!
-        .from("player_pools").select("id,title,question,expires_at")
-        .eq("status", "published").order("created_at", { ascending: false }).limit(20);
-      if (!active || poolError || !pools?.length) { return; }
-      const activePools = (pools as Pool[]).filter(item => !item.expires_at || new Date(item.expires_at).getTime() > Date.now());
-      if (!activePools.length) { return; }
-      const { data: ownVotes, error: voteError } = await supabase!
-        .from("player_pool_votes").select("pool_id").eq("user_id", auth.user.id)
-        .in("pool_id", activePools.map(item => item.id));
-      if (!active || voteError) { return; }
-      const voted = new Set((ownVotes ?? []).map(item => item.pool_id));
-      const next = activePools.find(item => !voted.has(item.id));
-      if (!next) { return; }
-      const { data: choices, error: optionsError } = await supabase!
-        .from("player_pool_options").select("id,label,sort_order").eq("pool_id", next.id).order("sort_order");
-      if (!active || optionsError || !choices?.length) { return; }
-      setPool(next); setOptions(choices as Option[]); setVisible(true);
+      if (!active || checking || currentPoolId.current) return;
+      checking = true;
+      try {
+        const { data: auth, error: authError } = await supabase.auth.getUser();
+        if (!active || authError || !auth.user) return;
+
+        const { data: pools, error: poolError } = await supabase
+          .from("player_pools").select("id,title,question,expires_at")
+          .eq("status", "published").order("created_at", { ascending: false }).limit(20);
+        if (!active || poolError || !pools?.length) {
+          if (poolError) console.warn("[PoolVotePopup] Could not load published pools:", poolError.message);
+          return;
+        }
+
+        const activePools = (pools as Pool[]).filter(item =>
+          (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()) &&
+          !dismissedPoolIds.current.has(item.id)
+        );
+        if (!activePools.length) return;
+
+        const { data: ownVotes, error: voteError } = await supabase
+          .from("player_pool_votes").select("pool_id").eq("user_id", auth.user.id)
+          .in("pool_id", activePools.map(item => item.id));
+        if (!active || voteError) {
+          if (voteError) console.warn("[PoolVotePopup] Could not load vote history:", voteError.message);
+          return;
+        }
+
+        const voted = new Set((ownVotes ?? []).map(item => item.pool_id));
+        const next = activePools.find(item => !voted.has(item.id));
+        if (!next) return;
+
+        const { data: choices, error: optionsError } = await supabase
+          .from("player_pool_options").select("id,label,sort_order")
+          .eq("pool_id", next.id).order("sort_order");
+        if (!active || optionsError || !choices?.length) {
+          if (optionsError) console.warn("[PoolVotePopup] Could not load poll options:", optionsError.message);
+          return;
+        }
+
+        currentPoolId.current = next.id;
+        setSelected("");
+        setError("");
+        setDone(false);
+        setPool(next);
+        setOptions(choices as Option[]);
+        setVisible(true);
+      } catch (err) {
+        console.warn("[PoolVotePopup] Unexpected poll loading error:", err);
+      } finally {
+        checking = false;
+      }
     };
+
     void load();
-    return () => { active = false; };
+    const pollTimer = setInterval(() => { void load(); }, 15000);
+    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
+      setTimeout(() => { void load(); }, 0);
+    });
+
+    return () => {
+      active = false;
+      clearInterval(pollTimer);
+      authListener.subscription.unsubscribe();
+    };
   }, [blocked]);
+
+  const dismissPool = () => {
+    if (pool?.id) dismissedPoolIds.current.add(pool.id);
+    currentPoolId.current = null;
+    setVisible(false);
+  };
 
   async function vote() {
     if (!supabase || !pool || !selected || submitting) return;
@@ -58,14 +109,14 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
       setError(/already voted/i.test(voteError.message) ? "You have already voted in this pool." : voteError.message);
       return;
     }
-    setDone(true);
+    dismissedPoolIds.current.add(pool.id);\n    setDone(true);
   }
 
   if (!pool) return null;
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={dismissPool}>
     <View style={s.backdrop}><View style={s.card}>
-      <View style={s.header}><View style={s.icon}><Ionicons name="stats-chart" size={22} color={theme.accent}/></View><View style={{flex:1}}><Text style={s.eyebrow}>PLAYER POLL</Text><Text style={s.title}>{pool.title}</Text></View><Pressable onPress={() => setVisible(false)} accessibilityLabel="Close poll"><Ionicons name="close-circle" size={24} color="#94A3B8"/></Pressable></View>
-      {done ? <View style={s.success}><Ionicons name="checkmark-circle" size={38} color="#22C55E"/><Text style={s.question}>Your vote has been recorded!</Text><Text style={s.muted}>Thank you for sharing your opinion.</Text><Pressable onPress={() => setVisible(false)} style={s.submit}><Text style={s.submitText}>DONE</Text></Pressable></View> : <>
+      <View style={s.header}><View style={s.icon}><Ionicons name="stats-chart" size={22} color={theme.accent}/></View><View style={{flex:1}}><Text style={s.eyebrow}>PLAYER POLL</Text><Text style={s.title}>{pool.title}</Text></View><Pressable onPress={dismissPool} accessibilityLabel="Close poll"><Ionicons name="close-circle" size={24} color="#94A3B8"/></Pressable></View>
+      {done ? <View style={s.success}><Ionicons name="checkmark-circle" size={38} color="#22C55E"/><Text style={s.question}>Your vote has been recorded!</Text><Text style={s.muted}>Thank you for sharing your opinion.</Text><Pressable onPress={dismissPool} style={s.submit}><Text style={s.submitText}>DONE</Text></Pressable></View> : <>
         <Text style={s.question}>{pool.question}</Text>
         <ScrollView style={{maxHeight:340}} contentContainerStyle={{gap:9}}>
           {options.map(option => <Pressable key={option.id} onPress={() => setSelected(option.id)} style={[s.option,selected===option.id&&s.optionSelected]}><View style={[s.radio,selected===option.id&&s.radioSelected]}>{selected===option.id&&<View style={s.radioDot}/>}</View><Text style={s.optionText}>{option.label}</Text></Pressable>)}
@@ -73,7 +124,7 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
         {!!error && <Text style={s.error}>{error}</Text>}
         <Text style={s.muted}>One account can vote only once in this poll.</Text>
         <Pressable onPress={() => void vote()} disabled={!selected || submitting} style={[s.submit,(!selected||submitting)&&{opacity:.5}]}>{submitting?<ActivityIndicator color="#fff"/>:<Text style={s.submitText}>SUBMIT VOTE</Text>}</Pressable>
-        <Pressable onPress={() => setVisible(false)} style={s.later}><Text style={s.muted}>Maybe later</Text></Pressable>
+        <Pressable onPress={dismissPool} style={s.later}><Text style={s.muted}>Maybe later</Text></Pressable>
       </>}
     </View></View>
   </Modal>;

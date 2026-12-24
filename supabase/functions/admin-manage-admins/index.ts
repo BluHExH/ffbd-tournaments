@@ -10,6 +10,7 @@ const secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUP
 })();
 const siteUrl = (Deno.env.get("SITE_URL") ?? "https://ffbd-tournaments.vercel.app").replace(/\/$/, "");
 const allowedOrigin = "https://ffbd-tournaments.vercel.app";
+const MAIN_OWNER_ID = "cdbd4524-9da7-47fa-bae0-58a960e1fc0f";
 const headers = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
@@ -76,7 +77,12 @@ Deno.serve(async (request: Request) => {
       const { data, error } = await service.from("admins")
         .select("id,email,name,created_at").order("created_at", { ascending: true });
       if (error) return json({ error: "Unable to load administrators" }, 503);
-      return json({ admins: data ?? [], maxAdmins: 3 });
+      return json({ admins: data ?? [], maxAdmins: 3, isOwner: user.id === MAIN_OWNER_ID, ownerId: MAIN_OWNER_ID });
+    }
+
+    // Only the fixed Main Owner may grant or revoke administrator access.
+    if (user.id !== MAIN_OWNER_ID) {
+      return json({ error: "Only the Main Owner can add or remove administrator access." }, 403);
     }
 
     if (body.action === "add") {
@@ -127,6 +133,7 @@ Deno.serve(async (request: Request) => {
 
     const targetId = typeof body.userId === "string" ? body.userId : "";
     if (!/^[0-9a-f-]{36}$/i.test(targetId)) return json({ error: "Select a valid administrator." }, 400);
+    if (targetId === MAIN_OWNER_ID) return json({ error: "The Main Owner account is permanently protected and cannot be removed." }, 403);
     if (targetId === user.id) return json({ error: "You cannot remove your own administrator access." }, 400);
     const { count, error: countError } = await service.from("admins")
       .select("id", { count: "exact", head: true });

@@ -151,7 +151,6 @@ export function MyMatchesSection(){
   const client=supabase;
   if(!selectedForRoom||!roomUnlockReady||selectedForRoom.tournaments?.status==="ended"||!client)return;
   let active=true;
-  let poll:ReturnType<typeof setInterval>|undefined;
   const fetchRoom=async()=>{
    const {data,error}=await client.rpc("get_my_tournament_room",{p_tournament_id:selectedForRoom.tournament_id});
    if(!active)return;
@@ -159,12 +158,12 @@ export function MyMatchesSection(){
    const result=Array.isArray(data)?data[0]:data;
    const credentials=result??{room_id:null,room_password:null};
    setRooms(v=>({...v,[selectedForRoom.tournament_id]:credentials}));
-   if(credentials.room_id||credentials.room_password){if(poll)clearInterval(poll)}
+   if(credentials.room_id||credentials.room_password){clearInterval(poll)}
   };
+  const poll=setInterval(()=>void fetchRoom(),10000);
   void fetchRoom();
-  poll=setInterval(()=>void fetchRoom(),10000);
-  return()=>{active=false;if(poll)clearInterval(poll)};
- },[selectedMatchId,selectedForRoom?.tournament_id,selectedRoomStart,roomUnlockReady]);
+  return()=>{active=false;clearInterval(poll)};
+ },[selectedMatchId,selectedForRoom,selectedForRoom?.tournament_id,selectedRoomStart,roomUnlockReady]);
  const reveal=async(row:MatchRow)=>{
   const tournament=row.tournaments;
   if(tournament?.status==="ended"){Alert.alert("Tournament Ended","This tournament has ended.");return}

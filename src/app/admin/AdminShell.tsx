@@ -24,6 +24,7 @@ import {
   ExternalLink,
   Download,
   Vote,
+  UserPlus,
 } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { AdminLogoutButton } from "./AdminLogoutButton";
@@ -52,6 +53,7 @@ const managementLinks = [
   { href: "/admin/pools", label: "Pool Management", icon: Vote },
   { href: "/admin/homepage-teams", label: "Homepage Teams", icon: Trophy },
   { href: "/admin/homepage-payouts", label: "Homepage Payouts", icon: CreditCard },
+  { href: "/admin/manage-admin", label: "Manage Admin", icon: UserPlus },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

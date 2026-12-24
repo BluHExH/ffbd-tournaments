@@ -144,15 +144,30 @@ export function MyMatchesSection(){
  const load=useCallback(async()=>{if(!supabase){setLoading(false);return}const {data:user}=await supabase.auth.getUser();if(!user.user){setError(translate("match.signIn"));setLoading(false);return}const {data,error}=await supabase.from("tournament_participants").select("id,tournament_id,display_name,team_name,game_uid,status,created_at,tournaments(title,slug,status,start_at)").eq("user_id",user.user.id).order("created_at",{ascending:false});if(error)setError(error.message);setRows((data??[]) as unknown as MatchRow[]);setLoading(false)},[translate]);
  useEffect(()=>{void load()},[load]);
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[]);
+ const selectedForRoom=rows.find(row=>row.id===selectedMatchId)??null;
+ const selectedRoomStart=selectedForRoom?.tournaments?.start_at;
+ const roomUnlockReady=!!selectedRoomStart&&new Date(selectedRoomStart).getTime()-now<=5*60*1000;
+ useEffect(()=>{
+  const client=supabase;
+  if(!selectedForRoom||!roomUnlockReady||selectedForRoom.tournaments?.status==="ended"||!client)return;
+  let active=true;
+  const fetchRoom=async()=>{
+   const {data,error}=await client.rpc("get_my_tournament_room",{p_tournament_id:selectedForRoom.tournament_id});
+   if(!active)return;
+   if(error){setError(error.message);return}
+   const result=Array.isArray(data)?data[0]:data;
+   const credentials=result??{room_id:null,room_password:null};
+   setRooms(v=>({...v,[selectedForRoom.tournament_id]:credentials}));
+   if(credentials.room_id||credentials.room_password){clearInterval(poll)}
+  };
+  const poll=setInterval(()=>void fetchRoom(),10000);
+  void fetchRoom();
+  return()=>{active=false;clearInterval(poll)};
+ },[selectedMatchId,selectedForRoom,selectedForRoom?.tournament_id,selectedRoomStart,roomUnlockReady]);
  const reveal=async(row:MatchRow)=>{
   const tournament=row.tournaments;
   if(tournament?.status==="ended"){Alert.alert("Tournament Ended","This tournament has ended.");return}
   setSelectedMatchId(row.id);setError("");
-  if(!supabase)return;
-  const {data,error}=await supabase.rpc("get_my_tournament_room",{p_tournament_id:row.tournament_id});
-  if(error){setError(error.message);return}
-  const result=Array.isArray(data)?data[0]:data;
-  setRooms(v=>({...v,[row.tournament_id]:result??{room_id:null,room_password:null}}));
  };
  const selected=rows.find(row=>row.id===selectedMatchId)??null;
  const selectedTournament=selected?.tournaments??null;
@@ -161,7 +176,7 @@ export function MyMatchesSection(){
  const pad=(v:number)=>String(v).padStart(2,"0");
  const countdown=days>0?days+"d "+pad(hours)+":"+pad(minutes)+":"+pad(seconds):pad(hours)+":"+pad(minutes)+":"+pad(seconds);
  return <Screen onRefresh={load}><Muted>{translate("match.center").toUpperCase()}</Muted><Heading>{translate("match.title")}</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=>{const t=row.tournaments;const ended=!!t&&t.status==="ended";const live=!!t&&t.status==="live";const upcoming=!!t&&t.status==="upcoming";return <Card key={row.id}><View style={s.between}><Subheading>{t?.title??"Tournament"}</Subheading><Text style={[s.status,{color:statusColor(ended?"ended":live?"live":row.status)}]}>{ended?"ENDED":live?"LIVE":upcoming?"UPCOMING":row.status.toUpperCase()}</Text></View><Muted>{row.display_name}{row.team_name?" · "+row.team_name:""}{row.game_uid?" · UID "+row.game_uid:""}</Muted><Muted>Start: {t?date(t.start_at):"Schedule pending"}</Muted>{t?<Button onPress={()=>void reveal(row)}>VIEW ROOM DETAILS</Button>:null}{rooms[row.tournament_id]?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[row.tournament_id].room_id||"Not published"}</Text>{rooms[row.tournament_id].room_id?<CopyButton compact value={rooms[row.tournament_id].room_id??""} label="COPY ROOM ID" copiedLabel="COPIED" onError={()=>setError("Could not copy room details.")}/>:null}<Text style={s.roomText}>Password: {rooms[row.tournament_id].room_password||"Not published"}</Text>{rooms[row.tournament_id].room_password?<CopyButton compact value={rooms[row.tournament_id].room_password??""} label="COPY PASSWORD" copiedLabel="COPIED" onError={()=>setError("Could not copy room details.")}/>:null}</View>:null}</Card>}) : <Card><Muted>{translate("match.empty")}</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}
- <Modal visible={!!selectedMatchId} transparent animationType="fade" onRequestClose={()=>setSelectedMatchId(null)}><View style={s.matchModalBackdrop}><View style={s.matchModalCard}><View style={s.between}><Subheading>TOURNAMENT DETAILS</Subheading><Pressable onPress={()=>setSelectedMatchId(null)}><Ionicons name="close" size={22} color="#fff"/></Pressable></View><Muted>{selectedTournament?.title??"Tournament"}</Muted><Muted>{selectedTournament?.status==="live"?"Tournament is live now.":"Time remaining until tournament starts"}</Muted><Text style={s.matchCountdown}>{remaining<=0?"STARTING / LIVE":countdown}</Text>{selected&&rooms[selected.tournament_id]?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[selected.tournament_id].room_id||"Not published"}</Text><Text style={s.roomText}>Password: {rooms[selected.tournament_id].room_password||"Not published"}</Text></View>:<Muted>Room credentials will appear here when they are released to your confirmed booking.</Muted>}<Button onPress={()=>setSelectedMatchId(null)}>CLOSE</Button></View></View></Modal>
+ <Modal visible={!!selectedMatchId} transparent animationType="fade" onRequestClose={()=>setSelectedMatchId(null)}><View style={s.matchModalBackdrop}><View style={s.matchModalCard}><View style={s.between}><Subheading>TOURNAMENT DETAILS</Subheading><Pressable onPress={()=>setSelectedMatchId(null)}><Ionicons name="close" size={22} color="#fff"/></Pressable></View><Muted>{selectedTournament?.title??"Tournament"}</Muted><Muted>{selectedTournament?.status==="live"?"Tournament is live now.":"Time remaining until tournament starts"}</Muted><Text style={s.matchCountdown}>{remaining<=0?"STARTING / LIVE":countdown}</Text>{roomUnlockReady?(selected&&rooms[selected.tournament_id]&&(rooms[selected.tournament_id].room_id||rooms[selected.tournament_id].room_password)?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[selected.tournament_id].room_id||"Not published"}</Text>{rooms[selected.tournament_id].room_id?<CopyButton compact value={rooms[selected.tournament_id].room_id??""} label="COPY ROOM ID" copiedLabel="COPIED" onError={()=>setError("Could not copy room ID.")}/>:null}<Text style={s.roomText}>Password: {rooms[selected.tournament_id].room_password||"Not published"}</Text>{rooms[selected.tournament_id].room_password?<CopyButton compact value={rooms[selected.tournament_id].room_password??""} label="COPY PASSWORD" copiedLabel="COPIED" onError={()=>setError("Could not copy password.")}/>:null}</View>:<Muted>Room details unlock 5 minutes before the match. If Admin has not published them yet, this section will update automatically.</Muted>):<Muted>Room ID and Password will unlock 5 minutes before the match starts.</Muted>}<Button onPress={()=>setSelectedMatchId(null)}>CLOSE</Button></View></View></Modal>
  </Screen>;
 }
 

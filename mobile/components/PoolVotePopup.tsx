@@ -109,7 +109,8 @@ export function PoolVotePopup({ blocked = false }: { blocked?: boolean }) {
       setError(/already voted/i.test(voteError.message) ? "You have already voted in this pool." : voteError.message);
       return;
     }
-    dismissedPoolIds.current.add(pool.id);\n    setDone(true);
+    dismissedPoolIds.current.add(pool.id);
+    setDone(true);
   }
 
   if (!pool) return null;

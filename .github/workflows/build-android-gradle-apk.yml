@@ -398,3 +398,4 @@ jobs:
 # APK release build requested: include the merged Force Update version-detection fix.
 
 # APK build requested for automatic wallet payouts and approval notifications.
+# APK build requested by user on 2026-12-25; this commit triggers the Gradle release workflow.

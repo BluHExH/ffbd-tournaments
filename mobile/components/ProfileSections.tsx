@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import {router} from "expo-router";
-import {ActivityIndicator,Alert,Image,Linking,Modal,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
+import {ActivityIndicator,Alert,Image,Linking,Modal,Pressable,ScrollView,Share,StyleSheet,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Card,Heading,Muted,Subheading,Button,CopyButton} from "@/components/UI";
@@ -180,12 +180,63 @@ export function MyMatchesSection(){
  </Screen>;
 }
 
-type ResultRow={id:string;participant_name:string;team_name:string|null;rank:number;kills:number;points:number;prize_amount:number;tournaments:{title:string}|null};
+type ResultTournament={tournament_id:string;tournament_title:string;finalized_at:string;result_count:number};
+type PublicTournamentResult={id:string;tournament_id:string;participant_name:string;team_name:string|null;rank:number;kills:number;points:number;prize_amount:number};
+const placeLabel=(rank:number)=>{const mod100=rank%100;const suffix=mod100>=11&&mod100<=13?"TH":rank%10===1?"ST":rank%10===2?"ND":rank%10===3?"RD":"TH";return rank+suffix+" PLACE"};
 export function ResultsSection(){
  const {t:translate}=useLanguage();
- const [rows,setRows]=useState<ResultRow[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
- const load=useCallback(async()=>{if(!supabase){setLoading(false);return}const {data:user}=await supabase.auth.getUser();if(!user.user){setError("Sign in to see your results.");setLoading(false);return}const {data,error}=await supabase.from("tournament_results").select("id,participant_name,team_name,rank,kills,points,prize_amount,tournaments(title)").eq("user_id",user.user.id).order("rank",{ascending:true});if(error)setError(error.message);setRows((data??[]) as unknown as ResultRow[]);setLoading(false)},[]);useEffect(()=>{void load()},[load]);
- return <Screen onRefresh={load}><Muted>{translate("results.performance")}</Muted><Heading>{translate("results.title")}</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=><Card key={row.id}><View style={s.between}><Subheading>#{row.rank} {row.team_name||row.participant_name}</Subheading><Text style={s.prize}>{money(row.prize_amount*100)}</Text></View><Muted>{row.tournaments?.title??"Tournament"} · {row.kills} kills · {row.points} points</Muted></Card>):<Card><Muted>{translate("results.empty")}</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+ const [tournaments,setTournaments]=useState<ResultTournament[]>([]);
+ const [loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [selectedTournamentId,setSelectedTournamentId]=useState<string|null>(null);
+ const [detailRows,setDetailRows]=useState<PublicTournamentResult[]>([]);
+ const [detailLoading,setDetailLoading]=useState(false),[detailError,setDetailError]=useState("");
+ const selectedTournament=tournaments.find(row=>row.tournament_id===selectedTournamentId)??null;
+ const load=useCallback(async()=>{
+  if(!supabase){setError("App connection is not configured.");setLoading(false);return}
+  setLoading(true);setError("");
+  const {data,error}=await supabase.rpc("get_public_tournament_results_index");
+  if(error){setError(error.message);setTournaments([])}else setTournaments((data??[]) as ResultTournament[]);
+  setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const openTournament=async(row:ResultTournament)=>{
+  if(!supabase)return;
+  setSelectedTournamentId(row.tournament_id);setDetailRows([]);setDetailError("");setDetailLoading(true);
+  const {data,error}=await supabase.rpc("get_public_tournament_results",{p_tournament_id:row.tournament_id});
+  if(error)setDetailError(error.message);else setDetailRows((data??[]) as PublicTournamentResult[]);
+  setDetailLoading(false);
+ };
+ return <Screen onRefresh={load}>
+  <Muted>{translate("results.performance")}</Muted>
+  <Heading>{translate("results.title")}</Heading>
+  {loading?<ActivityIndicator color={theme.accent}/>:tournaments.length?tournaments.map(row=><Pressable key={row.tournament_id} accessibilityRole="button" onPress={()=>void openTournament(row)}>
+   <Card>
+    <View style={s.between}><View style={{flex:1,paddingRight:10}}><Subheading>{row.tournament_title}</Subheading><Muted>{row.result_count} player/team position{row.result_count===1?"":"s"} published</Muted></View><Ionicons name="chevron-forward-circle" size={27} color={theme.accent}/></View>
+    <Muted>VIEW TOURNAMENT RESULTS</Muted>
+   </Card>
+  </Pressable>):<Card><Muted>{translate("results.empty")}</Muted></Card>}
+  {error?<Text style={s.error}>{error}</Text>:null}
+  <Modal visible={!!selectedTournamentId} transparent animationType="fade" onRequestClose={()=>setSelectedTournamentId(null)}>
+   <View style={{flex:1,backgroundColor:"rgba(0,0,0,.82)",justifyContent:"center",padding:16}}>
+    <View style={{maxHeight:"86%",backgroundColor:"#101A2B",borderRadius:22,borderWidth:1,borderColor:"rgba(255,255,255,.12)",padding:18}}>
+     <View style={[s.between,{marginBottom:14}]}>
+      <View style={{flex:1,paddingRight:10}}><Muted>TOURNAMENT RESULTS</Muted><Subheading>{selectedTournament?.tournament_title??"Tournament"}</Subheading></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close tournament results" onPress={()=>setSelectedTournamentId(null)} style={{padding:6}}><Ionicons name="close-circle" size={25} color="#FFFFFF"/></Pressable>
+     </View>
+     {detailLoading?<ActivityIndicator color={theme.accent}/>:detailRows.length?<ScrollView showsVerticalScrollIndicator={false}>
+      {detailRows.map(row=><View key={row.id} style={{padding:13,marginBottom:9,borderRadius:14,backgroundColor:"#0B1221",borderWidth:1,borderColor:"rgba(255,255,255,.09)"}}>
+       <View style={s.between}><Text style={{color:theme.gold,fontSize:12,fontWeight:"900",letterSpacing:.8}}>{placeLabel(row.rank)}</Text><Text style={s.prize}>{money(row.prize_amount*100)}</Text></View>
+       <Subheading>{row.team_name||row.participant_name}</Subheading>
+       {row.team_name?<Muted>{row.participant_name}</Muted>:null}
+       <Muted>{row.kills} kills · {row.points} points</Muted>
+      </View>)}
+     </ScrollView>:<Muted>{detailError||"No published positions are available for this tournament."}</Muted>}
+     {detailError?<Text style={s.error}>{detailError}</Text>:null}
+     <Button onPress={()=>setSelectedTournamentId(null)}>CLOSE</Button>
+    </View>
+   </View>
+  </Modal>
+ </Screen>;
 }
 
 type Leader={username:string;avatar_url:string|null;total_matches:number;wins:number;total_kills:number;total_points:number;total_earnings:number};

@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import {router} from "expo-router";
-import {ActivityIndicator,Alert,Image,Linking,Modal,Pressable,Share,StyleSheet,TextInput,View} from "react-native";
+import {ActivityIndicator,Alert,Image,Linking,Modal,Pressable,ScrollView,Share,StyleSheet,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {TranslatedText as Text} from "@/components/TranslatedText";
 import {Card,Heading,Muted,Subheading,Button,CopyButton} from "@/components/UI";
@@ -146,7 +146,7 @@ export function MyMatchesSection(){
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[]);
  const selectedForRoom=rows.find(row=>row.id===selectedMatchId)??null;
  const selectedRoomStart=selectedForRoom?.tournaments?.start_at;
- const roomUnlockReady=!!selectedRoomStart&&new Date(selectedRoomStart).getTime()-now<=5*60*1000;
+ const roomUnlockReady=!!selectedRoomStart&&new Date(selectedRoomStart).getTime()-now<=10*60*1000;
  useEffect(()=>{
   const client=supabase;
   if(!selectedForRoom||!roomUnlockReady||selectedForRoom.tournaments?.status==="ended"||!client)return;
@@ -176,16 +176,67 @@ export function MyMatchesSection(){
  const pad=(v:number)=>String(v).padStart(2,"0");
  const countdown=days>0?days+"d "+pad(hours)+":"+pad(minutes)+":"+pad(seconds):pad(hours)+":"+pad(minutes)+":"+pad(seconds);
  return <Screen onRefresh={load}><Muted>{translate("match.center").toUpperCase()}</Muted><Heading>{translate("match.title")}</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=>{const t=row.tournaments;const ended=!!t&&t.status==="ended";const live=!!t&&t.status==="live";const upcoming=!!t&&t.status==="upcoming";return <Card key={row.id}><View style={s.between}><Subheading>{t?.title??"Tournament"}</Subheading><Text style={[s.status,{color:statusColor(ended?"ended":live?"live":row.status)}]}>{ended?"ENDED":live?"LIVE":upcoming?"UPCOMING":row.status.toUpperCase()}</Text></View><Muted>{row.display_name}{row.team_name?" · "+row.team_name:""}{row.game_uid?" · UID "+row.game_uid:""}</Muted><Muted>Start: {t?date(t.start_at):"Schedule pending"}</Muted>{t?<Button onPress={()=>void reveal(row)}>VIEW ROOM DETAILS</Button>:null}{rooms[row.tournament_id]?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[row.tournament_id].room_id||"Not published"}</Text>{rooms[row.tournament_id].room_id?<CopyButton compact value={rooms[row.tournament_id].room_id??""} label="COPY ROOM ID" copiedLabel="COPIED" onError={()=>setError("Could not copy room details.")}/>:null}<Text style={s.roomText}>Password: {rooms[row.tournament_id].room_password||"Not published"}</Text>{rooms[row.tournament_id].room_password?<CopyButton compact value={rooms[row.tournament_id].room_password??""} label="COPY PASSWORD" copiedLabel="COPIED" onError={()=>setError("Could not copy room details.")}/>:null}</View>:null}</Card>}) : <Card><Muted>{translate("match.empty")}</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}
- <Modal visible={!!selectedMatchId} transparent animationType="fade" onRequestClose={()=>setSelectedMatchId(null)}><View style={s.matchModalBackdrop}><View style={s.matchModalCard}><View style={s.between}><Subheading>TOURNAMENT DETAILS</Subheading><Pressable onPress={()=>setSelectedMatchId(null)}><Ionicons name="close" size={22} color="#fff"/></Pressable></View><Muted>{selectedTournament?.title??"Tournament"}</Muted><Muted>{selectedTournament?.status==="live"?"Tournament is live now.":"Time remaining until tournament starts"}</Muted><Text style={s.matchCountdown}>{remaining<=0?"STARTING / LIVE":countdown}</Text>{roomUnlockReady?(selected&&rooms[selected.tournament_id]&&(rooms[selected.tournament_id].room_id||rooms[selected.tournament_id].room_password)?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[selected.tournament_id].room_id||"Not published"}</Text>{rooms[selected.tournament_id].room_id?<CopyButton compact value={rooms[selected.tournament_id].room_id??""} label="COPY ROOM ID" copiedLabel="COPIED" onError={()=>setError("Could not copy room ID.")}/>:null}<Text style={s.roomText}>Password: {rooms[selected.tournament_id].room_password||"Not published"}</Text>{rooms[selected.tournament_id].room_password?<CopyButton compact value={rooms[selected.tournament_id].room_password??""} label="COPY PASSWORD" copiedLabel="COPIED" onError={()=>setError("Could not copy password.")}/>:null}</View>:<Muted>Room details unlock 5 minutes before the match. If Admin has not published them yet, this section will update automatically.</Muted>):<Muted>Room ID and Password will unlock 5 minutes before the match starts.</Muted>}<Button onPress={()=>setSelectedMatchId(null)}>CLOSE</Button></View></View></Modal>
+ <Modal visible={!!selectedMatchId} transparent animationType="fade" onRequestClose={()=>setSelectedMatchId(null)}><View style={s.matchModalBackdrop}><View style={s.matchModalCard}><View style={s.between}><Subheading>TOURNAMENT DETAILS</Subheading><Pressable onPress={()=>setSelectedMatchId(null)}><Ionicons name="close" size={22} color="#fff"/></Pressable></View><Muted>{selectedTournament?.title??"Tournament"}</Muted><Muted>{selectedTournament?.status==="live"?"Tournament is live now.":"Time remaining until tournament starts"}</Muted><Text style={s.matchCountdown}>{remaining<=0?"STARTING / LIVE":countdown}</Text>{roomUnlockReady?(selected&&rooms[selected.tournament_id]&&(rooms[selected.tournament_id].room_id||rooms[selected.tournament_id].room_password)?<View style={s.room}><Text style={s.roomText}>Room ID: {rooms[selected.tournament_id].room_id||"Not published"}</Text>{rooms[selected.tournament_id].room_id?<CopyButton compact value={rooms[selected.tournament_id].room_id??""} label="COPY ROOM ID" copiedLabel="COPIED" onError={()=>setError("Could not copy room ID.")}/>:null}<Text style={s.roomText}>Password: {rooms[selected.tournament_id].room_password||"Not published"}</Text>{rooms[selected.tournament_id].room_password?<CopyButton compact value={rooms[selected.tournament_id].room_password??""} label="COPY PASSWORD" copiedLabel="COPIED" onError={()=>setError("Could not copy password.")}/>:null}</View>:<Muted>Room details unlock 10 minutes before the match. If Admin has not published them yet, this section will update automatically.</Muted>):<Muted>Room ID and Password will unlock 10 minutes before the match starts.</Muted>}<Button onPress={()=>setSelectedMatchId(null)}>CLOSE</Button></View></View></Modal>
  </Screen>;
 }
 
-type ResultRow={id:string;participant_name:string;team_name:string|null;rank:number;kills:number;points:number;prize_amount:number;tournaments:{title:string}|null};
+type ResultTournament={tournament_id:string;tournament_title:string;finalized_at:string;result_count:number};
+type PublicTournamentResult={id:string;tournament_id:string;participant_name:string;team_name:string|null;rank:number;kills:number;points:number;prize_amount:number};
+const placeLabel=(rank:number)=>{const mod100=rank%100;const suffix=mod100>=11&&mod100<=13?"TH":rank%10===1?"ST":rank%10===2?"ND":rank%10===3?"RD":"TH";return rank+suffix+" PLACE"};
 export function ResultsSection(){
  const {t:translate}=useLanguage();
- const [rows,setRows]=useState<ResultRow[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
- const load=useCallback(async()=>{if(!supabase){setLoading(false);return}const {data:user}=await supabase.auth.getUser();if(!user.user){setError("Sign in to see your results.");setLoading(false);return}const {data,error}=await supabase.from("tournament_results").select("id,participant_name,team_name,rank,kills,points,prize_amount,tournaments(title)").eq("user_id",user.user.id).order("rank",{ascending:true});if(error)setError(error.message);setRows((data??[]) as unknown as ResultRow[]);setLoading(false)},[]);useEffect(()=>{void load()},[load]);
- return <Screen onRefresh={load}><Muted>{translate("results.performance")}</Muted><Heading>{translate("results.title")}</Heading>{loading?<ActivityIndicator color={theme.accent}/>:rows.length?rows.map(row=><Card key={row.id}><View style={s.between}><Subheading>#{row.rank} {row.team_name||row.participant_name}</Subheading><Text style={s.prize}>{money(row.prize_amount*100)}</Text></View><Muted>{row.tournaments?.title??"Tournament"} · {row.kills} kills · {row.points} points</Muted></Card>):<Card><Muted>{translate("results.empty")}</Muted></Card>}{error?<Text style={s.error}>{error}</Text>:null}</Screen>;
+ const [tournaments,setTournaments]=useState<ResultTournament[]>([]);
+ const [loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [selectedTournamentId,setSelectedTournamentId]=useState<string|null>(null);
+ const [detailRows,setDetailRows]=useState<PublicTournamentResult[]>([]);
+ const [detailLoading,setDetailLoading]=useState(false),[detailError,setDetailError]=useState("");
+ const selectedTournament=tournaments.find(row=>row.tournament_id===selectedTournamentId)??null;
+ const load=useCallback(async()=>{
+  if(!supabase){setError("App connection is not configured.");setLoading(false);return}
+  setLoading(true);setError("");
+  const {data,error}=await supabase.rpc("get_public_tournament_results_index");
+  if(error){setError(error.message);setTournaments([])}else setTournaments((data??[]) as ResultTournament[]);
+  setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const openTournament=async(row:ResultTournament)=>{
+  if(!supabase)return;
+  setSelectedTournamentId(row.tournament_id);setDetailRows([]);setDetailError("");setDetailLoading(true);
+  const {data,error}=await supabase.rpc("get_public_tournament_results",{p_tournament_id:row.tournament_id});
+  if(error)setDetailError(error.message);else setDetailRows((data??[]) as PublicTournamentResult[]);
+  setDetailLoading(false);
+ };
+ return <Screen onRefresh={load}>
+  <Muted>{translate("results.performance")}</Muted>
+  <Heading>{translate("results.title")}</Heading>
+  {loading?<ActivityIndicator color={theme.accent}/>:tournaments.length?tournaments.map(row=><Pressable key={row.tournament_id} accessibilityRole="button" onPress={()=>void openTournament(row)}>
+   <Card>
+    <View style={s.between}><View style={{flex:1,paddingRight:10}}><Subheading>{row.tournament_title}</Subheading><Muted>{row.result_count} player/team position{row.result_count===1?"":"s"} published</Muted></View><Ionicons name="chevron-forward-circle" size={27} color={theme.accent}/></View>
+    <Muted>VIEW TOURNAMENT RESULTS</Muted>
+   </Card>
+  </Pressable>):<Card><Muted>{translate("results.empty")}</Muted></Card>}
+  {error?<Text style={s.error}>{error}</Text>:null}
+  <Modal visible={!!selectedTournamentId} transparent animationType="fade" onRequestClose={()=>setSelectedTournamentId(null)}>
+   <View style={{flex:1,backgroundColor:"rgba(0,0,0,.82)",justifyContent:"center",padding:16}}>
+    <View style={{maxHeight:"86%",backgroundColor:"#101A2B",borderRadius:22,borderWidth:1,borderColor:"rgba(255,255,255,.12)",padding:18}}>
+     <View style={[s.between,{marginBottom:14}]}>
+      <View style={{flex:1,paddingRight:10}}><Muted>TOURNAMENT RESULTS</Muted><Subheading>{selectedTournament?.tournament_title??"Tournament"}</Subheading></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close tournament results" onPress={()=>setSelectedTournamentId(null)} style={{padding:6}}><Ionicons name="close-circle" size={25} color="#FFFFFF"/></Pressable>
+     </View>
+     {detailLoading?<ActivityIndicator color={theme.accent}/>:detailRows.length?<ScrollView showsVerticalScrollIndicator={false}>
+      {detailRows.map(row=><View key={row.id} style={{padding:13,marginBottom:9,borderRadius:14,backgroundColor:"#0B1221",borderWidth:1,borderColor:"rgba(255,255,255,.09)"}}>
+       <View style={s.between}><Text style={{color:theme.gold,fontSize:12,fontWeight:"900",letterSpacing:.8}}>{placeLabel(row.rank)}</Text><Text style={s.prize}>{money(row.prize_amount*100)}</Text></View>
+       <Subheading>{row.team_name||row.participant_name}</Subheading>
+       {row.team_name?<Muted>{row.participant_name}</Muted>:null}
+       <Muted>{row.kills} kills · {row.points} points</Muted>
+      </View>)}
+     </ScrollView>:<Muted>{detailError||"No published positions are available for this tournament."}</Muted>}
+     {detailError?<Text style={s.error}>{detailError}</Text>:null}
+     <Button onPress={()=>setSelectedTournamentId(null)}>CLOSE</Button>
+    </View>
+   </View>
+  </Modal>
+ </Screen>;
 }
 
 type Leader={username:string;avatar_url:string|null;total_matches:number;wins:number;total_kills:number;total_points:number;total_earnings:number};
